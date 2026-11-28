@@ -94,12 +94,14 @@ const GeneSequenceSidebar = () => {
   return (
     <div>
       <div className={styles.focusInfoContainer}>
-        <div className={styles.labelledRow}>
-          <span className={styles.label}>Gene</span>
-          <GeneName
-            stable_id={geneInfo.gene.stable_id}
-            symbol={geneInfo.gene.symbol}
-          />
+        <div className={styles.focusInfoSection}>
+          <div className={styles.labelledRow}>
+            <span className={styles.label}>Gene</span>
+            <GeneName
+              stable_id={geneInfo.gene.stable_id}
+              symbol={geneInfo.gene.symbol}
+            />
+          </div>
         </div>
       </div>
 

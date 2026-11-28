@@ -102,9 +102,11 @@ const LocationSequenceSidebar = () => {
   return (
     <div>
       <div className={styles.focusInfoContainer}>
-        <div className={styles.labelledRow}>
-          <span className={styles.label}>Location</span>
-          <span>{formattedLocation}</span>
+        <div className={styles.focusInfoSection}>
+          <div className={styles.labelledRow}>
+            <span className={styles.label}>Location</span>
+            <span>{formattedLocation}</span>
+          </div>
         </div>
       </div>
 
