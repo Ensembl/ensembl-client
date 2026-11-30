@@ -24,6 +24,7 @@ import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/cons
 
 import {
   getGenomicLocationFromString,
+  cleanupLocationInput,
   type GenomicLocation
 } from 'src/shared/helpers/genomicLocationHelpers';
 import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
@@ -55,7 +56,7 @@ const useLocationInput = () => {
       locationString: string;
       app: FeatureSearchAppName;
     }) => {
-      locationString = locationString.replace(/[.,]/g, '');
+      locationString = cleanupLocationInput(locationString);
       setValidationError(null);
       let genomicLocation: GenomicLocation;
 
@@ -105,7 +106,7 @@ const useLocationInput = () => {
 
         const locationUrlParam = buildFocusIdForUrl({
           type: 'location',
-          objectId: locationString
+          objectId: validationResult.location
         });
 
         if (app === 'sequenceViewer') {

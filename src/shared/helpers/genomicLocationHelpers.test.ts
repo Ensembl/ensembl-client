@@ -16,7 +16,8 @@
 
 import {
   getGenomicLocationFromString,
-  getGenomicLocationString
+  getGenomicLocationString,
+  cleanupLocationInput
 } from './genomicLocationHelpers';
 
 describe('getGenomicLocationFromString', () => {
@@ -40,5 +41,13 @@ describe('getGenomicLocationString', () => {
         end: 26444628
       })
     ).toEqual('8:26219137-26444628');
+  });
+});
+
+describe('cleanupLocationInput', () => {
+  it('removes coordinate separators while preserving the region accession', () => {
+    expect(cleanupLocationInput('NC_000013.11:140,000-141.000')).toBe(
+      'NC_000013.11:140000-141000'
+    );
   });
 });
