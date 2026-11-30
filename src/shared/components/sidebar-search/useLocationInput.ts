@@ -19,6 +19,9 @@ import { useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
+import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
+import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
+
 import {
   getGenomicLocationFromString,
   type GenomicLocation
@@ -64,7 +67,12 @@ const useLocationInput = () => {
         })
       ) {
         // FIXME: import the limit as constant
-        setValidationError('Location should be less than 5,000,000bp');
+        const formattedMaxLocationSize = formatNumber(
+          MAX_VIEWABLE_LOCATION_SIZE
+        );
+        setValidationError(
+          `Location must be less than ${formattedMaxLocationSize}} bp`
+        );
         return { isLocation: true, isValidLocation: false };
       }
 
@@ -118,8 +126,7 @@ const isAppropriateLocation = ({
   const { start, end } = genomicLocation;
   if (app === 'sequenceViewer') {
     const locationLength = end - start + 1;
-    const maxLocationLength = 5_000_000; // FIXME: import this as constant
-    return locationLength <= maxLocationLength;
+    return locationLength <= MAX_VIEWABLE_LOCATION_SIZE;
   }
 
   return true;
