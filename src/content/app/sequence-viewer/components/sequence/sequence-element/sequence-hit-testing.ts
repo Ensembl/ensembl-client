@@ -168,7 +168,7 @@ export const getSequenceSelection = ({
   let end = -Infinity;
   let length = 0;
   let sequenceOffset = 0;
-  const sequenceParts: string[] = [];
+  let sequence = '';
 
   for (const container of root.querySelectorAll<HTMLElement>('.line-middle')) {
     const lineBlock = container.closest<HTMLElement>('.line');
@@ -215,7 +215,7 @@ export const getSequenceSelection = ({
           start = Math.min(start, first, last);
           end = Math.max(end, first, last);
           length += selectedLength;
-          sequenceParts.push(letters);
+          sequence += letters;
 
           const lastOffset = from + selected.trimEnd().length - 1;
           const endRange = document.createRange();
@@ -240,5 +240,5 @@ export const getSequenceSelection = ({
     }
   }
 
-  return { ...position, start, end, length, sequence: sequenceParts.join('') };
+  return { ...position, start, end, length, sequence };
 };
