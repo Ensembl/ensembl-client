@@ -19,6 +19,9 @@ import { useSearchParams } from 'react-router';
 
 import { useAppSelector, useAppDispatch } from 'src/store';
 
+import * as urlFor from 'src/shared/helpers/urlHelper';
+import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
+
 import { getTranscriptSequenceViewFromSearchParams } from 'src/content/app/sequence-viewer/utils/getTranscriptSequenceView';
 
 import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
@@ -35,11 +38,15 @@ import {
 
 import { SidebarLoader } from 'src/shared/components/loader';
 import SequenceSidebarPanels from './SequenceSidebarPanels';
+import SidebarSectionHeading from 'src/shared/components/sidebar-section-heading/SidebarSectionHeading';
+import GeneName from 'src/shared/components/gene-name/GeneName';
+import ViewInApp from 'src/shared/components/view-in-app/ViewInApp';
 
 import styles from './SequenceViewerSidebar.module.css';
 
 const TranscriptSequenceSidebar = () => {
-  const { genomeId, parsedFocusObjectId } = useSequenceViewerIds();
+  const { genomeId, genomeIdForUrl, parsedFocusObjectId } =
+    useSequenceViewerIds();
   const transcriptId = parsedFocusObjectId?.objectId;
   const [searchParams] = useSearchParams();
   const dispatch = useAppDispatch();
@@ -90,16 +97,62 @@ const TranscriptSequenceSidebar = () => {
   if (isFetchingTranscriptInfo) {
     return <SidebarLoader />;
   }
-  if (!transcriptInfo) {
+  if (!transcriptInfo || !genomeIdForUrl) {
     return null;
   }
+
+  const { transcript } = transcriptInfo;
+
+  const geneIdForUrl = buildFocusIdForUrl({
+    type: 'gene',
+    objectId: transcript.gene_unversioned_stable_id
+  });
+  const genomeBrowserGeneUrl = urlFor.browser({
+    genomeId: genomeIdForUrl,
+    focus: geneIdForUrl
+  });
+  const featureExplorerGeneUrl = urlFor.entityViewer({
+    genomeId: genomeIdForUrl,
+    entityId: geneIdForUrl
+  });
+  const sequenceViewerGeenUrl = urlFor.sequenceViewer({
+    genomeId: genomeIdForUrl,
+    focusObject: geneIdForUrl
+  });
 
   return (
     <div>
       <div className={styles.focusInfoContainer}>
-        <div className={styles.labelledRow}>
-          <span className={styles.label}>Transcript</span>
-          <span>{transcriptInfo.transcript.stable_id}</span>
+        <div className={styles.focusInfoSection}>
+          <div className={styles.labelledRow}>
+            <span className={styles.label}>Transcript</span>
+            <span className={styles.strong}>
+              {transcriptInfo.transcript.stable_id}
+            </span>
+          </div>
+          <div className={styles.labelledRow}>
+            <span className={styles.label}>Biotype</span>
+            <span>{transcriptInfo.transcript.biotype}</span>
+          </div>
+        </div>
+
+        <SidebarSectionHeading>Gene</SidebarSectionHeading>
+
+        <div className={styles.focusInfoSection}>
+          <GeneName
+            stable_id={transcriptInfo.transcript.gene_stable_id}
+            symbol={transcriptInfo.transcript.gene_symbol}
+          />
+
+          <ViewInApp
+            links={{
+              genomeBrowser: { url: genomeBrowserGeneUrl },
+              entityViewer: { url: featureExplorerGeneUrl },
+              sequenceViewer: { url: sequenceViewerGeenUrl }
+            }}
+            theme="light"
+            className={styles.viewInApp}
+          />
         </div>
       </div>
 

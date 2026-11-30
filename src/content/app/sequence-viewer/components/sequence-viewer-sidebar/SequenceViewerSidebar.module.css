@@ -1,5 +1,9 @@
 .focusInfoContainer {
-  margin-bottom: var(--vertical-space-md);
+  margin-bottom: var(--vertical-space-sm);
+}
+
+.focusInfoSection {
+  padding-inline: 12px;
 }
 
 .labelledRow {
@@ -8,6 +12,19 @@
   column-gap: 0.6rem;
 }
 
+.labelledRow + .labelledRow {
+  margin-top: 6px;
+}
+
 .label {
+  font-size: 12px;
   font-weight: var(--font-weight-light);
+}
+
+.viewInApp {
+  margin-top: var(--vertical-space-xs);
+}
+
+.strong {
+  font-weight: var(--font-weight-bold);
 }
