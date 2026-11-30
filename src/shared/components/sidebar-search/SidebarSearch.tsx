@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
-import { useId, useState, type InputEvent, type SubmitEvent } from 'react';
+import { useState } from 'react';
 import classNames from 'classnames';
 
+import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
+
+import useLocationInput from './useLocationInput';
 import {
   useLazySearchGenesQuery,
   useLazySearchTranscriptsQuery,
@@ -24,11 +27,8 @@ import {
 } from 'src/shared/state/api-slices/searchApiSlice';
 import { isMissingResourceError } from 'src/shared/state/api-slices/restSlice';
 
-import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
-
-import { PrimaryButton } from 'src/shared/components/button/Button';
+import SidebarSearchForm from './SidebarSearchForm';
 import ImageButton from 'src/shared/components/image-button/ImageButton';
-import ShadedInput from 'src/shared/components/input/ShadedInput';
 import { CircleLoader } from 'src/shared/components/loader';
 import GeneSearchMatches from 'src/shared/components/search-match/GeneSearchMatches';
 import TranscriptSearchMatches from 'src/shared/components/search-match/TranscriptSearchMatches';
@@ -58,13 +58,17 @@ const SidebarSearch = (props: Props) => {
     props;
   const [searchInput, setSearchInput] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
-  const searchInputId = useId();
 
   const [triggerGeneSearch, geneSearchResults] = useLazySearchGenesQuery();
   const [triggerTranscriptSearch, transcriptSearchResults] =
     useLazySearchTranscriptsQuery();
   const [triggerVariantSearch, variantSearchResults] =
     useLazySearchVariantsQuery();
+  const {
+    isValidating: isValidatingLocation,
+    validationError: locationValidationError,
+    handleLocationInput
+  } = useLocationInput();
 
   const resetSearchResults = () => {
     geneSearchResults.reset();
@@ -72,12 +76,22 @@ const SidebarSearch = (props: Props) => {
     variantSearchResults.reset();
   };
 
-  const onFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const query = searchInput.trim();
+  const onFormSubmit = async (query: string) => {
     if (!query) {
       return;
+    }
+
+    if (canUseLocationAsInput({ app })) {
+      const { isLocation } = await handleLocationInput({
+        app,
+        genomeId,
+        genomeIdForUrl,
+        locationString: query
+      });
+      if (isLocation) {
+        // nothing else to do
+        return;
+      }
     }
 
     const searchParams = {
@@ -95,8 +109,7 @@ const SidebarSearch = (props: Props) => {
     onSearchSubmit?.(query);
   };
 
-  const onQueryChange = (event: InputEvent<HTMLInputElement>) => {
-    const query = event.currentTarget.value;
+  const onQueryChange = (query: string) => {
     setSearchInput(query);
 
     if (!query.trim()) {
@@ -134,35 +147,28 @@ const SidebarSearch = (props: Props) => {
     );
 
   const isLoading =
+    isValidatingLocation ||
     geneSearchResults.isFetching ||
     transcriptSearchResults.isFetching ||
     variantSearchResults.isFetching;
 
+  const labelText = getLabelText({ app });
+  const helpText = getHelpText({ app });
+  const placeholderText = getPlaceholderText({ app });
+
   return (
     <div className={styles.sidebarSearch}>
-      <form className={styles.searchFormSidebar} onSubmit={onFormSubmit}>
-        <label htmlFor={searchInputId}>
-          Find a feature in the selected genome
-        </label>
-        <ShadedInput
-          id={searchInputId}
-          onInput={onQueryChange}
-          value={searchInput}
-          help="Search for a gene, transcript or variant using a stable identifier, symbol or rsID."
-          placeholder="Gene, transcript or variant ID..."
-          type="search"
-          autoFocus={true}
-          autoComplete="off"
-          size="small"
-        />
-        <PrimaryButton
-          type="submit"
-          className={styles.submitSidebar}
-          disabled={!searchInput.trim()}
-        >
-          Go
-        </PrimaryButton>
-      </form>
+      <SidebarSearchForm
+        query={searchInput}
+        label={labelText}
+        helpText={helpText}
+        placeholder={placeholderText}
+        isPending={isLoading}
+        onInput={onQueryChange}
+        onSubmit={onFormSubmit}
+        error={locationValidationError ?? undefined}
+      />
+
       {isLoading ? (
         <CircleLoader className={styles.loader} size="small" />
       ) : (
@@ -353,6 +359,35 @@ const PageDetails = (props: PageDetailsProps) => {
       )}
     </div>
   );
+};
+
+const canUseLocationAsInput = ({ app }: { app: FeatureSearchAppName }) => {
+  return app === 'sequenceViewer';
+};
+
+const getLabelText = ({ app }: { app: FeatureSearchAppName }) => {
+  const labelWithoutLocation = 'Find a feature in the selected genome';
+  const labelWithLocation =
+    'Find a feature or navigate to a location in the selected genome';
+
+  return app === 'sequenceViewer' ? labelWithLocation : labelWithoutLocation;
+};
+
+const getPlaceholderText = ({ app }: { app: FeatureSearchAppName }) => {
+  const placeholderWithoutLocation = 'Gene, transcript or variant ID...';
+  const placeholderWithLocation = 'Location, symbol or ID...';
+  return app === 'sequenceViewer'
+    ? placeholderWithLocation
+    : placeholderWithoutLocation;
+};
+
+const getHelpText = ({ app }: { app: FeatureSearchAppName }) => {
+  const helpTextDefault =
+    'Search for a gene, transcript or variant using a stable identifier, symbol or rsID.';
+  const helpTextWithLocation =
+    'Enter a genomic location, or search for a gene, transcript or variant using a stable identifier, symbol or rsID.';
+
+  return app === 'sequenceViewer' ? helpTextWithLocation : helpTextDefault;
 };
 
 export default SidebarSearch;

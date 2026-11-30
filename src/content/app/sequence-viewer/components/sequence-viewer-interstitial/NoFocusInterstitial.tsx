@@ -19,7 +19,7 @@ import { Link, useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
-import { locationRegex } from 'src/shared/helpers/genomicLocationHelpers';
+import { isLocationLikeInput } from 'src/shared/helpers/genomicLocationHelpers';
 import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
 
 import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
@@ -72,7 +72,7 @@ const NoFocusInterstitial = () => {
       typeof inputValue === 'string' ? inputValue.trim() : '';
     if (!trimmedInputValue || !genomeId) return;
 
-    if (isLocationLike(trimmedInputValue)) {
+    if (isLocationLikeInput(trimmedInputValue)) {
       try {
         const validationResult = await validateGenomicLocation({
           location: trimmedInputValue,
@@ -266,11 +266,6 @@ const TranscriptLink = ({
   });
 
   return <Link to={url}>{searchMatch.stable_id}</Link>;
-};
-
-const isLocationLike = (input: string) => {
-  input = input.replace(/[.,]/g, '');
-  return locationRegex.test(input);
 };
 
 export default NoFocusInterstitial;
