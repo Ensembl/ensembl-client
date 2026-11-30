@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
@@ -35,6 +35,13 @@ const useLocationInput = () => {
   const navigate = useNavigate();
   const [isValidating, setIsValidating] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    // To prevent a slow response from causing a navigation after component is unmounted
+    return () => abortControllerRef.current?.abort();
+  }, []);
 
   const handleLocationInput = useCallback(
     async ({
@@ -66,7 +73,6 @@ const useLocationInput = () => {
           app
         })
       ) {
-        // FIXME: import the limit as constant
         const formattedMaxLocationSize = formatNumber(
           MAX_VIEWABLE_LOCATION_SIZE
         );
@@ -77,34 +83,48 @@ const useLocationInput = () => {
       }
 
       setIsValidating(true);
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
 
-      // 1) Validate that this is a valid location
-      const validationResult = await validateGenomicLocation({
-        location: locationString,
-        genomeId
-      });
+      try {
+        const validationResult = await validateGenomicLocation({
+          location: locationString,
+          genomeId
+        });
 
-      setIsValidating(false);
+        if (abortController.signal.aborted) {
+          return { isLocation: true };
+        }
 
-      if (!validationResult.location) {
-        setValidationError('Invalid location');
+        setIsValidating(false);
+
+        if (!validationResult.location) {
+          setValidationError('Invalid location');
+          return { isLocation: true, isValidLocation: false };
+        }
+
+        const locationUrlParam = buildFocusIdForUrl({
+          type: 'location',
+          objectId: locationString
+        });
+
+        if (app === 'sequenceViewer') {
+          const sequenceViewerUrl = urlFor.sequenceViewer({
+            genomeId: genomeIdForUrl,
+            focusObject: locationUrlParam
+          });
+          navigate(sequenceViewerUrl);
+        }
+
+        return { isLocation: true, isValidLocation: true };
+      } catch {
+        if (abortController.signal.aborted) {
+          return { isLocation: true };
+        }
+        setIsValidating(false);
+        setValidationError('There was an error validating the location');
         return { isLocation: true, isValidLocation: false };
       }
-
-      const locationUrlParam = buildFocusIdForUrl({
-        type: 'location',
-        objectId: locationString
-      });
-
-      if (app === 'sequenceViewer') {
-        const sequenceViewerUrl = urlFor.sequenceViewer({
-          genomeId: genomeIdForUrl,
-          focusObject: locationUrlParam
-        });
-        navigate(sequenceViewerUrl);
-      }
-
-      return { isLocation: true, isValidLocation: true };
     },
     [navigate]
   );
