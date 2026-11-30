@@ -56,6 +56,7 @@ type Props = {
 const SidebarSearch = (props: Props) => {
   const { app, genomeId, genomeIdForUrl, onSearchSubmit, onMatchNavigation } =
     props;
+  const includesVariants = app !== 'sequenceViewer';
   const [searchInput, setSearchInput] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
 
@@ -105,7 +106,9 @@ const SidebarSearch = (props: Props) => {
     setSubmittedQuery(query);
     triggerGeneSearch(searchParams);
     triggerTranscriptSearch(searchParams);
-    triggerVariantSearch(searchParams);
+    if (includesVariants) {
+      triggerVariantSearch(searchParams);
+    }
     onSearchSubmit?.(query);
   };
 
@@ -138,7 +141,8 @@ const SidebarSearch = (props: Props) => {
     .filter(
       ({ searchMode }) =>
         searchMode !== 'variant' ||
-        !isMissingResourceError(variantSearchResults.error)
+        (includesVariants &&
+          !isMissingResourceError(variantSearchResults.error))
     )
     .sort(
       (first, second) =>
@@ -150,7 +154,7 @@ const SidebarSearch = (props: Props) => {
     isValidatingLocation ||
     geneSearchResults.isFetching ||
     transcriptSearchResults.isFetching ||
-    variantSearchResults.isFetching;
+    (includesVariants && variantSearchResults.isFetching);
 
   const labelText = getLabelText({ app });
   const helpText = getHelpText({ app });
@@ -385,7 +389,7 @@ const getHelpText = ({ app }: { app: FeatureSearchAppName }) => {
   const helpTextDefault =
     'Search for a gene, transcript or variant using a stable identifier, symbol or rsID.';
   const helpTextWithLocation =
-    'Enter a genomic location, or search for a gene, transcript or variant using a stable identifier, symbol or rsID.';
+    'Enter a genomic location such as 7:140000-141000, a gene symbol, or a gene or transcript stable ID.';
 
   return app === 'sequenceViewer' ? helpTextWithLocation : helpTextDefault;
 };
