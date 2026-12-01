@@ -23,7 +23,6 @@
   --app-icon-size: 24px;
   --image-button-default-bg-color: var(--color-blue);
   --image-button-default-svg-color: var(--color-white);
-  --image-button-default-svg-color: var(--color-white);
   --image-button-disabled-bg-color: var(--color-grey);
   --image-button-disabled-svg-color: var(--color-white);
 }
