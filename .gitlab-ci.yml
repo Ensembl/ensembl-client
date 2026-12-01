@@ -149,7 +149,7 @@ variables:
 # from the main branch
 Test_N_Build:
   extends: .build-static
-  stage: test_build_static§
+  stage: test_build_static
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 
