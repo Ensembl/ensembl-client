@@ -83,6 +83,7 @@
 }
 
 .subOptionLabel {
+  font-size: var(--vep-form-secondary-font-size, inherit);
   color: var(--color-dark-grey);
 }
 

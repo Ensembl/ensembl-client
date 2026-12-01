@@ -11,13 +11,13 @@
   top: -5px;
   background-color: var(--color-black);
   z-index: 1;
-  font-size: 12px;
-  font-weight: 300;
+  font-size: var(--gene-tab-metadata-font-size, 12px);
+  font-weight: var(--gene-tab-font-weight, 300);
 }
 
 .content {
   position: relative;
-  padding-top: 36px;
+  padding-top: var(--gene-tab-content-gap, 36px);
   padding-bottom: var(--global-padding-bottom);
 }
 
@@ -45,14 +45,18 @@
     var(--gene-view-middle-column-width)
     var(--gene-view-middle-column-right-gap)
     var(--gene-view-right-column-width);
-  padding: 9px 0;
-  font-size: 12px;
+  padding: var(--gene-tab-row-padding, 9px) 0;
+  font-size: var(--gene-tab-font-size, 12px);
   position: relative;
 }
 
 .left {
   grid-column: 1/2;
   text-align: right;
+}
+
+.header .row {
+  font-size: var(--gene-tab-metadata-font-size, 12px);
 }
 
 .middle {

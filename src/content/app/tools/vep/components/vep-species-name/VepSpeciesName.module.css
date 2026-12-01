@@ -7,5 +7,5 @@
 }
 
 .speciesName [data-part="assembly-name"] {
-  font-size: 11px;
+  font-size: var(--vep-form-secondary-font-size, 11px);
 }

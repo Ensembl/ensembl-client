@@ -1,4 +1,10 @@
 .container {
+  --transcript-view-secondary-font-size: 13px;
+  --gene-tab-font-size: 14px;
+  --gene-tab-metadata-font-size: 13px;
+  --gene-tab-font-weight: var(--font-weight-normal);
+  --table-head-font-size: 13px;
+  --table-head-font-weight: var(--font-weight-normal);
   --gene-image-width: 695px; /* Note that there is a GENE_IMAGE_WIDTH js constant that this value should be in agreement with */
   --gene-view-left-column-width: 160px;
   --gene-view-middle-column-left-gap: 18px;
@@ -6,6 +12,7 @@
   --gene-view-middle-column-right-gap: 27px;
   --gene-view-right-column-width: 180px;
 
+  font-size: 14px;
   color: var(--color-white);
   display: grid;
   grid-template-rows:
@@ -18,6 +25,16 @@
   height: 100%; /* may need to change this later */
   width: 100%;
   overflow: auto;
+}
+
+.container table th {
+  font-size: var(--transcript-view-secondary-font-size);
+  font-weight: var(--font-weight-normal);
+}
+
+.container a[href^='http'],
+.container a[href^='ftp'] {
+  font-size: var(--transcript-view-secondary-font-size);
 }
 
 .gridColumns {

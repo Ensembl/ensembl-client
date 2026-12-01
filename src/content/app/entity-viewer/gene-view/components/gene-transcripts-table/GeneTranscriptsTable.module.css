@@ -29,7 +29,7 @@
 
 .tableWrapper {
   overflow: auto;
-  padding-left: var(--standard-gutter);
+  padding-left: 16px;
 }
 
 .controlsSection {

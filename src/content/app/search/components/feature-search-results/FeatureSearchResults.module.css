@@ -10,8 +10,8 @@
 
 /* Using the :where selector to drop selector specificity, so that it does not compete with .speciesCount class */
 :where(.noResults p:first-child) {
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--feature-results-secondary-font-size, 12px);
+  font-weight: var(--feature-results-secondary-font-weight, var(--font-weight-light));
 }
 
 .speciesCount {
@@ -35,8 +35,8 @@
   text-align: left;
   box-shadow: inset 0 -1px 0 var(--table-head-border-color, var(--color-blue)); /* same as in Table.module.css */
   padding: 0 0.5rem 0.4rem 1rem;
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--feature-results-secondary-font-size, 12px);
+  font-weight: var(--feature-results-secondary-font-weight, var(--font-weight-light));
 }
 
 .resultsTable td {
@@ -65,8 +65,8 @@
 }
 
 .speciesName [data-part="assembly-name"] {
-  font-size: 11px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--feature-results-secondary-font-size, 11px);
+  font-weight: var(--feature-results-secondary-font-weight, var(--font-weight-light));
 }
 
 .resultLabel {

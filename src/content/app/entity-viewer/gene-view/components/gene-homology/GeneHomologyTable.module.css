@@ -1,6 +1,6 @@
 .table {
   --table-height: auto;
-  margin-left: var(--standard-gutter);
+  margin-left: 16px;
 }
 
 .scientificName {
@@ -17,5 +17,6 @@
 }
 
 .assembly {
-  font-weight: var(--font-weight-light);
+  font-size: var(--gene-tab-metadata-font-size, inherit);
+  font-weight: var(--gene-tab-font-weight, var(--font-weight-light));
 }

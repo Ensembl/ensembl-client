@@ -1,10 +1,22 @@
 .table {
+  --table-head-font-size: 13px;
+  --table-head-font-weight: var(--font-weight-normal);
+  --assembly-name-table-font-size: 13px;
+  --assembly-name-table-font-weight: var(--font-weight-normal);
+  --genome-release-table-font-size: 13px;
+  --genome-release-table-font-weight: var(--font-weight-normal);
   --table-background: var(--color-light-grey);
   --selection-column-width: 104px;
 }
 
 .table th {
+  font-weight: var(--font-weight-normal);
   white-space: nowrap;
+}
+
+.assemblyAccessionId span {
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
 }
 
 /* the first column contains row selectors */

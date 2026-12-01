@@ -1,6 +1,8 @@
 .inputSequenceBox {
   --border: 1px solid var(--color-grey);
-  --textarea-height: 102px; /* same as upload button's height */
+  --textarea-height: 160px;
+  --drop-zone-height: var(--textarea-height);
+  --upload-label-width: 150px;
   width: 860px;
 }
 
@@ -21,21 +23,26 @@
 .body {
   display: grid;
   grid-template-columns: 1fr auto;
-  column-gap: 20px;
-  padding: 10px 65px 12px 28px;
+  column-gap: 24px;
+  padding: 20px 28px;
   background-color: var(--color-light-grey);
   border: var(--border);
 }
 
 .textarea {
   font-family: var(--font-family-monospace);
-  font-size: 12px;
+  font-size: var(--blast-form-sequence-font-size, 12px);
   letter-spacing: 0.1rem;
   white-space: nowrap;
 }
 
 .textarea:not(.textareaInvalid):focus {
   --textarea-border-color: var(--color-blue);
+}
+
+.textarea::placeholder {
+  letter-spacing: normal;
+  white-space: normal;
 }
 
 .textareaInvalid {

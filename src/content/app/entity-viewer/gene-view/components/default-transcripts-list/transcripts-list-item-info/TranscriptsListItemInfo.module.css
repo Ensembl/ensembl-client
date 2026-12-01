@@ -1,6 +1,7 @@
 .listItemInfo {
   color: var(--color-white);
-  font-weight: var(--font-weight-light);
+  font-size: var(--gene-tab-metadata-font-size, inherit);
+  font-weight: var(--gene-tab-font-weight, var(--font-weight-light));
   padding: 0 0 20px;
 }
 
@@ -14,7 +15,7 @@
     'download download download';
   column-gap: 10px;
   background: var(--color-soft-black);
-  padding: 15px 30px;
+  padding: var(--gene-tab-detail-padding, 15px 30px);
 }
 
 .middle strong {

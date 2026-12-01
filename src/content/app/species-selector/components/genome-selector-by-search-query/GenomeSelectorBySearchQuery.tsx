@@ -181,6 +181,7 @@ const GenomeSelectorBySearchQuery = (props: Props) => {
           </TableControlsSection>
           <TableSection>
             <SpeciesSearchResultsTable
+              readable
               results={deferredGenomes}
               sortRule={sortRule}
               onSortRuleChange={onSortRuleChange}

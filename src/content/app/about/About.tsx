@@ -16,6 +16,7 @@
 
 import { useEffect } from 'react';
 import { useLocation, Link } from 'react-router';
+import classNames from 'classnames';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
@@ -85,11 +86,20 @@ const About = () => {
   }
 
   return (
-    <div className={helpStyles.help}>
+    <div
+      className={classNames(helpStyles.help, {
+        [styles.readable]: pathname === '/about' || pathname === '/about/'
+      })}
+    >
       <AppBar />
       {menu && <HelpMenu menu={menu} currentUrl={pathname} />}
       <div className={helpStyles.main}>
-        <div className={helpStyles.breadcrumbsContainer}>
+        <div
+          className={classNames(
+            helpStyles.breadcrumbsContainer,
+            styles.breadcrumbsContainer
+          )}
+        >
           <Breadcrumbs breadcrumbs={breadcrumbs} />
         </div>
         <div className={helpStyles.articleContainer}>

@@ -206,6 +206,7 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
           </TopSection>
           <div className={styles.tableSection} ref={tableRef}>
             <SpeciesSearchResultsTable
+              readable
               results={genomes}
               sortRule={sortRule}
               onTableExpandToggle={onTableExpandToggle}

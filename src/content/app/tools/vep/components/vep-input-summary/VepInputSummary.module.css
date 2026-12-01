@@ -3,6 +3,6 @@
 }
 
 .smallLight {
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--vep-form-secondary-font-size, 12px);
+  font-weight: var(--vep-form-font-weight, var(--font-weight-light));
 }

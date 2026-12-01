@@ -10,8 +10,8 @@
   top: -5px;
   background-color: var(--color-black);
   z-index: 1;
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--transcript-view-secondary-font-size, 12px);
+  font-weight: var(--font-weight-normal);
   padding: 9px 0;
 }
 

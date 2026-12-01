@@ -46,6 +46,7 @@
 }
 
 .geneViewTabs {
+  font-size: 14px;
   grid-area: tabs-and-filters;
   display: grid;
   grid-template-areas:
@@ -74,7 +75,35 @@
 }
 
 .geneViewTabContent {
+  --global-padding-bottom: var(--vertical-space-sm);
+  --gene-tab-font-size: 14px;
+  --gene-tab-metadata-font-size: 13px;
+  --gene-tab-font-weight: var(--font-weight-normal);
+  --gene-tab-row-padding: 6px;
+  --gene-tab-content-gap: 20px;
+  --gene-tab-detail-padding: 10px 16px;
+  --table-head-font-size: 13px;
+  --table-head-font-weight: var(--font-weight-normal);
+  --table-cell-padding-left: 16px;
+  --table-cell-padding-right: 16px;
+  --table-cell-padding-top: 6px;
+  --table-cell-padding-bottom: 6px;
+  --table-column-head-padding-left: 16px;
+  --table-column-head-padding-right: 16px;
+
   grid-area: tab-content;
+  font-size: var(--gene-tab-font-size);
+  font-weight: var(--gene-tab-font-weight);
+}
+
+.geneViewTabContent table th {
+  font-size: var(--gene-tab-metadata-font-size);
+  font-weight: var(--font-weight-normal);
+}
+
+.geneViewTabContent a[href^='http'],
+.geneViewTabContent a[href^='ftp'] {
+  font-size: var(--gene-tab-metadata-font-size);
 }
 
 .filterLabelContainer {

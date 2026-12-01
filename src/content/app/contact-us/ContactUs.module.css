@@ -1,4 +1,8 @@
 .page {
+  --contact-form-secondary-font-size: 13px;
+  --contact-form-font-weight: var(--font-weight-normal);
+  --upload-label-font-size: 13px;
+  font-size: 14px;
   display: grid;
   grid-template-rows: auto 1fr;
 
@@ -14,6 +18,7 @@
 }
 
 .personalData {
+  font-size: 13px;
   display: flex;
   column-gap: 0.6rem;
   align-items: baseline;
@@ -21,7 +26,11 @@
 }
 
 .light {
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-normal);
+}
+
+.personalData a {
+  font-size: 13px;
 }
 
 .footerLevel2 {

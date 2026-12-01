@@ -180,7 +180,7 @@ const SelectedGenomesTable = (props: {
             <td>
               <GenomeReleaseType release={genome.release} />
             </td>
-            <td>
+            <td className={styles.assemblyAccessionId}>
               <AssemblyAccessionId {...genome} />
             </td>
             <td className={styles.alignCenter}>

@@ -4,6 +4,15 @@
   height: 100%;
 }
 
+.helpIndex {
+  font-size: 14px;
+}
+
+.helpIndex .breadcrumbsContainer > div {
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+}
+
 .appBar {
   display: flex;
   justify-content: space-between;

@@ -1,3 +1,19 @@
+.readable {
+  font-size: 14px;
+}
+
+.readable article h2,
+.readable article h3 {
+  font-size: 14px;
+}
+
+.readable figcaption,
+.readable aside h2,
+.readable .breadcrumbsContainer > div {
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+}
+
 .spinnerContainer {
   display: flex;
   height: 100%;

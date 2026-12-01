@@ -15,6 +15,7 @@
  */
 
 import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
+import classNames from 'classnames';
 
 import { Table, ColumnHead } from 'src/shared/components/table';
 import Checkbox from 'src/shared/components/checkbox/Checkbox';
@@ -43,6 +44,7 @@ export type SortProps = {
 };
 
 type Props = {
+  readable?: boolean;
   results: SelectableGenome[];
   maxStagedGenomesNumber?: number; // if you need to limit how many of the displayed genomes can be added
   sortRule: SortProps | null;
@@ -86,7 +88,12 @@ const SpeciesSearchResultsTable = (props: Props) => {
   const canAddToStaged = stagedGenomesCount < maxStagedGenomesNumber;
 
   return (
-    <Table stickyHeader={true} className={styles.table}>
+    <Table
+      stickyHeader={true}
+      className={classNames(styles.table, {
+        [styles.readable]: props.readable
+      })}
+    >
       <thead>
         <tr>
           <ColumnHead>Select to add</ColumnHead>

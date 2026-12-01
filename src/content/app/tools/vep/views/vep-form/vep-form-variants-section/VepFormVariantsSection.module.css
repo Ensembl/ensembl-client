@@ -21,7 +21,7 @@
   grid-column: left;
   justify-self: end;
   text-align: right;
-  font-size: 11px;
+  font-size: var(--vep-form-secondary-font-size, 11px);
 }
 
 .gridColumnMiddle {
@@ -88,7 +88,8 @@
 .maxUploadSize {
   display: flex;
   flex-direction: column;
-  font-weight: var(--font-weight-light);
+  font-size: var(--vep-form-secondary-font-size, inherit);
+  font-weight: var(--vep-form-font-weight, var(--font-weight-light));
   margin-top: 26px;
 }
 
@@ -104,7 +105,7 @@
 .inputError {
   margin: 6px 0 0;
   color: var(--color-red);
-  font-size: 12px;
+  font-size: var(--vep-form-secondary-font-size, 12px);
 }
 
 .invisible {
@@ -117,5 +118,6 @@
 }
 
 .labelThin {
-  font-weight: var(--font-weight-light);
+  font-size: var(--vep-form-secondary-font-size, inherit);
+  font-weight: var(--vep-form-font-weight, var(--font-weight-light));
 }

@@ -22,8 +22,8 @@
 }
 
 .advisory {
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--contact-form-secondary-font-size, 12px);
+  font-weight: var(--contact-form-font-weight, var(--font-weight-light));
   grid-column: right;
 }
 
@@ -34,8 +34,8 @@
 .label {
   justify-self: right;
   margin-top: 6px;
-  font-size: 12px;
-  font-weight: var(--font-weight-light);
+  font-size: var(--contact-form-secondary-font-size, 12px);
+  font-weight: var(--contact-form-font-weight, var(--font-weight-light));
 }
 
 .textarea {

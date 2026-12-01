@@ -1,11 +1,12 @@
 .main {
+  font-size: 14px;
   min-width: 0;
   min-height: 100%;
   display: grid;
   grid-template-rows: auto auto auto;
   align-content: start;
   row-gap: 10px;
-  padding-left: var(--double-standard-gutter);
+  padding-left: var(--standard-gutter);
 }
 
 .top {

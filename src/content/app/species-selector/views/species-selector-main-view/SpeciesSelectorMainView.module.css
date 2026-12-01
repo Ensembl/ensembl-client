@@ -1,7 +1,16 @@
 .main {
+  --genome-selector-landing-font-size: 14px;
+  --genome-selector-landing-secondary-font-size: 13px;
+  --pill-font-size: 13px;
+
+  font-size: var(--genome-selector-landing-font-size);
   height: 100%;
   min-height: 0;
   overflow: auto;
+}
+
+.main input::placeholder {
+  font-weight: var(--font-weight-normal);
 }
 
 .searchPanel {

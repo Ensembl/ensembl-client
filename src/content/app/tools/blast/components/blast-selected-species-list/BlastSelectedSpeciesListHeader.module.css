@@ -39,7 +39,8 @@
 }
 
 .maxSpecies {
-  font-weight: var(--font-weight-light);
+  font-size: var(--blast-form-secondary-font-size, inherit);
+  font-weight: var(--blast-form-font-weight, var(--font-weight-light));
 }
 
 .addButton {

@@ -16,6 +16,7 @@
 
 import { useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router';
+import classNames from 'classnames';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
@@ -115,7 +116,9 @@ const Help = () => {
   ) : null;
 
   return (
-    <div className={styles.help}>
+    <div
+      className={classNames(styles.help, { [styles.helpIndex]: isIndexPage })}
+    >
       <AppBar />
       {menu && <HelpMenu menu={menu} currentUrl={pathname} />}
       {main}

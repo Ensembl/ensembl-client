@@ -33,6 +33,6 @@ Variables that need checking across the codebase:
 
 .labelText {
   width: var(--upload-label-width, var(--upload-button-two-line-label-width));
-  font-size: 12px; /* TODO: make customizable? */
+  font-size: var(--upload-label-font-size, 12px);
   text-align: center;
 }

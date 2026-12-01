@@ -1,6 +1,6 @@
 .proteinsList {
-  font-size: 13px;
-  font-weight: 300;
+  font-size: var(--gene-tab-font-size, 13px);
+  font-weight: var(--gene-tab-font-weight, 300);
 }
 
 .proteinsListLoadingContainer {

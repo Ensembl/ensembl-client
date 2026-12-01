@@ -10,7 +10,8 @@
   background: var(--color-soft-black);
   padding: 15px 30px;
   color: var(--color-white);
-  font-weight: var(--font-weight-light);
+  font-size: var(--transcript-view-secondary-font-size, inherit);
+  font-weight: var(--font-weight-normal);
 }
 
 .topLeft {

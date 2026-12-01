@@ -1,3 +1,26 @@
+.container,
+.containerWithModal {
+  --blast-form-secondary-font-size: 13px;
+  --blast-form-font-weight: var(--font-weight-normal);
+  --blast-form-sequence-font-size: 14px;
+  --upload-label-font-size: 13px;
+
+  font-size: 14px;
+}
+
+.container table th,
+.containerWithModal table th {
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  white-space: nowrap;
+}
+
+.container input::placeholder,
+.container textarea::placeholder,
+.containerWithModal input::placeholder {
+  font-weight: var(--font-weight-normal);
+}
+
 .container {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);

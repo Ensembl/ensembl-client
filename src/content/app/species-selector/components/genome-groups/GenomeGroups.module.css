@@ -15,19 +15,20 @@
 }
 
 .groupTitle {
-  font-size: 13px;
+  font-size: var(--genome-selector-landing-font-size, 13px);
   font-weight: var(--font-weight-bold);
   margin: 0;
 }
 
 .description {
-  font-size: 13px;
+  font-size: var(--genome-selector-landing-font-size, 13px);
   font-style: italic;
   line-height: 1.4;
   margin: 0;
 }
 
 .genomesCount {
+  font-size: var(--genome-selector-landing-secondary-font-size, inherit);
   display: flex;
   align-items: center;
   column-gap: 8px;

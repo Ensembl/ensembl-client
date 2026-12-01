@@ -1,7 +1,15 @@
 .grid {
+  --feature-results-secondary-font-size: 13px;
+  --feature-results-secondary-font-weight: var(--font-weight-normal);
+
+  font-size: 14px;
   display: grid;
   grid-template-rows: auto 1fr;
   row-gap: 24px;
   height: 100%;
   padding-left: var(--global-padding-left);
+}
+
+.grid input::placeholder {
+  font-weight: var(--font-weight-normal);
 }

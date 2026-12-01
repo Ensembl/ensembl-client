@@ -1,4 +1,5 @@
 .vepFormGrid {
+  font-size: 14px;
   display: grid;
   align-items: center;
   grid-template-columns:
@@ -13,6 +14,19 @@
   column-gap: 32px;
   max-width: var(--vep-container-max-width);
   white-space: nowrap;
+}
+
+.vepFormGrid .transcriptSet,
+.vepFormGrid .submissionNameLabel {
+  font-weight: var(--font-weight-normal);
+}
+
+.vepFormGrid .vepVersion {
+  font-size: 13px;
+}
+
+.vepFormGrid input::placeholder {
+  font-weight: var(--font-weight-normal);
 }
 
 /* Style overrides for some of the ToolsTopBar styles */

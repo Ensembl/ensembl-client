@@ -5,6 +5,7 @@
 }
 
 .panelHead {
+  font-size: var(--transcript-view-secondary-font-size, inherit);
   padding: 0 var(--standard-gutter);
 }
 
@@ -13,7 +14,7 @@
 }
 
 .proteinInfo {
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-normal);
 }
 
 .proteinInfoMiddle {

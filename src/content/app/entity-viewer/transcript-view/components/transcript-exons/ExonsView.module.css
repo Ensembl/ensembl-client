@@ -6,6 +6,10 @@
   padding: 0 var(--standard-gutter);
 }
 
+.panelHead {
+  font-size: var(--transcript-view-secondary-font-size, inherit);
+}
+
 .panelHeadTabActive {
   font-weight: var(--font-weight-bold);
 }

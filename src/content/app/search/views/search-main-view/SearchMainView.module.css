@@ -1,4 +1,5 @@
 .main {
+  font-size: 14px;
   height: 100%;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -22,4 +23,8 @@
   row-gap: 24px;
   padding-top: 38px;
   container-type: inline-size;
+}
+
+.main input::placeholder {
+  font-weight: var(--font-weight-normal);
 }

@@ -1,9 +1,12 @@
 .main {
+  --global-padding-bottom: var(--vertical-space-sm);
+
+  font-size: 14px;
   height: 100%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   row-gap: 12px;
-  padding-left: var(--global-padding-left);
+  padding-left: var(--standard-gutter);
 }
 
 .topSection {

@@ -64,5 +64,6 @@
 }
 
 .light {
-  font-weight: var(--font-weight-light);
+  font-size: var(--transcript-view-secondary-font-size, inherit);
+  font-weight: var(--font-weight-normal);
 }

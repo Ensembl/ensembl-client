@@ -39,7 +39,7 @@
 
 .blastSubmissionName label span,
 .select label span {
-  font-weight: var(--font-weight-light);
+  font-weight: var(--blast-form-font-weight, var(--font-weight-light));
   line-height: 27px;
   justify-self: end;
 }

@@ -6,6 +6,33 @@
   white-space: nowrap;
 }
 
+.readable {
+  --table-head-font-size: 13px;
+  --table-head-font-weight: var(--font-weight-normal);
+  --table-cell-padding-left: 16px;
+  --table-cell-padding-right: 16px;
+  --table-cell-padding-top: 6px;
+  --table-cell-padding-bottom: 6px;
+  --table-column-head-padding-left: 16px;
+  --table-column-head-padding-right: 16px;
+  --assembly-name-table-font-size: 13px;
+  --assembly-name-table-font-weight: var(--font-weight-normal);
+  --genome-release-table-font-size: 13px;
+  --genome-release-table-font-weight: var(--font-weight-normal);
+
+  font-size: 14px;
+  font-weight: var(--font-weight-normal);
+}
+
+.readable th {
+  font-weight: var(--font-weight-normal);
+}
+
+.readable .assemblyAccessionId,
+.readable .externalLink {
+  font-size: 13px;
+}
+
 /* heading of the column of checkboxes */
 .table th:first-of-type {
   --table-column-head-padding-left: 0;
