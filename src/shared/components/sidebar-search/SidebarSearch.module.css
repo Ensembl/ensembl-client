@@ -9,6 +9,11 @@
   margin: 8px 0 24px;
 }
 
+.inputError {
+  color: var(--color-red);
+  margin: 0;
+}
+
 .submitSidebar {
   align-self: flex-end;
 }

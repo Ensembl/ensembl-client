@@ -74,3 +74,24 @@ export const getGenomicLocationString = (location: GenomicLocation) => {
 
   return `${regionName}:${start}-${end}`;
 };
+
+// Clean up the input from superfluous punctuation (commas or dots as thousand separators)
+// Remember that region name is allowed to have a dot in it
+export const cleanupLocationInput = (input: string) => {
+  const separatorIndex = input.lastIndexOf(':');
+
+  if (separatorIndex === -1) {
+    return input;
+  }
+
+  const region = input.slice(0, separatorIndex);
+  const coordinates = input.slice(separatorIndex + 1).replace(/[.,]/g, '');
+
+  return `${region}:${coordinates}`;
+};
+
+// Checks whether user's input looks like an Ensembl location
+export const isLocationLikeInput = (input: string) => {
+  input = cleanupLocationInput(input);
+  return locationRegex.test(input);
+};
