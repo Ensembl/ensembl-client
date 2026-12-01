@@ -68,6 +68,7 @@ const SidebarSearch = (props: Props) => {
   const {
     isValidating: isValidatingLocation,
     validationError: locationValidationError,
+    clearValidationError: clearLocationValidationError,
     handleLocationInput
   } = useLocationInput();
 
@@ -114,6 +115,7 @@ const SidebarSearch = (props: Props) => {
 
   const onQueryChange = (query: string) => {
     setSearchInput(query);
+    clearLocationValidationError();
 
     if (!query.trim()) {
       setSubmittedQuery('');

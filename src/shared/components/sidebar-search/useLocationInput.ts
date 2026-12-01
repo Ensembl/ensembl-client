@@ -78,7 +78,7 @@ const useLocationInput = () => {
           MAX_VIEWABLE_LOCATION_SIZE
         );
         setValidationError(
-          `Location must be less than ${formattedMaxLocationSize}} bp`
+          `Location must be less than ${formattedMaxLocationSize} bp`
         );
         return { isLocation: true, isValidLocation: false };
       }
@@ -130,9 +130,16 @@ const useLocationInput = () => {
     [navigate]
   );
 
+  const clearValidationError = useCallback(() => {
+    if (validationError) {
+      setValidationError(null);
+    }
+  }, [validationError]);
+
   return {
     isValidating,
     validationError,
+    clearValidationError,
     handleLocationInput
   };
 };

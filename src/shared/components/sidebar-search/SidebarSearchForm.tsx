@@ -76,7 +76,11 @@ const SidebarSearchForm = ({
         autoFocus={true}
         autoComplete="off"
       />
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className={styles.inputError} role="alert">
+          {error}
+        </p>
+      )}
       <PrimaryButton
         type="submit"
         className={styles.submitSidebar}
