@@ -25,7 +25,8 @@
     'tab-content tab-content tab-content';
 
   grid-template-columns: 178px 902px 1fr;
-  grid-template-rows: min-content minmax(76px, auto) minmax(0, 1fr);
+  grid-template-rows: min-content minmax(76px, auto) auto;
+  align-content: start;
   padding: 60px var(--standard-gutter) 0;
   height: 100%; /* may need to change this later */
   width: 100%;
@@ -52,7 +53,8 @@
     'filters filters';
   grid-template-columns: 170px auto;
   grid-template-rows: auto auto;
-  z-index: 2;
+  z-index: 6;
+  background-color: var(--color-black);
   position: sticky;
   top: -80px;
   height: 100%;

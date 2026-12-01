@@ -1,10 +1,14 @@
+.panel {
+  height: auto;
+}
+
 .panelBody {
+  height: auto;
+  overflow: visible;
   color: var(--color-black);
 }
 
 .panelHead {
-  position: sticky;
-  top: -5px;
   color: var(--color-black);
   padding: 0 var(--standard-gutter);
 }
@@ -17,14 +21,13 @@
 .container {
   display: grid;
   grid-template-rows: auto 1fr;
-  height: 100%;
+  height: auto;
   width: 100%;
   row-gap: calc(var(--standard-gutter) / 2);
   padding-top: calc(var(--standard-gutter) / 2);
 }
 
 .tableWrapper {
-  height: 100%;
   overflow: auto;
   padding-left: var(--standard-gutter);
 }

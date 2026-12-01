@@ -1,32 +1,29 @@
 .main {
   height: 100%;
   display: grid;
-  grid-template-rows: auto 1fr;
-  padding-top: 12px;
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 12px;
   padding-left: var(--global-padding-left);
 }
 
-/* FIXME: review grid areas */
 .topSection {
   display: grid;
-  grid-template-areas:
-    "search-field ."
-    "results-summary .";
-  grid-template-columns: max-content max-content;
-  column-gap: 80px;
-  row-gap: 32px;
+  row-gap: 12px;
 }
 
 .searchFieldWrapper {
-  grid-area: search-field;
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  column-gap: 30px;
+  min-width: 0;
+}
+
+.compactSearch {
+  grid-template-areas: 'label input controls close';
+  grid-template-columns: max-content minmax(200px, var(--max-input-width)) max-content max-content;
+  column-gap: 16px;
   align-items: center;
 }
 
-.resultsSummaryWrapper {
-  grid-area: results-summary;
+.resultsSummary {
+  margin-right: auto;
 }
 
 .loader {

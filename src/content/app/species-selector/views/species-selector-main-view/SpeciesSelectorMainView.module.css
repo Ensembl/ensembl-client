@@ -1,7 +1,6 @@
 .main {
   height: 100%;
-  display: grid;
-  grid-template-rows: auto 1fr;
+  min-height: 0;
   overflow: auto;
 }
 
@@ -56,10 +55,8 @@
 
 
 .tabPanel {
-  height: 100%;
   padding-top: 26px;
   padding-left: var(--global-padding-left);
   padding-right: var(--standard-gutter);
   padding-bottom: var(--global-padding-bottom);
-  overflow: auto;
 }

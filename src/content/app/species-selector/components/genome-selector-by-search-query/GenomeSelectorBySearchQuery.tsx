@@ -160,6 +160,9 @@ const GenomeSelectorBySearchQuery = (props: Props) => {
         <SpeciesSearchResultsTableWrapper>
           <TableControlsSection>
             <>
+              <div className={styles.resultsSummary}>
+                <SpeciesSearchResultsSummary searchResults={data} />
+              </div>
               <PaginationWithPerPage
                 currentPageNumber={pageNumber}
                 lastPageNumber={getSpeciesSearchLastPageNumber({
@@ -217,6 +220,7 @@ const TopSection = (props: TopSectionProps) => {
     return (
       <>
         <AddSpecies
+          className={styles.compactSearch}
           query={props.query}
           canAdd={false}
           onAdd={props.onGenomesAdd}
@@ -234,6 +238,7 @@ const TopSection = (props: TopSectionProps) => {
         <div className={styles.searchFieldWrapper}>
           {props.canAddGenomes ? (
             <AddSpecies
+              className={styles.compactSearch}
               query={query}
               canAdd={true}
               onAdd={props.onGenomesAdd}
@@ -241,6 +246,7 @@ const TopSection = (props: TopSectionProps) => {
             />
           ) : (
             <SpeciesSearchField
+              className={styles.compactSearch}
               query={query}
               onInput={onSearchInput}
               canSubmit={props.canSubmitSearch}
@@ -248,9 +254,6 @@ const TopSection = (props: TopSectionProps) => {
               onClose={props.onClose}
             />
           )}
-        </div>
-        <div className={styles.resultsSummaryWrapper}>
-          <SpeciesSearchResultsSummary searchResults={props.searchResults} />
         </div>
       </section>
     );
@@ -262,6 +265,7 @@ const TopSection = (props: TopSectionProps) => {
       <section className={styles.topSection}>
         <div className={styles.searchFieldWrapper}>
           <SpeciesSearchField
+            className={styles.compactSearch}
             query={query}
             onInput={onSearchInput}
             canSubmit={props.canSubmitSearch}
@@ -269,7 +273,7 @@ const TopSection = (props: TopSectionProps) => {
             onClose={props.onClose}
           />
         </div>
-        <div className={styles.resultsSummaryWrapper}>
+        <div>
           <SpeciesSearchResultsSummary searchResults={props.searchResults} />
         </div>
       </section>

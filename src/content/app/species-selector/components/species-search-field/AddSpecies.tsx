@@ -27,13 +27,14 @@ export type Props = {
   canAdd: boolean;
   onAdd: () => void;
   onClose: () => void;
+  className?: string;
 };
 
 const AddSpecies = (props: Props) => {
   const { query, canAdd, onAdd, onClose } = props;
 
   return (
-    <div className={styles.grid}>
+    <div className={classNames(styles.grid, props.className)}>
       <label className={styles.label}>Find a genome</label>
       <ShadedInput
         size="large"

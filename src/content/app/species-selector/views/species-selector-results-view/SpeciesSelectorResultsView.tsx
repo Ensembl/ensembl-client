@@ -35,13 +35,16 @@ import type { SpeciesSearchMatch } from 'src/content/app/species-selector/types/
 
 const SpeciesSelectorResultslView = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const hasInlineCloseControl =
+    searchParams.has('query') || searchParams.has('species_taxonomy_id');
 
   const onClose = () => {
     navigate(-1);
   };
 
   return (
-    <ModalView onClose={onClose}>
+    <ModalView onClose={onClose} showCloseButton={!hasInlineCloseControl}>
       <Content onClose={onClose} />
     </ModalView>
   );

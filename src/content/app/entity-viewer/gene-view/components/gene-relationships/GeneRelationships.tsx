@@ -17,12 +17,16 @@
 import { Panel, PanelHead, PanelBody } from 'src/shared/components/panel/Panel';
 import GeneHomology from 'src/content/app/entity-viewer/gene-view/components/gene-homology/GeneHomology';
 
+import stickyStyles from 'src/content/app/entity-viewer/gene-view/hooks/stickyGenePanel.module.css';
+
 import styles from './GeneRelationships.module.css';
 
 const GeneRelationships = () => {
   return (
     <Panel className={styles.panel}>
-      <PanelHead className={styles.panelHead}>
+      <PanelHead
+        className={`${styles.panelHead} ${stickyStyles.sticky} ${stickyStyles.sectionHeading}`}
+      >
         <span className={styles.selectedTabName}>Homology</span>
       </PanelHead>
       <PanelBody className={styles.panelBody}>

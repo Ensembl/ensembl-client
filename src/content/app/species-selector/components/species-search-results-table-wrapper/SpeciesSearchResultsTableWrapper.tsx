@@ -15,6 +15,7 @@
  */
 
 import type { ReactNode } from 'react';
+import classNames from 'classnames';
 
 import styles from './SpeciesSearchResultsTableWrapper.module.css';
 
@@ -35,8 +36,15 @@ type Props = {
   children: ReactNode;
 };
 
-export const SpeciesSearchResultsTableWrapper = (props: Props) => {
-  return <div className={styles.container}>{props.children}</div>;
+export const SpeciesSearchResultsTableWrapper = (
+  props: Props & { scrollWithinTable?: boolean }
+) => {
+  const { children, scrollWithinTable = true } = props;
+  const className = classNames(styles.container, {
+    [styles.pageScroll]: !scrollWithinTable
+  });
+
+  return <div className={className}>{children}</div>;
 };
 
 export const TableControlsSection = (props: Props) => {

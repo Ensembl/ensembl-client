@@ -28,6 +28,8 @@ import {
   TableAction
 } from 'src/shared/components/data-table/dataTableTypes';
 
+import stickyStyles from 'src/content/app/entity-viewer/gene-view/hooks/stickyGenePanel.module.css';
+
 import styles from './GeneHomologyTable.module.css';
 
 type Props = {
@@ -54,6 +56,8 @@ const GeneHomologyTable = (props: Props) => {
         TableAction.DOWNLOAD_SHOWN_DATA
       ]}
       className={styles.table}
+      controlsClassName={`${stickyStyles.sticky} ${stickyStyles.controls} ${styles.controls}`}
+      headerClassName={`${stickyStyles.sticky} ${styles.columnHead}`}
     />
   );
 };

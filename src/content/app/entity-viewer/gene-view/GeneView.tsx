@@ -21,6 +21,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { useAppSelector, useAppDispatch } from 'src/store';
 import { useRestoreScrollPosition } from 'src/shared/hooks/useRestoreScrollPosition';
 import { useDefaultEntityViewerGeneQuery } from 'src/content/app/entity-viewer/state/api/entityViewerThoasSlice';
+import useStickyGenePanel from './hooks/useStickyGenePanel';
 import useGeneViewIds from 'src/content/app/entity-viewer/gene-view/hooks/useGeneViewIds';
 import useEntityViewerAnalytics from 'src/content/app/entity-viewer/hooks/useEntityViewerAnalytics';
 
@@ -120,6 +121,8 @@ const GeneViewWithData = (props: GeneViewWithDataProps) => {
     referenceId: uniqueScrollReferenceId
   });
 
+  const { tabsRef, contentRef } = useStickyGenePanel(targetElementRef);
+
   const { genomeId, selectedTabs } = useGeneViewRouting();
   const genomeBrowserUrl = urlFor.browser({
     genomeId: genomeIdForUrl,
@@ -187,7 +190,7 @@ const GeneViewWithData = (props: GeneViewWithDataProps) => {
       <div className={styles.viewInLinks}>
         <ViewInApp links={viewInAppLinks} theme="dark" />
       </div>
-      <div className={styles.geneViewTabs}>
+      <div className={styles.geneViewTabs} ref={tabsRef}>
         <div
           className={classNames([styles.filterLabelContainer], {
             [styles.openFilterLabelContainer]: isFilterPanelOpen
@@ -217,7 +220,7 @@ const GeneViewWithData = (props: GeneViewWithDataProps) => {
         )}
       </div>
 
-      <div className={styles.geneViewTabContent}>
+      <div className={styles.geneViewTabContent} ref={contentRef}>
         {selectedTabs.primaryTab === GeneViewTabName.TRANSCRIPTS &&
           rulerTicks && (
             <DefaultTranscriptsList gene={props.gene} rulerTicks={rulerTicks} />

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import classNames from 'classnames';
+
 import Pagination from 'src/shared/components/pagination/Pagination';
 import RowsPerPageSelector from './components/rows-per-page-selector/RowsPerPageSelector';
 
@@ -23,7 +25,7 @@ import TableActions from './components/table-actions/TableActions';
 
 import styles from './TableControls.module.css';
 
-const TableControls = () => {
+const TableControls = ({ className }: { className?: string }) => {
   const {
     setPageNumber,
     currentPageNumber,
@@ -37,7 +39,7 @@ const TableControls = () => {
   const lastPageNumber = Math.ceil(displayedRowsCount / rowsPerPage) || 1;
 
   return (
-    <div className={styles.tableControls}>
+    <div className={classNames(styles.tableControls, className)}>
       <TableActions />
       <RowsPerPageSelector />
       <Pagination

@@ -2,12 +2,17 @@
    Can/should they be extracted into a single component?
 */
 
+.panel {
+  height: auto;
+}
+
 .panelHead {
   color: var(--color-black);
   padding: 0 var(--standard-gutter);
 }
 
 .panelBody {
+  height: auto;
   color: var(--color-black);
   overflow-y: hidden;
 }

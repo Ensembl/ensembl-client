@@ -15,6 +15,7 @@
  */
 
 import { useState, type InputEvent } from 'react';
+import classNames from 'classnames';
 import { useSearchParams } from 'react-router';
 
 import MainSearchField from 'src/shared/components/main-search-field/MainSearchField';
@@ -30,10 +31,11 @@ export type Props = {
   onInput?: ((event: InputEvent<HTMLInputElement>) => void) | (() => void);
   onClose?: () => void;
   labelStyle?: 'plain' | 'with-icon';
+  className?: string;
 };
 
 export const SpeciesSearchField = (props: Props) => {
-  const { labelStyle = 'plain', ...otherProps } = props;
+  const { labelStyle = 'plain', className, ...otherProps } = props;
   const label =
     labelStyle === 'plain' ? (
       'Find a genome'
@@ -50,7 +52,7 @@ export const SpeciesSearchField = (props: Props) => {
       label={label}
       placeholder={placeholderText}
       help={helpText}
-      className={styles.grid}
+      className={classNames(styles.grid, className)}
     />
   );
 };

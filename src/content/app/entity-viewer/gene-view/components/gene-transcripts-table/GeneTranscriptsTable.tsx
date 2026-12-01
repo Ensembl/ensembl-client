@@ -61,12 +61,16 @@ import { LoadingState } from 'src/shared/types/loading-state';
 
 import type { DefaultEntityViewerTranscript } from 'src/content/app/entity-viewer/state/api/queries/defaultGeneQuery';
 
+import stickyStyles from 'src/content/app/entity-viewer/gene-view/hooks/stickyGenePanel.module.css';
+
 import styles from './GeneTranscriptsTable.module.css';
 
 const GeneTranscriptsTable = () => {
   return (
-    <Panel>
-      <PanelHead className={styles.panelHead}>
+    <Panel className={styles.panel}>
+      <PanelHead
+        className={`${styles.panelHead} ${stickyStyles.sticky} ${stickyStyles.sectionHeading}`}
+      >
         <span className={styles.selectedTab}>All transcripts</span>
       </PanelHead>
       <PanelBody className={styles.panelBody}>
@@ -113,7 +117,7 @@ const MainContent = () => {
       <ControlsSection geneId={gene.stable_id} transcripts={transcripts} />
       <div className={styles.tableWrapper}>
         <Table stickyHeader={true} className={styles.table}>
-          <thead>
+          <thead className={stickyStyles.sticky}>
             <tr>
               <ColumnHead>Transcript</ColumnHead>
               <ColumnHead>cDNA length&nbsp;(bp)</ColumnHead>
@@ -185,7 +189,9 @@ const ControlsSection = ({
   };
 
   return (
-    <div className={styles.controlsSection}>
+    <div
+      className={`${styles.controlsSection} ${stickyStyles.sticky} ${stickyStyles.controls}`}
+    >
       <ControlledDownloadButton
         onClick={onDownloadClick}
         status={buttonStatus}

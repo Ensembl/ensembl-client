@@ -1,11 +1,19 @@
 .table {
-  --table-height: calc(100% - 28px); /* the calc is a hack: apparently, the data table isn't laid out as a grid, so the height of the table portion isn't calculated automatically */
-  height: 100%;
+  --table-height: auto;
   margin-left: var(--standard-gutter);
 }
 
 .scientificName {
   font-style: italic;
+}
+
+.controls {
+  padding-block: calc(var(--standard-gutter) / 2);
+  margin-bottom: 0;
+}
+
+.columnHead th {
+  padding-block: calc(var(--standard-gutter) / 2);
 }
 
 .assembly {

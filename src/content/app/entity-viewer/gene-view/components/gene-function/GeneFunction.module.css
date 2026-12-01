@@ -1,11 +1,15 @@
+.panel {
+  height: auto;
+}
+
 .panelBody {
+  height: auto;
+  overflow: visible;
   padding-bottom: var(--global-padding-bottom);
   color: var(--color-black);
 }
 
 .panelHead {
-  position: sticky;
-  top: -5px;
   color: var(--color-black);
   padding: 0 var(--standard-gutter);
 }

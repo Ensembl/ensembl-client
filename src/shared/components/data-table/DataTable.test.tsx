@@ -15,6 +15,7 @@
  */
 
 import { render } from '@testing-library/react';
+import { useState } from 'react';
 import { times } from 'lodash';
 import userEvent from '@testing-library/user-event';
 import { faker } from '@faker-js/faker';
@@ -138,6 +139,57 @@ describe('<DataTable />', () => {
     );
 
     expect(paginationInput?.getAttribute('value')).toBe('2');
+  });
+
+  it('preserves pagination when the parent replaces the change callback', async () => {
+    const originalCallback = vi.fn();
+    const replacementCallback = vi.fn();
+    const { container, rerender } = renderDataTable({
+      onStateChange: originalCallback
+    });
+    await userEvent.click(container.querySelectorAll('.showHide')[1]);
+
+    rerender(
+      <DataTable {...defaultProps} onStateChange={replacementCallback} />
+    );
+
+    expect(container.querySelector('.pagination input')).toHaveProperty(
+      'value',
+      '2'
+    );
+    expect(replacementCallback).not.toHaveBeenCalled();
+
+    await userEvent.click(container.querySelectorAll('.showHide')[0]);
+    expect(replacementCallback).toHaveBeenCalledWith(
+      expect.objectContaining({ currentPageNumber: 1 })
+    );
+    expect(originalCallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts parent state feedback without repeated notifications', async () => {
+    const onStateChange = vi.fn();
+    const ControlledTable = () => {
+      const [state, setState] = useState(defaultProps.state);
+      return (
+        <DataTable
+          columns={columns}
+          state={state}
+          onStateChange={(nextState) => {
+            onStateChange(nextState);
+            setState(nextState);
+          }}
+        />
+      );
+    };
+    const { container } = render(<ControlledTable />);
+
+    await userEvent.click(container.querySelectorAll('.showHide')[1]);
+
+    expect(container.querySelector('.pagination input')).toHaveProperty(
+      'value',
+      '2'
+    );
+    expect(onStateChange).toHaveBeenCalledTimes(1);
   });
 
   it('supports a custom renderer for structured cell content', () => {

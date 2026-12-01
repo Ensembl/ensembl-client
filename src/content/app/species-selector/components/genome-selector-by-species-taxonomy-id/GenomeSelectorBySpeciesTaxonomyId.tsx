@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { useAppSelector } from 'src/store';
@@ -35,17 +35,13 @@ import {
 
 import useSelectableGenomesTable from 'src/content/app/species-selector/components/selectable-genomes-table/useSelectableGenomesTable';
 
-import {
-  SpeciesSearchResultsTableWrapper,
-  TableControlsSection,
-  TableSection
-} from 'src/content/app/species-selector/components/species-search-results-table-wrapper/SpeciesSearchResultsTableWrapper';
 import SpeciesSearchResultsTable from 'src/content/app/species-selector/components/species-search-results-table/SpeciesSearchResultsTable';
 import { PrimaryButton } from 'src/shared/components/button/Button';
 import { CircleLoader } from 'src/shared/components/loader';
 import { CloseButtonWithLabel } from 'src/shared/components/close-button/CloseButton';
 import InfoPill from 'src/shared/components/info-pill/InfoPill';
 import PaginationWithPerPage from 'src/shared/components/pagination/PaginationWithPerPage';
+import Pagination from 'src/shared/components/pagination/Pagination';
 import GenomesDownloadButton from 'src/content/app/species-selector/components/genomes-download-button/GenomesDownloadButton';
 
 import type { SpeciesSearchMatch } from 'src/content/app/species-selector/types/speciesSearchMatch';
@@ -80,6 +76,61 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
     sortBy,
     sortOrder
   });
+
+  const tableRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const hasResults = Boolean(data);
+
+  useEffect(() => {
+    if (tableRef.current) {
+      tableRef.current.scrollTop = 0;
+    }
+    if (resultsRef.current?.parentElement) {
+      resultsRef.current.parentElement.scrollTop = 0;
+    }
+  }, [pageNumber, perPage]);
+
+  useEffect(() => {
+    const main = resultsRef.current;
+    const scrollContainer = main?.parentElement;
+    const toolbar = main?.querySelector('section');
+    const table = tableRef.current?.querySelector('table');
+    const heading = table?.querySelector('thead');
+    if (
+      !hasResults ||
+      !main ||
+      !scrollContainer ||
+      !toolbar ||
+      !table ||
+      !heading
+    ) {
+      return;
+    }
+
+    const updateHeading = () => {
+      const tableRect = table.getBoundingClientRect();
+      const offset = Math.max(
+        0,
+        Math.min(
+          toolbar.getBoundingClientRect().bottom - tableRect.top,
+          tableRect.height - heading.getBoundingClientRect().height
+        )
+      );
+      main.style.setProperty('--species-table-header-offset', `${offset}px`);
+    };
+    const observer = new ResizeObserver(updateHeading);
+    observer.observe(toolbar);
+    observer.observe(table);
+    observer.observe(scrollContainer);
+    scrollContainer.addEventListener('scroll', updateHeading, {
+      passive: true
+    });
+    updateHeading();
+    return () => {
+      observer.disconnect();
+      scrollContainer.removeEventListener('scroll', updateHeading);
+    };
+  }, [hasResults]);
 
   const { genomes, stagedGenomes, onTableExpandToggle, onGenomeStageToggle } =
     useSelectableGenomesTable({
@@ -122,7 +173,7 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
   const sortRule = getSortRule(sortBy, sortOrder);
 
   return (
-    <div className={styles.main}>
+    <div className={styles.main} ref={resultsRef}>
       {isLoading && <CircleLoader className={styles.loader} />}
       {data && (
         <>
@@ -132,9 +183,8 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
             totalGenomesCount={data.meta.total_hits}
             stagedGenomes={stagedGenomes}
             speciesImageUrl={speciesImageUrl}
-          />
-          <SpeciesSearchResultsTableWrapper>
-            <TableControlsSection>
+          >
+            <div className={styles.paginationControls}>
               <PaginationWithPerPage
                 currentPageNumber={pageNumber}
                 lastPageNumber={getSpeciesSearchLastPageNumber({
@@ -152,17 +202,27 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
                 }}
                 className={styles.downloadButton}
               />
-            </TableControlsSection>
-            <TableSection>
-              <SpeciesSearchResultsTable
-                results={genomes}
-                sortRule={sortRule}
-                onTableExpandToggle={onTableExpandToggle}
-                onSpeciesSelectToggle={onGenomeStageToggle}
-                onSortRuleChange={onSortRuleChange}
-              />
-            </TableSection>
-          </SpeciesSearchResultsTableWrapper>
+            </div>
+          </TopSection>
+          <div className={styles.tableSection} ref={tableRef}>
+            <SpeciesSearchResultsTable
+              results={genomes}
+              sortRule={sortRule}
+              onTableExpandToggle={onTableExpandToggle}
+              onSpeciesSelectToggle={onGenomeStageToggle}
+              onSortRuleChange={onSortRuleChange}
+            />
+          </div>
+          <nav
+            className={styles.bottomPagination}
+            aria-label="Results pagination"
+          >
+            <Pagination
+              currentPageNumber={pageNumber}
+              lastPageNumber={getSpeciesSearchLastPageNumber({ data, perPage })}
+              onChange={onResultsPageChange}
+            />
+          </nav>
         </>
       )}
       {isError && <div>An unexpected error has occurred</div>}
@@ -171,6 +231,7 @@ const GenomeSelectorBySpeciesTaxonomyId = (props: Props) => {
 };
 
 type TopSectionProps = Props & {
+  children: ReactNode;
   genomes: ReturnType<typeof useSelectableGenomesTable>['genomes'];
   totalGenomesCount: number;
   stagedGenomes: ReturnType<typeof useSelectableGenomesTable>['stagedGenomes'];
@@ -180,7 +241,6 @@ type TopSectionProps = Props & {
 const TopSection = (props: TopSectionProps) => {
   const { genomes, stagedGenomes, speciesImageUrl, totalGenomesCount } = props;
   const navigate = useNavigate();
-
   const onSpeciesAdd = () => {
     props.onSpeciesAdd(stagedGenomes);
   };
@@ -207,13 +267,13 @@ const TopSection = (props: TopSectionProps) => {
         assemblies selected
       </span>
       <PrimaryButton
-        className={styles.addButton}
         disabled={stagedGenomes.length === 0}
         onClick={onSpeciesAdd}
       >
         Add
       </PrimaryButton>
-      <CloseButtonWithLabel className={styles.closeButton} onClick={onClose} />
+      <CloseButtonWithLabel onClick={onClose} />
+      {props.children}
     </section>
   );
 };

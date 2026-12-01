@@ -26,6 +26,8 @@ import ProteinsList from '../proteins-list/ProteinsList';
 
 import type { DefaultEntityViewerGene } from 'src/content/app/entity-viewer/state/api/queries/defaultGeneQuery';
 
+import stickyStyles from 'src/content/app/entity-viewer/gene-view/hooks/stickyGenePanel.module.css';
+
 import styles from './GeneFunction.module.css';
 
 export type Props = {
@@ -56,8 +58,10 @@ const GeneFunction = (props: Props) => {
   };
 
   return (
-    <Panel>
-      <PanelHead className={styles.panelHead}>
+    <Panel className={styles.panel}>
+      <PanelHead
+        className={`${styles.panelHead} ${stickyStyles.sticky} ${stickyStyles.sectionHeading}`}
+      >
         <span className={styles.selectedTab}>Proteins</span>
       </PanelHead>
       <PanelBody className={styles.panelBody}>

@@ -21,3 +21,15 @@
 .tableSection table {
   width: 100%;
 }
+
+.pageScroll {
+  min-width: 0;
+  height: auto;
+  grid-template-rows: auto auto;
+  overflow: visible;
+}
+
+.pageScroll .tableSection {
+  height: auto;
+  padding-bottom: 0;
+}

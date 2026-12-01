@@ -15,6 +15,7 @@
  */
 
 import { useContext } from 'react';
+import classNames from 'classnames';
 
 import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
 
@@ -25,7 +26,7 @@ import type { TableSelectedRowIds } from 'src/shared/components/data-table/dataT
 
 import styles from './TableHeader.module.css';
 
-const TableHeader = () => {
+const TableHeader = ({ className }: { className?: string }) => {
   const {
     columns,
     isSelectable,
@@ -44,7 +45,7 @@ const TableHeader = () => {
   }
 
   return (
-    <thead className={styles.header}>
+    <thead className={classNames(styles.header, className)}>
       <tr>
         {columns.map((column, index) => {
           const currentColumn = columns[index];

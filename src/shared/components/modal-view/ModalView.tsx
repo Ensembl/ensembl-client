@@ -23,14 +23,17 @@ import styles from './ModalView.module.css';
 type Props = {
   children: ReactNode;
   onClose: () => void;
+  showCloseButton?: boolean;
 };
 
 const ModalView = (props: Props) => {
-  const { children, onClose } = props;
+  const { children, onClose, showCloseButton = true } = props;
 
   return (
     <div className={styles.modalView}>
-      <CloseButton onClick={onClose} className={styles.closeButton} />
+      {showCloseButton && (
+        <CloseButton onClick={onClose} className={styles.closeButton} />
+      )}
       {children}
     </div>
   );

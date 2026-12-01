@@ -16,6 +16,8 @@
 
 import {
   useEffect,
+  useEffectEvent,
+  useMemo,
   useReducer,
   useRef,
   createContext,
@@ -61,6 +63,8 @@ export type TableProps = {
   theme?: TableTheme;
   selectableColumnIndex?: number;
   className?: string;
+  controlsClassName?: string;
+  headerClassName?: string;
   expandedContent?: { [rowId: string]: ReactNode };
   disabledActions?: TableAction[];
   downloadFileName?: string;
@@ -68,10 +72,13 @@ export type TableProps = {
   onStateChange?: (newState: DataTableState) => void;
 };
 const DataTable = (props: TableProps) => {
-  const initialState = {
-    ...defaultDataTableState,
-    ...(props.state || {})
-  };
+  const initialState = useMemo(
+    () => ({ ...defaultDataTableState, ...props.state }),
+    [props.state]
+  );
+  const notifyStateChange = useEffectEvent((state: DataTableState) => {
+    props.onStateChange?.(state);
+  });
 
   const firstRenderRef = useRef(true);
   const shouldResetStateRef = useRef(true);
@@ -95,11 +102,11 @@ const DataTable = (props: TableProps) => {
       dispatch above gets executed when the state from the parent changes
     */
     shouldResetStateRef.current = true;
-  }, [props.state]);
+  }, [initialState]);
 
   useEffect(() => {
     if (!firstRenderRef.current) {
-      props.onStateChange?.(tableState);
+      notifyStateChange(tableState);
 
       /*
         The onStateChange call above will update a state in the parent component which will trigger a rerender.
@@ -140,10 +147,10 @@ const DataTable = (props: TableProps) => {
       }}
     >
       <div className={wrapperClasses}>
-        <TableControls />
+        <TableControls className={props.controlsClassName} />
         <div className={styles.tableContainer}>
           <Table className={tableClasses} stickyHeader={true}>
-            <TableHeader />
+            <TableHeader className={props.headerClassName} />
             <TableBody />
           </Table>
         </div>
