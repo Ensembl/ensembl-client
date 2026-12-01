@@ -144,7 +144,10 @@ export type TranscriptInFeatureResponse = {
   stable_id: string;
   unversioned_stable_id: string;
   biotype: string;
+  is_canonical: boolean;
+  mane_tag: string | null;
   has_protein: boolean;
+  protein_stable_id: string | null;
   gene_stable_id: string;
   gene_unversioned_stable_id: string;
   gene_symbol: string | null;

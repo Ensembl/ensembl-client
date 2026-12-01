@@ -120,28 +120,48 @@ const TranscriptSequenceSidebar = () => {
     focusObject: geneIdForUrl
   });
 
+  let transcriptDesignation: string | null = null;
+  if (transcript.mane_tag) {
+    transcriptDesignation = transcript.mane_tag;
+  } else if (transcript.is_canonical) {
+    transcriptDesignation = 'Ensembl canonical';
+  }
+
   return (
     <div>
       <div className={styles.focusInfoContainer}>
         <div className={styles.focusInfoSection}>
+          {transcriptView === 'protein' && transcript.protein_stable_id && (
+            <div className={styles.labelledRow}>
+              <span className={styles.label}>Protein</span>
+              <span className={styles.strong}>
+                {transcript.protein_stable_id}
+              </span>
+            </div>
+          )}
+
           <div className={styles.labelledRow}>
             <span className={styles.label}>Transcript</span>
-            <span className={styles.strong}>
-              {transcriptInfo.transcript.stable_id}
-            </span>
+            <span className={styles.strong}>{transcript.stable_id}</span>
           </div>
           <div className={styles.labelledRow}>
             <span className={styles.label}>Biotype</span>
-            <span>{transcriptInfo.transcript.biotype}</span>
+            <span>{transcript.biotype}</span>
           </div>
+
+          {transcriptDesignation && (
+            <div className={styles.labelledRow}>
+              <span>{transcriptDesignation}</span>
+            </div>
+          )}
         </div>
 
         <SidebarSectionHeading>Gene</SidebarSectionHeading>
 
         <div className={styles.focusInfoSection}>
           <GeneName
-            stable_id={transcriptInfo.transcript.gene_stable_id}
-            symbol={transcriptInfo.transcript.gene_symbol}
+            stable_id={transcript.gene_stable_id}
+            symbol={transcript.gene_symbol}
           />
 
           <ViewInApp
