@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import SpeciesManagerIndicator from 'src/shared/components/species-manager-indicator/SpeciesManagerIndicator';
+
 import { useAppSelector } from 'src/store';
 
 import { getEnabledCommittedSpecies } from 'src/content/app/species-selector/state/species-selector-general-slice/speciesSelectorGeneralSelectors';
@@ -34,7 +36,9 @@ const SpeciesSearchResultsAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>Genome selector</AppName>}
+      topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}
       aside={<HelpPopupButton slug="genome-selector-intro" />}
     />

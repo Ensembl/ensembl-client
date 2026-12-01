@@ -58,7 +58,7 @@ const BlastAppBar = () => {
   };
 
   if (!speciesList.length) {
-    return <AppBar mainContent={placeholderMessage} {...appBarProps} />;
+    return <AppBar compact mainContent={placeholderMessage} {...appBarProps} />;
   }
 
   const speciesLozengeClick = (species: CommittedItem) => {
@@ -93,6 +93,7 @@ const BlastAppBar = () => {
 
   return (
     <AppBar
+      compact
       mainContent={speciesTabsSlider}
       topRight={<SpeciesManagerIndicator />}
       {...appBarProps}

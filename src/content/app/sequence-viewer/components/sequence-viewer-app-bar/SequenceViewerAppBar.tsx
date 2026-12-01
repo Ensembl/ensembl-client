@@ -72,6 +72,7 @@ const SequenceViewerAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>Sequence viewer</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}

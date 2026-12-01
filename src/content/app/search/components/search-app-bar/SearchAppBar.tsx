@@ -62,6 +62,7 @@ const SearchAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>Search</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}

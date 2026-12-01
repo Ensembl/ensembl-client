@@ -70,6 +70,7 @@ const ActivityViewerAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={appName}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}

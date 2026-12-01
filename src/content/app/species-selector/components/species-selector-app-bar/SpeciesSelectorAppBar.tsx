@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useAppSelector } from 'src/store';
@@ -44,32 +43,20 @@ export const PlaceholderMessage = () => (
 
 export const SpeciesSelectorAppBar = () => {
   const enabledCommittedSpecies = useAppSelector(getEnabledCommittedSpecies);
-  const hasEnabledSpecies = enabledCommittedSpecies.length > 0;
-
-  const mainContent = useMemo(() => {
-    return hasEnabledSpecies ? <AppBarMainContent /> : <PlaceholderMessage />;
-  }, [hasEnabledSpecies]);
-
   return (
     <AppBar
+      compact
       topLeft={<AppName>Genome selector</AppName>}
       topRight={<SpeciesManagerIndicator />}
-      mainContent={mainContent}
+      mainContent={
+        enabledCommittedSpecies.length ? (
+          <SelectedGenomes />
+        ) : (
+          <PlaceholderMessage />
+        )
+      }
       aside={<HelpPopupButton slug="genome-selector-intro" />}
     />
-  );
-};
-
-const AppBarMainContent = () => {
-  return (
-    <div className={styles.grid}>
-      <SelectedGenomes />
-      <div className={styles.aside}>
-        <span className={styles.selectTabMessage}>
-          Select a tab to see a Genome home page
-        </span>
-      </div>
-    </div>
   );
 };
 

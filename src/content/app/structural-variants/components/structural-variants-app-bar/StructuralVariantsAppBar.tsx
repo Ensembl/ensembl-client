@@ -44,6 +44,7 @@ const StructuralVariantsAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={appName}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}

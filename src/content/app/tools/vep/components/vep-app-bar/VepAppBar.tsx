@@ -39,6 +39,7 @@ import type { CommittedItem } from 'src/content/app/species-selector/types/commi
 const VepAppBar = () => {
   return (
     <AppBar
+      compact
       mainContent={<SpeciesTabs />}
       topRight={<SpeciesManagerIndicator />}
       topLeft={<AppName>{AppNameText.TOOLS}</AppName>}

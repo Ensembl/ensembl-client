@@ -14,7 +14,18 @@
  * limitations under the License.
  */
 
-import { useCallback, memo, type ReactNode } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  Children,
+  isValidElement,
+  memo,
+  type ReactNode
+} from 'react';
+import { CompactAppBarContext } from 'src/shared/components/app-bar/AppBar';
+import type { Props as SelectedSpeciesProps } from 'src/shared/components/selected-species/SelectedSpecies';
 import classNames from 'classnames';
 
 import useSpeciesTabsSlider from './useSpeciesTabsSlider';
@@ -30,6 +41,88 @@ type Props = {
 };
 
 const SpeciesTabsSlider = (props: Props) => {
+  const compact = useContext(CompactAppBarContext);
+  return compact ? (
+    <CompactGenomes controls={compact.controls}>
+      {props.children}
+    </CompactGenomes>
+  ) : (
+    <SlidingSpeciesTabs {...props} />
+  );
+};
+
+const CompactGenomes = ({
+  children,
+  controls
+}: Props & { controls: ReactNode }) => {
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const genomes = Children.toArray(children).filter(
+    isValidElement<SelectedSpeciesProps>
+  );
+  const active = genomes.find((genome) => genome.props.isActive)?.props.species;
+  const visibleGenome =
+    active ?? (genomes.length === 1 ? genomes[0].props.species : null);
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !menuRef.current?.contains(event.target)
+      ) {
+        menuRef.current?.removeAttribute('open');
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuRef.current?.open) {
+        menuRef.current.removeAttribute('open');
+        menuRef.current.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <details ref={menuRef} className={styles.compactMenu}>
+      <summary
+        className={
+          visibleGenome
+            ? styles.currentGenome
+            : genomes.length
+              ? styles.genomesInUse
+              : undefined
+        }
+      >
+        {visibleGenome ? (
+          <>
+            <strong>
+              {visibleGenome.common_name ?? visibleGenome.scientific_name}
+            </strong>
+            {' · '}
+            {visibleGenome.assembly.name}
+          </>
+        ) : genomes.length ? (
+          <>
+            <strong>{genomes.length}</strong>
+            {' genomes in use'}
+          </>
+        ) : (
+          'Select a genome'
+        )}
+      </summary>
+      <div className={styles.compactPanel}>
+        {controls}
+        <div className={styles.compactGenomes}>{children}</div>
+      </div>
+    </details>
+  );
+};
+
+const SlidingSpeciesTabs = (props: Props) => {
   const {
     refCallback: hookRefCallback1,
     canScrollLeft,

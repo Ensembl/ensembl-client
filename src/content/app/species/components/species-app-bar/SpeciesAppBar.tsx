@@ -54,6 +54,7 @@ const SpeciesAppBar = (props: SpeciesAppBarProps) => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>{AppNameText.SPECIES_SELECTOR}</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={tabsSlider}

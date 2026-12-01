@@ -14,36 +14,55 @@
  * limitations under the License.
  */
 
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 
 import CommunicationPanelButton from 'src/shared/components/communication-framework/CommunicationPanelButton';
 
 import styles from './AppBar.module.css';
 
 type AppBarProps = {
+  compact?: boolean;
   topLeft?: ReactNode;
   topRight?: ReactNode;
   mainContent: ReactNode;
   aside?: ReactNode;
 };
 
-export const AppBar = (props: AppBarProps) => (
-  <section className={styles.appBar}>
-    {props.topLeft && (
-      <div className={styles.appBarTopLeft}>{props.topLeft}</div>
-    )}
-    {props.topRight && (
-      <div className={styles.appBarTopRight}>{props.topRight}</div>
-    )}
-    <div className={styles.appBarMain}>{props.mainContent}</div>
-    <div className={styles.appBarAside}>
-      {props.aside}
-      <div className={styles.conversationIcon}>
-        <CommunicationPanelButton />
+export const CompactAppBarContext = createContext<{
+  controls: ReactNode;
+} | null>(null);
+
+export const AppBar = (props: AppBarProps) =>
+  props.compact ? (
+    <section className={styles.compactBar}>
+      {props.topLeft}
+      <CompactAppBarContext value={{ controls: props.topRight }}>
+        <div className={styles.compactMain}>{props.mainContent}</div>
+      </CompactAppBarContext>
+      <div className={styles.compactActions}>
+        {props.aside}
+        <div className={styles.conversationIcon}>
+          <CommunicationPanelButton />
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  ) : (
+    <section className={styles.appBar}>
+      {props.topLeft && (
+        <div className={styles.appBarTopLeft}>{props.topLeft}</div>
+      )}
+      {props.topRight && (
+        <div className={styles.appBarTopRight}>{props.topRight}</div>
+      )}
+      <div className={styles.appBarMain}>{props.mainContent}</div>
+      <div className={styles.appBarAside}>
+        {props.aside}
+        <div className={styles.conversationIcon}>
+          <CommunicationPanelButton />
+        </div>
+      </div>
+    </section>
+  );
 
 export const AppName = ({ children }: { children: ReactNode }) => {
   return <span className={styles.appName}>{children}</span>;

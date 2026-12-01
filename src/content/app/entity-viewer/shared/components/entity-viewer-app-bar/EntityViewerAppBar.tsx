@@ -95,6 +95,7 @@ const EntityViewerAppBar = () => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>{AppNameText.ENTITY_VIEWER}</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}

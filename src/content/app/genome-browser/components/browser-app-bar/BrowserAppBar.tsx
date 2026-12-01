@@ -75,6 +75,7 @@ const BrowserAppBar = (props: BrowserAppBarProps) => {
 
   return (
     <AppBar
+      compact
       topLeft={<AppName>{AppNameText.GENOME_BROWSER}</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}
