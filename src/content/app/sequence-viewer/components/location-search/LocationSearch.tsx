@@ -60,8 +60,6 @@ export const LocationSearch = (props: Props) => {
   const [prevFormattedLocation, setPrevFormattedLocation] =
     useState(formattedLocation);
   const [inputValue, setInputValue] = useState(formattedLocation);
-  // const [validationError, setValidationError] = useState<string | null>(null);
-  // const [isValidating, setIsValidating] = useState(false);
   const {
     isValidating,
     errorMessage: validationErrorMessage,
