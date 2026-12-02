@@ -24,8 +24,9 @@ import {
 import classNames from 'classnames';
 
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
-
+import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
 import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
 
 import useDOMElement from 'src/shared/hooks/useDOMElement';
 
@@ -41,6 +42,7 @@ import styles from './LocationSearch.module.css';
 type Props = {
   genomeId: string;
   location?: GenomicLocation;
+  maxLocationSize?: number;
   variety?: 'default' | 'compact';
   onChange: (locationString: string) => void;
   blurOnSubmit?: boolean; // remove focus from the input element on successful location change
@@ -60,7 +62,7 @@ export const LocationSearch = (props: Props) => {
   const [prevFormattedLocation, setPrevFormattedLocation] =
     useState(formattedLocation);
   const [inputValue, setInputValue] = useState(formattedLocation);
-  const [isInputError, setIsInputError] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [isValidating, setIsValidating] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,8 +78,8 @@ export const LocationSearch = (props: Props) => {
     const value = event.currentTarget.value;
     setInputValue(value);
 
-    if (isInputError) {
-      setIsInputError(false);
+    if (validationError) {
+      setValidationError(null);
     }
   };
 
@@ -95,10 +97,23 @@ export const LocationSearch = (props: Props) => {
       });
       const validatedLocation = validationResult.location;
       if (validatedLocation) {
-        onValidationSuccess(validatedLocation);
+        if (
+          props.maxLocationSize &&
+          isGreaterThanMaxLocationSize({
+            locationString: validatedLocation,
+            maxLocationSize: props.maxLocationSize
+          })
+        ) {
+          const formattedMaxLocationSize = formatNumber(props.maxLocationSize);
+          setValidationError(
+            `Location should be no larger than ${formattedMaxLocationSize} bp`
+          );
+        } else {
+          onValidationSuccess(validatedLocation);
+        }
       } else throw new Error();
     } catch {
-      setIsInputError(true);
+      setValidationError('Invalid location');
     } finally {
       setIsValidating(false);
     }
@@ -112,8 +127,8 @@ export const LocationSearch = (props: Props) => {
   };
 
   const removeWarning = () => {
-    if (isInputError) {
-      setIsInputError(false);
+    if (validationError) {
+      setValidationError(null);
     }
   };
 
@@ -125,14 +140,14 @@ export const LocationSearch = (props: Props) => {
           onInput={onInputChange}
           onBlur={removeWarning}
           onWarningRemoval={removeWarning}
-          isValidationError={isInputError}
+          validationError={validationError}
           canSubmit={!isSubmitDisabled}
         />
       ) : (
         <DefaultLocationSearch
           value={inputValue}
           onInput={onInputChange}
-          isValidationError={isInputError}
+          validationError={validationError}
           canSubmit={!isSubmitDisabled}
         />
       )}
@@ -148,7 +163,7 @@ const CompactLocationSearch = ({
   onInput,
   onBlur,
   onWarningRemoval,
-  isValidationError,
+  validationError,
   canSubmit,
   className: classNameFromProps
 }: {
@@ -157,7 +172,7 @@ const CompactLocationSearch = ({
   onBlur: () => void;
   onWarningRemoval: () => void;
   blurOnSubmit?: boolean;
-  isValidationError: boolean;
+  validationError: string | null;
   canSubmit: boolean;
   className?: string;
 }) => {
@@ -179,9 +194,9 @@ const CompactLocationSearch = ({
           onBlur={onBlur}
           aria-label="Genomic location"
         />
-        {isValidationError && (
+        {validationError && (
           <Tooltip anchor={inputAnchor} delay={0} onClose={onWarningRemoval}>
-            Invalid location
+            {validationError}
           </Tooltip>
         )}
       </div>
@@ -193,13 +208,13 @@ const CompactLocationSearch = ({
 const DefaultLocationSearch = ({
   value,
   onInput,
-  isValidationError,
+  validationError,
   canSubmit,
   className: classNameFromProps
 }: {
   value: string;
   onInput: (event: InputEvent<HTMLInputElement>) => void;
-  isValidationError: boolean;
+  validationError: string | null;
   canSubmit: boolean;
   className?: string;
 }) => {
@@ -221,11 +236,26 @@ const DefaultLocationSearch = ({
         />
         <PrimaryButton disabled={!canSubmit}>Go</PrimaryButton>
       </div>
-      {isValidationError && (
-        <div className={styles.warning}>Invalid location</div>
+      {validationError && (
+        <div className={styles.warning}>{validationError}</div>
       )}
     </div>
   );
+};
+
+const isGreaterThanMaxLocationSize = ({
+  locationString,
+  maxLocationSize
+}: {
+  maxLocationSize: number;
+  locationString: string;
+}) => {
+  // No need to worry about getGenomicLocationFromString throwing,
+  // because the location string at this point is validated by the backend
+  const parsedLocation = getGenomicLocationFromString(locationString);
+  const { start, end } = parsedLocation;
+  const locationSize = end - start + 1;
+  return locationSize > maxLocationSize;
 };
 
 export default LocationSearch;
