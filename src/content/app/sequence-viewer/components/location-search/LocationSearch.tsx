@@ -24,11 +24,9 @@ import {
 import classNames from 'classnames';
 
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
-import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
-import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
 
 import useDOMElement from 'src/shared/hooks/useDOMElement';
+import useValidatedLocation from './useValidatedGenomicLocation';
 
 import FlatInput from 'src/shared/components/input/FlatInput';
 import ShadedInput from 'src/shared/components/input/ShadedInput';
@@ -62,8 +60,14 @@ export const LocationSearch = (props: Props) => {
   const [prevFormattedLocation, setPrevFormattedLocation] =
     useState(formattedLocation);
   const [inputValue, setInputValue] = useState(formattedLocation);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [isValidating, setIsValidating] = useState(false);
+  // const [validationError, setValidationError] = useState<string | null>(null);
+  // const [isValidating, setIsValidating] = useState(false);
+  const {
+    isValidating,
+    errorMessage: validationErrorMessage,
+    validate,
+    reset: resetValidationState
+  } = useValidatedLocation();
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -77,10 +81,7 @@ export const LocationSearch = (props: Props) => {
   const onInputChange = (event: InputEvent<HTMLInputElement>) => {
     const value = event.currentTarget.value;
     setInputValue(value);
-
-    if (validationError) {
-      setValidationError(null);
-    }
+    resetValidationState();
   };
 
   const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -89,46 +90,27 @@ export const LocationSearch = (props: Props) => {
       return;
     }
 
-    try {
-      setIsValidating(true);
-      const validationResult = await validateGenomicLocation({
-        location: inputValue,
-        genomeId
-      });
-      const validatedLocation = validationResult.location;
-      if (validatedLocation) {
-        if (
-          props.maxLocationSize &&
-          isGreaterThanMaxLocationSize({
-            locationString: validatedLocation,
-            maxLocationSize: props.maxLocationSize
-          })
-        ) {
-          const formattedMaxLocationSize = formatNumber(props.maxLocationSize);
-          setValidationError(
-            `Location should be no larger than ${formattedMaxLocationSize} bp`
-          );
-        } else {
-          onValidationSuccess(validatedLocation);
-        }
-      } else throw new Error();
-    } catch {
-      setValidationError('Invalid location');
-    } finally {
-      setIsValidating(false);
-    }
+    validate({
+      genomeId,
+      locationString: inputValue,
+      maxLocationSize: props.maxLocationSize,
+      onValidationSuccess
+    });
   };
 
-  const onValidationSuccess = (locationString: string) => {
-    props.onChange(locationString);
+  const onValidationSuccess = (params: {
+    genomeId: string;
+    locationString: string;
+  }) => {
+    props.onChange(params.locationString);
     if (props.blurOnSubmit) {
       inputRef.current?.blur();
     }
   };
 
   const removeWarning = () => {
-    if (validationError) {
-      setValidationError(null);
+    if (validationErrorMessage) {
+      resetValidationState();
     }
   };
 
@@ -140,14 +122,14 @@ export const LocationSearch = (props: Props) => {
           onInput={onInputChange}
           onBlur={removeWarning}
           onWarningRemoval={removeWarning}
-          validationError={validationError}
+          validationError={validationErrorMessage}
           canSubmit={!isSubmitDisabled}
         />
       ) : (
         <DefaultLocationSearch
           value={inputValue}
           onInput={onInputChange}
-          validationError={validationError}
+          validationError={validationErrorMessage}
           canSubmit={!isSubmitDisabled}
         />
       )}
@@ -241,21 +223,6 @@ const DefaultLocationSearch = ({
       )}
     </div>
   );
-};
-
-const isGreaterThanMaxLocationSize = ({
-  locationString,
-  maxLocationSize
-}: {
-  maxLocationSize: number;
-  locationString: string;
-}) => {
-  // No need to worry about getGenomicLocationFromString throwing,
-  // because the location string at this point is validated by the backend
-  const parsedLocation = getGenomicLocationFromString(locationString);
-  const { start, end } = parsedLocation;
-  const locationSize = end - start + 1;
-  return locationSize > maxLocationSize;
 };
 
 export default LocationSearch;
