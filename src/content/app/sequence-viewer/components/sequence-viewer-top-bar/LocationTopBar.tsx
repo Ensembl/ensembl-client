@@ -18,6 +18,8 @@ import { useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
+import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
+
 import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
 import {
@@ -83,6 +85,7 @@ const LocationTopBar = () => {
           variety="compact"
           location={parsedLocation}
           onChange={onLocationChange}
+          maxLocationSize={MAX_VIEWABLE_LOCATION_SIZE}
         />
       </div>
     </>
