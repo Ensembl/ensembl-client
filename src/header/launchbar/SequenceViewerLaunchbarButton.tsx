@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import { isProductionEnvironment } from 'src/shared/helpers/environment';
-
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
 import useLastVisitedPath from './useLastVisitedPath';
@@ -29,10 +27,6 @@ const SequenceViewerLaunchbarButton = () => {
   const lastVisitedPath = useLastVisitedPath({
     rootPath: sequenceViewerRootPath
   });
-
-  if (isProductionEnvironment()) {
-    return null;
-  }
 
   return (
     <LaunchbarButton

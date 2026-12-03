@@ -32,6 +32,7 @@ import SpeciesManagerIndicator from 'src/shared/components/species-manager-indic
 import SpeciesTabsSlider from 'src/shared/components/species-tabs-slider/SpeciesTabsSlider';
 import { SelectedSpecies } from 'src/shared/components/selected-species';
 import { PlaceholderMessage } from 'src/content/app/species-selector/components/species-selector-app-bar/SpeciesSelectorAppBar';
+import { HelpPopupButton } from 'src/shared/components/help-popup';
 
 import type { CommittedItem } from 'src/content/app/species-selector/types/committedItem';
 
@@ -75,6 +76,7 @@ const SequenceViewerAppBar = () => {
       topLeft={<AppName>Sequence viewer</AppName>}
       topRight={<SpeciesManagerIndicator />}
       mainContent={mainContent}
+      aside={<HelpPopupButton slug="sequence-viewer" />}
     />
   );
 };

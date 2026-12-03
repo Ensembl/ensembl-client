@@ -17,8 +17,6 @@
 import { useNavigate } from 'react-router';
 import classNames from 'classnames';
 
-import { isProductionEnvironment } from 'src/shared/helpers/environment';
-
 import { ImageButton } from 'src/shared/components/image-button/ImageButton';
 
 import {
@@ -140,16 +138,11 @@ export const ViewInApp = (props: ViewInAppProps) => {
     [styles.viewInAppDark]: theme === 'dark'
   });
 
-  let enabledApps = Object.entries({
+  const enabledApps = Object.entries({
     ...props.links
   })
     .filter(([, value]) => Boolean(value))
     .map(([key]) => key) as AppName[];
-
-  // TODO: remove when we enable sequence viewer
-  if (isProductionEnvironment()) {
-    enabledApps = enabledApps.filter((app) => app !== 'sequenceViewer');
-  }
 
   return (
     <div className={componentClasses}>
