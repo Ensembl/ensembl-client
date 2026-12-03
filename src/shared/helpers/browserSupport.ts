@@ -28,15 +28,16 @@ const hasNoAbortController = () => {
   return !('AbortController' in window);
 };
 
-// This sets browser threshold at around 2022-2023
-const lacksNewArrayMethods = () => {
-  return !('toSorted' in Array.prototype);
+// This check sets browser threshold at mid-2024
+const lacksNewSetMethods = () => {
+  const isSupported = typeof Set.prototype.intersection === 'function';
+  return !isSupported;
 };
 
 const browserChecks = [
   lacksBigInt64Array,
   hasNoAbortController,
-  lacksNewArrayMethods
+  lacksNewSetMethods
 ];
 
 /**
