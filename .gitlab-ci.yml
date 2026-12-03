@@ -4,13 +4,21 @@
 # - Development deployment (runs the latest code, has all in-progress features enabled)
 
 # include template to setup review app
-include: '/gitlab-ci-templates/.setup-review-template.yaml'
+include:
+  - local: '/gitlab-ci-templates/.setup-review-template.yaml'
+  - project: 'ensembl-web/ensembl-gitlab-ci-templates'
+    ref: 'main'
+    file: 'security-scan/.ensembl-security-jobs.yaml'
+    inputs:
+      docker_build_job: 'Node:Live'
 
 # Define stages for the CI/CD pipeline
 stages:
+  - security-scan
   - setup
   - test_build_static
   - build_docker_images
+  - container-scan
   - deploy-preview
   - deploy-live
 
@@ -27,7 +35,7 @@ variables:
 
 # Template to build static assets
 .build-static:
-  image: node:24
+  image: node:26
   before_script:
   - npm ci --loglevel warn
   - npx playwright install chromium --with-deps
@@ -124,19 +132,17 @@ variables:
   before_script:
     - kubectl config use-context ${AGENT}
     - kubectl config set-context --current --namespace=${DEV_NAMESPACE}
+    - git clone https://gitlab.ebi.ac.uk/ensembl-web/ensembl-k8s-manifests.git
+    - git -C ensembl-k8s-manifests/ checkout k8s123-migration
+    - cd ensembl-k8s-manifests/review-setup
   script:
-    - kubectl delete ingress compara-server-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-help-docs-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-in-app-search-api-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-thoas-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-web-tools-api-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-track-api-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress genome-browser-server-hi-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress genome-browser-server-lo-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress metadata-api-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress ensembl-refget-file-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress variation-graphql-ingress-${CI_COMMIT_REF_SLUG} || true
-    - kubectl delete ingress sv-alignments-server-ingress-${CI_COMMIT_REF_SLUG} || true
+    - |
+      grep -F " # " kustomization.yaml | awk '{print $4}' > ingress-list.txt
+      while IFS= read -r l; do
+        kubectl delete ingress "${l}-${CI_COMMIT_REF_SLUG}" --ignore-not-found || exit 1
+      done < ingress-list.txt
+    - kubectl delete ingress genome-browser-server-ingress-hi-${CI_COMMIT_REF_SLUG} || true
+    - kubectl delete ingress genome-browser-server-ingress-lo-${CI_COMMIT_REF_SLUG} || true
     - kubectl delete namespace ${NAMESPACE}
 
 # Job to build static assets for staging, live, and dev environments
@@ -189,6 +195,14 @@ Node:review:
   needs:
     - Test_N_Build:review
 
+# Container scanning job for Live deployments
+container_scanning:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
+    - when: never
+  variables:
+    CS_IMAGE: ${CI_REGISTRY_IMAGE}:node-${CI_COMMIT_SHORT_SHA}
 
 ######## DEPLOYMENT JOBS ########
 
@@ -341,7 +355,7 @@ Review:
     AGENT: ${DEV_AGENT}
     NAMESPACE: ${CI_COMMIT_REF_SLUG}
   environment:
-    name: development
+    name: review/$CI_COMMIT_REF_SLUG
     url: http://$CI_COMMIT_REF_SLUG.review.ensembl.org
     on_stop: CleanUpReview
     kubernetes:
@@ -358,7 +372,7 @@ CleanUpReview:
   extends: .stop-review
   stage: deploy-preview
   environment:
-    name: development
+    name: review/$CI_COMMIT_REF_SLUG
     action: stop
   variables:
     GIT_STRATEGY: none
@@ -385,4 +399,6 @@ SetupReview:
     - if: $CI_PIPELINE_SOURCE == "push" && 
           $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000" &&
           $CI_COMMIT_BRANCH != "main"
+      when: always
+    - if: $FORCE_REVIEW_SETUP == "true" && $CI_COMMIT_BRANCH != "main"
       when: always

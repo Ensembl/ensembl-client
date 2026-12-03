@@ -1,0 +1,172 @@
+/**
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+
+import { getSequenceSettingsKey } from './getSettingsKey';
+
+import type { TranscriptSequenceView } from 'src/content/app/sequence-viewer/types/transcriptSequenceView';
+import type { SequenceSidebarPanelsResponsePayload } from 'src/content/app/sequence-viewer/types/annotatedSequenceApi';
+
+export type TranscriptSequenceLineNumbering =
+  'region' | 'gene' | 'transcript' | 'cdna' | 'cds';
+
+export type SequenceOptionValue = string | number | boolean;
+
+export type LocationSequenceSettings = {
+  type: 'location';
+  location: string;
+  options: Record<string, SequenceOptionValue | SequenceOptionValue[]>;
+};
+
+export type GeneSequenceSettings = {
+  type: 'gene';
+  geneId: string;
+  options: Record<string, SequenceOptionValue | SequenceOptionValue[]>;
+};
+
+export type TranscriptSequenceSettings = {
+  type: 'transcript';
+  transcriptId: string;
+  sequenceView: TranscriptSequenceView;
+  options: Record<string, SequenceOptionValue | SequenceOptionValue[]>;
+};
+
+export type SequenceSettings =
+  LocationSequenceSettings | GeneSequenceSettings | TranscriptSequenceSettings;
+
+// A map of genome id to sequence settings
+type SequenceSettingsState = Record<string, SequenceSettings>;
+
+const buildInitialOptions = (payload: SequenceSidebarPanelsResponsePayload) => {
+  const options: Record<string, SequenceOptionValue | SequenceOptionValue[]> =
+    {};
+
+  for (const panel of payload.panels) {
+    if (panel.type === 'flanking') {
+      options[panel.settings.upstream_id] = panel.settings.default;
+      options[panel.settings.downstream_id] = panel.settings.default;
+      continue;
+    }
+    if (panel.type !== 'sequence_options') {
+      continue;
+    }
+    for (const child of panel.children) {
+      if (child.type === 'checkbox') {
+        if (child.checked) {
+          options[child.id] = child.value;
+        }
+      } else if (child.type === 'checkbox-group') {
+        const values = [];
+        for (const option of child.values) {
+          if (option.checked) {
+            values.push(option.value);
+          }
+        }
+        if (values.length) {
+          options[child.id] = values;
+        }
+      }
+    }
+  }
+
+  return options;
+};
+
+export const createInitialGeneSettings = ({
+  geneId,
+  payload
+}: {
+  geneId: string;
+  payload: SequenceSidebarPanelsResponsePayload;
+}): GeneSequenceSettings => {
+  return {
+    type: 'gene',
+    geneId,
+    options: buildInitialOptions(payload)
+  };
+};
+
+export const createInitialTranscriptSettings = ({
+  transcriptId,
+  sequenceView = 'genomic',
+  payload
+}: {
+  transcriptId: string;
+  sequenceView: TranscriptSequenceView;
+  payload: SequenceSidebarPanelsResponsePayload;
+}): TranscriptSequenceSettings => {
+  return {
+    type: 'transcript',
+    transcriptId,
+    sequenceView,
+    options: buildInitialOptions(payload)
+  };
+};
+
+export const createInitialLocationSettings = ({
+  location,
+  payload
+}: {
+  location: string;
+  payload: SequenceSidebarPanelsResponsePayload;
+}): LocationSequenceSettings => {
+  return {
+    type: 'location',
+    location,
+    options: buildInitialOptions(payload)
+  };
+};
+
+const initialState: SequenceSettingsState = {};
+
+const settingsSlice = createSlice({
+  name: 'sequence-viewer-settings',
+  initialState,
+  reducers: {
+    setInitialSequenceSettings(
+      state,
+      action: PayloadAction<
+        {
+          genomeId: string;
+        } & SequenceSettings
+      >
+    ) {
+      const { payload } = action;
+      const key = getSequenceSettingsKey(action.payload);
+      const { genomeId: _genomeId, ...restSettings } = payload;
+      state[key] = restSettings;
+    },
+    updateSequenceSettings(
+      state,
+      action: PayloadAction<
+        {
+          genomeId: string;
+        } & SequenceSettings
+      >
+    ) {
+      const { payload } = action;
+      const key = getSequenceSettingsKey(action.payload);
+      const { genomeId: _genomeId, ...restSettings } = payload;
+      state[key] = restSettings;
+    }
+  }
+});
+
+export const { setInitialSequenceSettings, updateSequenceSettings } =
+  settingsSlice.actions;
+
+export default settingsSlice.reducer;
