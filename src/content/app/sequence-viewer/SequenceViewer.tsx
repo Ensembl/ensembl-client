@@ -42,6 +42,7 @@ import SidebarToolstrip from './components/sequence-viewer-sidebar/sidebar-tools
 import SequenceViewerInterstitial from './components/sequence-viewer-interstitial/SequenceViewerInterstitial';
 import MissingGenomeError from 'src/shared/components/error-screen/url-errors/MissingGenomeError';
 import MissingFeatureError from 'src/shared/components/error-screen/url-errors/MissingFeatureError';
+import LocationOverLimitError from './components/error-screens/LocationOverLimitError';
 
 import styles from './SequenceViewer.module.css';
 
@@ -96,7 +97,7 @@ const SequenceViewer = () => {
   } else if (isLocationOverLimit) {
     return (
       <ErrorScreen>
-        <div>location too large</div>
+        <LocationOverLimitError genome={genome!} />
       </ErrorScreen>
     );
   }
