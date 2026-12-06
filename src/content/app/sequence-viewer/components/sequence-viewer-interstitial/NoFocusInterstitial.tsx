@@ -182,7 +182,7 @@ const ExampleLinks = ({
   genomeId,
   genomeIdForUrl
 }: {
-  genomeId?: string;
+  genomeId: string | null;
   genomeIdForUrl: string;
 }) => {
   const { currentData, isLoading } = useExampleObjectsForGenomeQuery(

@@ -202,8 +202,8 @@ export const sequenceViewer = ({
   genomeId,
   focusObject
 }: {
-  genomeId?: string;
-  focusObject?: string;
+  genomeId?: string | null;
+  focusObject?: string | null;
 } = {}) => {
   let pathname = '/sequence-viewer';
 

@@ -18,7 +18,7 @@ import NoGenomeInterstitial from './NoGenomeInterstitial';
 import NoFocusInterstitial from './NoFocusInterstitial';
 
 type Props = {
-  genomeId?: string;
+  genomeId: string | null;
 };
 
 const SequenceViewerInterstitial = (props: Props) => {

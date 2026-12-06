@@ -18,32 +18,15 @@ import { createContext, type ReactNode } from 'react';
 
 import useParsedSequenceViewerUrl from './useParsedSequenceViewerUrl';
 
-import type { GenomicLocation } from 'src/shared/helpers/genomicLocationHelpers';
-import type { FocusObjectIdConstituents } from 'src/shared/types/focus-object/focusObjectTypes';
+import {
+  State as ParsedUrlParamsState,
+  initialState as parsedUrlParamsInitialState
+} from './parsedUrlParamsStore';
 
-type SequenceViewerIdsContextType = {
-  genomeIdInUrl?: string;
-  activeGenomeId: string | null;
-  genomeId?: string; // <-- disambiguated genome id retrieved from the 'explain' endpoint of the metadata api
-  genomeIdForUrl?: string;
-  parsedLocation?: GenomicLocation; // not quite sure if location belongs here; but provisionally placing it here
-  locationForUrl?: string | null;
-  focusObjectIdInUrl?: string | null;
-  focusObjectId?: string | null;
-  parsedFocusObjectId?: FocusObjectIdConstituents;
-  isFetchingGenomeId: boolean;
-  isMissingGenomeId: boolean;
-  isMissingFocusObject: boolean;
-  isMalformedLocation: boolean;
-};
+type SequenceViewerIdsContextType = ParsedUrlParamsState;
 
-const defaultContext: SequenceViewerIdsContextType = {
-  activeGenomeId: null,
-  isFetchingGenomeId: false,
-  isMissingGenomeId: false,
-  isMissingFocusObject: false,
-  isMalformedLocation: false
-};
+const defaultContext: SequenceViewerIdsContextType =
+  parsedUrlParamsInitialState;
 
 export const SequenceViewerIdsContext =
   createContext<SequenceViewerIdsContextType>(defaultContext);
@@ -53,34 +36,9 @@ export const SequenceViewerIdsContextProvider = ({
 }: {
   children: ReactNode;
 }) => {
-  const {
-    genomeId,
-    genomeIdInUrl,
-    genomeIdForUrl,
-    focusObjectIdInUrl,
-    focusObjectId,
-    isFetchingGenomeId,
-    isMalformedFocusObjectId,
-    isMalformedLocation,
-    isMissingGenomeId,
-    parsedFocusObjectId,
-    parsedLocation
-  } = useParsedSequenceViewerUrl();
+  const parsedUrlParams = useParsedSequenceViewerUrl();
 
-  const contextValue: SequenceViewerIdsContextType = {
-    activeGenomeId: genomeId ?? null, // FIXME: use active genome id from redux
-    genomeId,
-    genomeIdInUrl,
-    genomeIdForUrl,
-    isFetchingGenomeId, // QUESTION: not sure if consumer needs to know about fetching/validation individual parts of url
-    isMissingGenomeId,
-    focusObjectIdInUrl,
-    focusObjectId,
-    parsedFocusObjectId,
-    isMissingFocusObject: isMalformedFocusObjectId,
-    parsedLocation,
-    isMalformedLocation
-  };
+  const contextValue: SequenceViewerIdsContextType = parsedUrlParams;
 
   return (
     <SequenceViewerIdsContext value={contextValue}>
