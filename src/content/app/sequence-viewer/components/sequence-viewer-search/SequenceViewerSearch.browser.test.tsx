@@ -37,13 +37,7 @@ vi.mock('src/content/app/sequence-viewer/hooks/useSequenceViewerIds', () => ({
   default: () => ({
     genomeId: 'genome-id',
     genomeIdForUrl: 'genome-tag',
-    genomeIdInUrl: 'genome-tag',
-    parsedFocusObjectId: {
-      type: 'location',
-      regionName: '1',
-      start: 1,
-      end: 5000001
-    }
+    genomeIdInUrl: 'genome-tag'
   })
 }));
 
@@ -132,13 +126,23 @@ describe('Sequence Viewer search', () => {
           `/sequence-viewer/genome-tag?focus=location:${oversizedLocation}`
         ]}
       >
-        <LocationOverLimitError genome={null} />
+        <LocationOverLimitError
+          genome={null}
+          requestedLocation={oversizedLocation}
+        />
         <CurrentLocation />
       </MemoryRouter>
     );
 
     const input = screen.getByRole('textbox', { name: /location, gene/i });
-    await expect.element(input).toHaveValue(oversizedLocation);
+    await expect
+      .element(
+        screen.getByText(
+          `The requested location ${oversizedLocation} is too large.`
+        )
+      )
+      .toBeVisible();
+    await expect.element(input).toHaveValue('');
     await input.fill('unknown-region:1-10');
     await userEvent.keyboard('{Enter}');
 
