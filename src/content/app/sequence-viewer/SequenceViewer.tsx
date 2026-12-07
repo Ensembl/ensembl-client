@@ -62,6 +62,7 @@ const SequenceViewer = () => {
     genomeId,
     genomeIdInUrl,
     focusObjectIdInUrl,
+    parsedFocusObjectId,
     isMissingGenomeId,
     isMissingFocusObject,
     isLocationOverLimit
@@ -94,10 +95,13 @@ const SequenceViewer = () => {
         />
       </ErrorScreen>
     );
-  } else if (isLocationOverLimit) {
+  } else if (parsedFocusObjectId?.type === 'location' && isLocationOverLimit) {
     return (
       <ErrorScreen>
-        <LocationOverLimitError genome={genome!} />
+        <LocationOverLimitError
+          genome={genome}
+          requestedLocation={parsedFocusObjectId.objectId}
+        />
       </ErrorScreen>
     );
   }

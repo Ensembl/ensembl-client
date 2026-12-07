@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-// import { useNavigate } from 'react-router';
-
-// import * as urlFor from 'src/shared/helpers/urlHelper';
-
 import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
+import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
 
 import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
+import { getDisplayName } from 'src/shared/components/selected-species/selectedSpeciesHelpers';
 
 import AlertButton from 'src/shared/components/alert-button/AlertButton';
-import { PrimaryButton } from 'src/shared/components/button/Button';
-import ShadedInput from 'src/shared/components/input/ShadedInput';
+
+import useSequenceViewerSearch from '../sequence-viewer-search/useSequenceViewerSearch';
+import SequenceViewerSearchForm from '../sequence-viewer-search/SequenceViewerSearchForm';
+import SequenceViewerSearchResults from '../sequence-viewer-search/SequenceViewerSearchResults';
 
 import type { BriefGenomeSummary } from 'src/shared/state/genome/genomeTypes';
 
@@ -32,34 +32,58 @@ import errorStyles from 'src/shared/components/error-screen/url-errors/UrlError.
 import styles from './LocationOverLimit.module.css';
 
 type Props = {
-  genome: BriefGenomeSummary;
+  requestedLocation: string;
+  genome: BriefGenomeSummary | null;
 };
 
-const LocationOverLimitError = (props: Props) => {
-  const { genome } = props;
-
-  const genomeName = genome.common_name ?? genome.scientific_name;
-  const assemblyName = genome.assembly.name;
+const LocationOverLimitError = ({ genome, requestedLocation }: Props) => {
+  const { genomeId, genomeIdForUrl } = useSequenceViewerIds();
+  const {
+    state: searchState,
+    submit,
+    clearLocationValidation
+  } = useSequenceViewerSearch({
+    genomeId,
+    genomeIdForUrl
+  });
+  const genomeLabel = genome
+    ? `${getDisplayName(genome)} (${genome.assembly.name})`
+    : 'this genome';
 
   return (
-    <div>
+    <div className={styles.container}>
       <div className={errorStyles.topBar} />
-      <div className={errorStyles.main}>
-        <AlertButton className={errorStyles.alertButton} />
-        <div className={errorStyles.errorMessage}>
-          A genomic location should be no larger than $
-          {formatNumber(MAX_VIEWABLE_LOCATION_SIZE)} bp.
-        </div>
-        <div className={styles.suggestion}>
-          Use the input below to enter an updated location, or to search a gene
-          or a transcript for {genomeName} ({assemblyName}).
-        </div>
-        <div>
-          <ShadedInput />
-        </div>
-
-        <div className={styles.continueButtonWrapper}>
-          <PrimaryButton onClick={() => true}>Continue</PrimaryButton>
+      <div className={styles.scrollableContainer}>
+        <div className={errorStyles.main}>
+          <AlertButton className={errorStyles.alertButton} />
+          <div className={errorStyles.errorMessage}>
+            <div>The requested location {requestedLocation} is too large.</div>
+            <div>
+              A genomic location should be no larger than{' '}
+              {formatNumber(MAX_VIEWABLE_LOCATION_SIZE)} bp.
+            </div>
+          </div>
+          <div className={styles.suggestion}>
+            To view the sequence of a genomic locus, gene or transcript in{' '}
+            {genomeLabel}, use the search field below.
+          </div>
+          <div className={styles.search}>
+            <SequenceViewerSearchForm
+              state={searchState}
+              onSubmit={submit}
+              onInput={clearLocationValidation}
+            />
+            {(searchState.status === 'searching-features' ||
+              searchState.status === 'feature-results') &&
+              genomeIdForUrl && (
+                <div className={styles.results}>
+                  <SequenceViewerSearchResults
+                    state={searchState}
+                    genomeIdForUrl={genomeIdForUrl}
+                  />
+                </div>
+              )}
+          </div>
         </div>
       </div>
     </div>
