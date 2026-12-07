@@ -15,21 +15,21 @@
  */
 
 import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
-import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
 
 import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
 import { getDisplayName } from 'src/shared/components/selected-species/selectedSpeciesHelpers';
 
-import AlertButton from 'src/shared/components/alert-button/AlertButton';
-
+import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
 import useSequenceViewerSearch from '../sequence-viewer-search/useSequenceViewerSearch';
+
+import AlertButton from 'src/shared/components/alert-button/AlertButton';
 import SequenceViewerSearchForm from '../sequence-viewer-search/SequenceViewerSearchForm';
 import SequenceViewerSearchResults from '../sequence-viewer-search/SequenceViewerSearchResults';
 
 import type { BriefGenomeSummary } from 'src/shared/state/genome/genomeTypes';
 
 import errorStyles from 'src/shared/components/error-screen/url-errors/UrlError.module.css';
-import styles from './LocationOverLimit.module.css';
+import styles from './ErrorScreen.module.css';
 
 type Props = {
   requestedLocation: string;

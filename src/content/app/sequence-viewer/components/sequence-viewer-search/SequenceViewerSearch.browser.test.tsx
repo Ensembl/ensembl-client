@@ -20,7 +20,7 @@ import { userEvent } from 'vitest/browser';
 
 import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
 
-import LocationOverLimitError from '../error-screens/LocationOverLimitError';
+import LocationOverLimitError from '../error-screen/LocationOverLimitError';
 import NoFocusInterstitial from '../sequence-viewer-interstitial/NoFocusInterstitial';
 
 vi.mock('static/icons/icon_alert_circle.svg', () => ({ default: () => null }));
