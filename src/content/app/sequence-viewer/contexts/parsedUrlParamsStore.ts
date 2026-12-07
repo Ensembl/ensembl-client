@@ -267,7 +267,7 @@ const validateAsync = async (
         type: 'validated',
         parsedFocusObjectId: {
           type: 'location',
-          objectId: parsedFocusObjectId.objectId,
+          objectId: validationResponse.location,
           ...parsedLocation
         },
         ...focusActionFields
