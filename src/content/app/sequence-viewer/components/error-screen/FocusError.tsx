@@ -31,12 +31,22 @@ import type { BriefGenomeSummary } from 'src/shared/state/genome/genomeTypes';
 import errorStyles from 'src/shared/components/error-screen/url-errors/UrlError.module.css';
 import styles from './ErrorScreen.module.css';
 
-type Props = {
+type InvalidFocusProps = {
+  errorType: 'invalid-focus';
+  focus: string;
+  genome: BriefGenomeSummary | null;
+};
+
+type LocationOverLimitProps = {
+  errorType: 'location-over-limit';
   requestedLocation: string;
   genome: BriefGenomeSummary | null;
 };
 
-const LocationOverLimitError = ({ genome, requestedLocation }: Props) => {
+type Props = InvalidFocusProps | LocationOverLimitProps;
+
+const FocusError = (props: Props) => {
+  const { genome, errorType } = props;
   const { genomeId, genomeIdForUrl } = useSequenceViewerIds();
   const {
     state: searchState,
@@ -56,13 +66,19 @@ const LocationOverLimitError = ({ genome, requestedLocation }: Props) => {
       <div className={styles.scrollableContainer}>
         <div className={errorStyles.main}>
           <AlertButton className={errorStyles.alertButton} />
-          <div className={errorStyles.errorMessage}>
-            <div>The requested location {requestedLocation} is too large.</div>
-            <div>
-              A genomic location should be no larger than{' '}
-              {formatNumber(MAX_VIEWABLE_LOCATION_SIZE)} bp.
-            </div>
-          </div>
+
+          {errorType === 'invalid-focus' && (
+            <InvalidFocusErrorMessage
+              genomeLabel={genomeLabel}
+              focus={props.focus}
+            />
+          )}
+          {errorType === 'location-over-limit' && (
+            <LocationOverLimitErrorMessage
+              requestedLocation={props.requestedLocation}
+            />
+          )}
+
           <div className={styles.suggestion}>
             To view the sequence of a genomic locus, gene or transcript in{' '}
             {genomeLabel}, use the search field below.
@@ -90,4 +106,34 @@ const LocationOverLimitError = ({ genome, requestedLocation }: Props) => {
   );
 };
 
-export default LocationOverLimitError;
+const LocationOverLimitErrorMessage = ({
+  requestedLocation
+}: {
+  requestedLocation: string;
+}) => {
+  return (
+    <div className={errorStyles.errorMessage}>
+      <div>The requested location {requestedLocation} is too large.</div>
+      <div>
+        A genomic location should be no larger than{' '}
+        {formatNumber(MAX_VIEWABLE_LOCATION_SIZE)} bp.
+      </div>
+    </div>
+  );
+};
+
+const InvalidFocusErrorMessage = ({
+  focus,
+  genomeLabel
+}: {
+  focus: string;
+  genomeLabel: string;
+}) => {
+  return (
+    <div className={errorStyles.errorMessage}>
+      We do not recognise "{focus}" in {genomeLabel}.
+    </div>
+  );
+};
+
+export default FocusError;

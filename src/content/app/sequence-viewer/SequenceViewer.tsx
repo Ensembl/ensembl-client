@@ -41,8 +41,7 @@ import LocationSequence from './components/location-sequence/LocationSequence';
 import SidebarToolstrip from './components/sequence-viewer-sidebar/sidebar-toolstrip/SequenceViewerSidebarToolstrip';
 import SequenceViewerInterstitial from './components/sequence-viewer-interstitial/SequenceViewerInterstitial';
 import MissingGenomeError from 'src/shared/components/error-screen/url-errors/MissingGenomeError';
-import MissingFeatureError from './components/error-screen/MissingFeatureError';
-import LocationOverLimitError from './components/error-screen/LocationOverLimitError';
+import FocusError from './components/error-screen/FocusError';
 
 import styles from './SequenceViewer.module.css';
 
@@ -88,13 +87,18 @@ const SequenceViewer = () => {
   } else if (isMissingFocusObject) {
     return (
       <ErrorScreen>
-        <MissingFeatureError genome={genome} featureId={focusObjectIdInUrl!} />
+        <FocusError
+          errorType="invalid-focus"
+          genome={genome}
+          focus={focusObjectIdInUrl!}
+        />
       </ErrorScreen>
     );
   } else if (parsedFocusObjectId?.type === 'location' && isLocationOverLimit) {
     return (
       <ErrorScreen>
-        <LocationOverLimitError
+        <FocusError
+          errorType="location-over-limit"
           genome={genome}
           requestedLocation={parsedFocusObjectId.objectId}
         />
