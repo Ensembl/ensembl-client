@@ -14,81 +14,53 @@
  * limitations under the License.
  */
 
+import { useSyncExternalStore, useEffect } from 'react';
 import { useLocation } from 'react-router';
 
-import {
-  buildFocusObjectId,
-  parseFocusIdFromUrl
-} from 'src/shared/helpers/focusObjectHelpers';
-import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
+import { useAppDispatch } from 'src/store';
 
 import { useUrlParams } from 'src/shared/hooks/useUrlParams';
 
 import {
-  isGenomeNotFoundError,
-  useGenomeSummaryByGenomeSlugQuery
-} from 'src/shared/state/genome/genomeApiSlice';
+  initialState,
+  validateUrlParameters,
+  Store as UrlParamsStore
+} from './parsedUrlParamsStore';
 
 const useParsedSequenceViewerUrl = () => {
-  const params = useUrlParams<'genomeId'>('/sequence-viewer/:genomeId');
-  const { genomeId: genomeIdInUrl } = params;
-
+  const urlParams = useUrlParams<'genomeId'>('/sequence-viewer/:genomeId');
+  const genomeIdInUrl = urlParams.genomeId ?? null;
   const { search } = useLocation();
   const urlSearchParams = new URLSearchParams(search);
   const focusObjectIdInUrl = urlSearchParams.get('focus');
-  const locationInUrl = urlSearchParams.get('location');
+  const reduxDispatch = useAppDispatch();
 
-  const {
-    currentData: genomeSummary,
-    isFetching,
-    isError,
-    error
-  } = useGenomeSummaryByGenomeSlugQuery(genomeIdInUrl ?? '', {
-    skip: !genomeIdInUrl
-  });
-  const genomeId = genomeSummary?.genome_id;
-  const isMissingGenomeId = isError && isGenomeNotFoundError(error);
+  const parsedUrlParams = useSyncExternalStore(
+    UrlParamsStore.subscribe,
+    UrlParamsStore.getSnapshot
+  );
 
-  const genomeIdForUrl = genomeSummary?.genome_tag ?? genomeSummary?.genome_id;
+  useEffect(() => {
+    validateUrlParameters({
+      genomeIdInUrl,
+      focusObjectIdInUrl,
+      reduxDispatch
+    });
+  }, [genomeIdInUrl, focusObjectIdInUrl, reduxDispatch]);
 
-  let focusObjectId;
-  let parsedFocusObjectId;
-  let isMalformedFocusObjectId = false;
-  let parsedLocation;
-  let isMalformedLocation = false;
-
-  if (focusObjectIdInUrl && genomeId) {
-    try {
-      parsedFocusObjectId = {
-        genomeId,
-        ...parseFocusIdFromUrl(focusObjectIdInUrl)
-      };
-      focusObjectId = buildFocusObjectId(parsedFocusObjectId);
-    } catch {
-      isMalformedFocusObjectId = true;
-    }
+  if (
+    parsedUrlParams.genomeIdInUrl === genomeIdInUrl &&
+    parsedUrlParams.focusObjectIdInUrl === focusObjectIdInUrl
+  ) {
+    return parsedUrlParams;
   }
 
-  if (locationInUrl) {
-    try {
-      parsedLocation = getGenomicLocationFromString(locationInUrl);
-    } catch {
-      isMalformedLocation = true;
-    }
-  }
-
+  // Navigation can render before the validation effect publishes a new snapshot.
   return {
+    ...initialState,
     genomeIdInUrl,
-    genomeIdForUrl,
     focusObjectIdInUrl,
-    isFetchingGenomeId: isFetching,
-    isMissingGenomeId,
-    genomeId,
-    focusObjectId,
-    parsedFocusObjectId,
-    isMalformedFocusObjectId,
-    parsedLocation,
-    isMalformedLocation
+    isValidating: true
   };
 };
 

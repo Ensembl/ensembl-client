@@ -28,13 +28,17 @@ import { latestRoutesMap } from 'src/content/app/sequence-viewer/utils/latestRou
 import useSequenceViewerIds from './useSequenceViewerIds';
 
 const useSequenceViewerRouting = () => {
-  const { genomeIdInUrl, genomeId, focusObjectIdInUrl } =
+  const { genomeIdInUrl, isValidating, genomeId, focusObjectIdInUrl } =
     useSequenceViewerIds();
   const allSelectedGenomes = useAppSelector(getEnabledCommittedSpecies);
   const urlLocation = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (isValidating) {
+      return;
+    }
+
     if (!genomeIdInUrl) {
       // check if the last visited genome id is stored in the routes map
       if (latestRoutesMap.latestGenomeId) {
@@ -57,7 +61,7 @@ const useSequenceViewerRouting = () => {
         navigate(newUrl);
       }
     }
-  }, [genomeIdInUrl, allSelectedGenomes, navigate]);
+  }, [isValidating, genomeIdInUrl, allSelectedGenomes, navigate]);
 
   useEffect(() => {
     if (genomeId && !focusObjectIdInUrl) {

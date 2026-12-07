@@ -157,6 +157,7 @@ const useValidatedLocation = () => {
             }),
             locationString
           });
+          return 'location-over-limit' as const;
         } else {
           dispatch({
             type: 'validation-success',
@@ -167,6 +168,7 @@ const useValidatedLocation = () => {
             genomeId,
             locationString: validatedLocation
           });
+          return 'valid' as const;
         }
       } else throw new Error();
     } catch {
@@ -179,6 +181,7 @@ const useValidatedLocation = () => {
         errorMessage: 'Invalid location',
         locationString
       });
+      return 'invalid-location' as const;
     }
   }, []);
 

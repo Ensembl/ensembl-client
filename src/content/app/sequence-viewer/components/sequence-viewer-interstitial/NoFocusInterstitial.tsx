@@ -14,164 +14,51 @@
  * limitations under the License.
  */
 
-import { useEffect, useState, type SubmitEventHandler } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
-
-import { isLocationLikeInput } from 'src/shared/helpers/genomicLocationHelpers';
 import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
 
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
-
 import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
-
 import { useExampleObjectsForGenomeQuery } from 'src/shared/state/genome/genomeApiSlice';
-import {
-  useLazySearchGenesQuery,
-  useLazySearchTranscriptsQuery
-} from 'src/shared/state/api-slices/searchApiSlice';
 
-import ShadedInput from 'src/shared/components/input/ShadedInput';
-import { SecondaryButton } from 'src/shared/components/button/Button';
 import { CircleLoader } from 'src/shared/components/loader';
-import GeneName from 'src/shared/components/gene-name/GeneName';
 
-import type {
-  GeneSearchMatch,
-  TranscriptSearchMatch
-} from 'src/shared/types/search-api/search-match';
+import useSequenceViewerSearch from '../sequence-viewer-search/useSequenceViewerSearch';
+import SequenceViewerSearchForm from '../sequence-viewer-search/SequenceViewerSearchForm';
+import SequenceViewerSearchResults from '../sequence-viewer-search/SequenceViewerSearchResults';
 
 import styles from './NoFocusInterstitial.module.css';
 
 const NoFocusInterstitial = () => {
   const { genomeIdInUrl, genomeId, genomeIdForUrl } = useSequenceViewerIds();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [triggerGeneSearch, geneSearchResults] = useLazySearchGenesQuery();
-  const { currentData: currentGeneSearchResults } = geneSearchResults;
-  const [triggerTranscriptSearch, transcriptSearchResults] =
-    useLazySearchTranscriptsQuery();
-  const { currentData: currentTranscriptSearchResults } =
-    transcriptSearchResults;
-  const resetGeneSearch = geneSearchResults.reset;
-  const resetTranscriptSearch = transcriptSearchResults.reset;
-  const navigate = useNavigate();
-
-  // reset search results if genome id changes
-  useEffect(() => {
-    resetGeneSearch();
-    resetTranscriptSearch();
-  }, [genomeId, resetGeneSearch, resetTranscriptSearch]);
-
-  const handleSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
-    event.preventDefault();
-    const form = event.target;
-    const formData = new FormData(form);
-    const inputValue = formData.get('search');
-    const trimmedInputValue =
-      typeof inputValue === 'string' ? inputValue.trim() : '';
-    if (!trimmedInputValue || !genomeId) return;
-
-    if (isLocationLikeInput(trimmedInputValue)) {
-      try {
-        const validationResult = await validateGenomicLocation({
-          location: trimmedInputValue,
-          genomeId
-        });
-        if (validationResult.location) {
-          navigate(
-            urlFor.sequenceViewer({
-              genomeId: genomeIdForUrl ?? genomeId,
-              focusObject: `location:${validationResult.location}`
-            })
-          );
-          return;
-        }
-      } catch {
-        // Invalid locations fall through to gene and transcript search.
-      }
-    }
-    setSearchQuery(trimmedInputValue);
-    const searchRequest = {
-      genome_ids: [genomeId],
-      query: trimmedInputValue,
-      page: 1,
-      per_page: 50
-    };
-    triggerGeneSearch(searchRequest);
-    triggerTranscriptSearch(searchRequest);
-  };
+  const { state, submit, clearLocationValidation } = useSequenceViewerSearch({
+    genomeId,
+    genomeIdForUrl
+  });
 
   return (
     <div className={styles.container}>
       <div className={styles.topPanel}>
-        <form className={styles.searchForm} onSubmit={handleSubmit}>
-          <ShadedInput
-            name="search"
-            autoComplete="off"
-            className={styles.searchField}
-            placeholder="Location, gene id or transcript id"
-            autoFocus={true}
-            size={'large'}
-          />
-          <SecondaryButton className={styles.submit}>Find</SecondaryButton>
-        </form>
-      </div>
-      {!searchQuery && (
-        <ExampleLinks
-          genomeIdForUrl={genomeIdInUrl as string}
-          genomeId={genomeId}
+        <SequenceViewerSearchForm
+          state={state}
+          onSubmit={submit}
+          onInput={clearLocationValidation}
         />
+      </div>
+      {state.status === 'idle' && genomeIdInUrl && (
+        <ExampleLinks genomeIdForUrl={genomeIdInUrl} genomeId={genomeId} />
       )}
-      {searchQuery && genomeIdForUrl && (
-        <div className={styles.results} aria-live="polite">
-          {geneSearchResults.isFetching ||
-          transcriptSearchResults.isFetching ? (
-            <CircleLoader size="small" />
-          ) : (
-            <>
-              <section className={styles.searchResultsSection}>
-                <div className={styles.searchResultsSectionHeading}>
-                  Gene search results
-                </div>
-                {currentGeneSearchResults?.matches.length ? (
-                  <>
-                    {currentGeneSearchResults.matches.map((match) => (
-                      <GeneLink
-                        key={match.stable_id}
-                        genomeIdForUrl={genomeIdForUrl}
-                        searchMatch={match}
-                      />
-                    ))}
-                  </>
-                ) : (
-                  <div className={styles.noSearchResults}>No gene matches</div>
-                )}
-              </section>
-              <section className={styles.searchResultsSection}>
-                <div className={styles.searchResultsSectionHeading}>
-                  Transcript search results
-                </div>
-                {currentTranscriptSearchResults?.matches.length ? (
-                  <>
-                    {currentTranscriptSearchResults.matches.map((match) => (
-                      <TranscriptLink
-                        key={match.stable_id}
-                        genomeIdForUrl={genomeIdForUrl}
-                        searchMatch={match}
-                      />
-                    ))}
-                  </>
-                ) : (
-                  <div className={styles.noSearchResults}>
-                    No transcript matches
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-        </div>
-      )}
+      {(state.status === 'searching-features' ||
+        state.status === 'feature-results') &&
+        genomeIdForUrl && (
+          <div className={styles.results}>
+            <SequenceViewerSearchResults
+              state={state}
+              genomeIdForUrl={genomeIdForUrl}
+            />
+          </div>
+        )}
     </div>
   );
 };
@@ -182,7 +69,7 @@ const ExampleLinks = ({
   genomeId,
   genomeIdForUrl
 }: {
-  genomeId?: string;
+  genomeId: string | null;
   genomeIdForUrl: string;
 }) => {
   const { currentData, isLoading } = useExampleObjectsForGenomeQuery(
@@ -224,48 +111,6 @@ const ExampleLinks = ({
   });
 
   return <div className={styles.exampleLinks}>{exampleLinks}</div>;
-};
-
-const GeneLink = ({
-  genomeIdForUrl,
-  searchMatch
-}: {
-  genomeIdForUrl: string;
-  searchMatch: GeneSearchMatch;
-}) => {
-  const focusIdForUrl = buildFocusIdForUrl({
-    type: 'gene',
-    objectId: searchMatch.unversioned_stable_id
-  });
-  const url = urlFor.sequenceViewer({
-    genomeId: genomeIdForUrl,
-    focusObject: focusIdForUrl
-  });
-
-  return (
-    <Link to={url}>
-      <GeneName stable_id={searchMatch.stable_id} symbol={searchMatch.symbol} />
-    </Link>
-  );
-};
-
-const TranscriptLink = ({
-  genomeIdForUrl,
-  searchMatch
-}: {
-  genomeIdForUrl: string;
-  searchMatch: TranscriptSearchMatch;
-}) => {
-  const focusIdForUrl = buildFocusIdForUrl({
-    type: 'transcript',
-    objectId: searchMatch.unversioned_stable_id
-  });
-  const url = urlFor.sequenceViewer({
-    genomeId: genomeIdForUrl,
-    focusObject: focusIdForUrl
-  });
-
-  return <Link to={url}>{searchMatch.stable_id}</Link>;
 };
 
 export default NoFocusInterstitial;

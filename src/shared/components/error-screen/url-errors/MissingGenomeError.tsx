@@ -113,7 +113,7 @@ const GenomeNotFoundError = (props: GenomeNotFoundErrorProps) => {
           We do not recognise the species identified as "{genomeId}"
         </div>
         <div className={styles.suggestion}>
-          Find available species in the Species selector
+          Find available genomes in the Genome selector
         </div>
         <div className={styles.continueButtonWrapper}>
           <ButtonLink className={styles.continueButton} to={speciesSelectorUrl}>

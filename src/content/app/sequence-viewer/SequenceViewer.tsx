@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 
 import { useAppSelector, useAppDispatch } from 'src/store';
 
@@ -22,6 +22,8 @@ import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSeque
 import useSequenceViewerRouting from 'src/content/app/sequence-viewer/hooks/useSequenceViewerRouter';
 
 import { getIsSidebarOpen } from 'src/content/app/sequence-viewer/state/sidebar/sequenceViewerSidebarSelectors';
+import { getGenomeById } from 'src/shared/state/genome/genomeSelectors';
+
 import { toggleSidebar } from 'src/content/app/sequence-viewer/state/sidebar/sequenceViewerSidebarSlice';
 
 import { SequenceViewerIdsContextProvider } from './contexts/SequenceViewerIdsContext';
@@ -38,6 +40,8 @@ import TranscriptSequence from './components/transcript-sequence/TranscriptSeque
 import LocationSequence from './components/location-sequence/LocationSequence';
 import SidebarToolstrip from './components/sequence-viewer-sidebar/sidebar-toolstrip/SequenceViewerSidebarToolstrip';
 import SequenceViewerInterstitial from './components/sequence-viewer-interstitial/SequenceViewerInterstitial';
+import MissingGenomeError from 'src/shared/components/error-screen/url-errors/MissingGenomeError';
+import FocusError from './components/error-screen/FocusError';
 
 import styles from './SequenceViewer.module.css';
 
@@ -53,7 +57,18 @@ const WrappedSequenceViewer = () => {
 };
 
 const SequenceViewer = () => {
-  const { genomeIdInUrl, focusObjectIdInUrl } = useSequenceViewerIds();
+  const {
+    genomeId,
+    genomeIdInUrl,
+    focusObjectIdInUrl,
+    parsedFocusObjectId,
+    isMissingGenomeId,
+    isMissingFocusObject,
+    isLocationOverLimit
+  } = useSequenceViewerIds();
+  const genome = useAppSelector((state) =>
+    getGenomeById(state, genomeId ?? '')
+  );
   const isSidebarOpen = useAppSelector(getIsSidebarOpen);
   const dispatch = useAppDispatch();
 
@@ -62,6 +77,34 @@ const SequenceViewer = () => {
   const onSidebarToggle = useCallback(() => {
     dispatch(toggleSidebar());
   }, [dispatch]);
+
+  if (isMissingGenomeId) {
+    return (
+      <ErrorScreen>
+        <MissingGenomeError genomeId={genomeIdInUrl ?? ''} />
+      </ErrorScreen>
+    );
+  } else if (isMissingFocusObject) {
+    return (
+      <ErrorScreen>
+        <FocusError
+          errorType="invalid-focus"
+          genome={genome}
+          focus={focusObjectIdInUrl!}
+        />
+      </ErrorScreen>
+    );
+  } else if (parsedFocusObjectId?.type === 'location' && isLocationOverLimit) {
+    return (
+      <ErrorScreen>
+        <FocusError
+          errorType="location-over-limit"
+          genome={genome}
+          requestedLocation={parsedFocusObjectId.objectId}
+        />
+      </ErrorScreen>
+    );
+  }
 
   // if no genome id in url, and no active genome id, return an interstitial
   // with instructions for selecting a genome
@@ -97,14 +140,14 @@ const SequenceViewer = () => {
 };
 
 const MainContent = () => {
-  const { genomeId, isFetchingGenomeId, parsedFocusObjectId } =
+  const { genomeId, isValidating, parsedFocusObjectId } =
     useSequenceViewerIds();
 
   if (!genomeId) {
     return null;
   }
 
-  if (isFetchingGenomeId) {
+  if (isValidating) {
     // some spinner?
     return null;
   }
@@ -154,6 +197,15 @@ const SidebarContent = () => {
   }
 
   return <SequenceViewerSidebar view={view} />;
+};
+
+const ErrorScreen = ({ children }: { children: ReactNode }) => {
+  return (
+    <div className={styles.container}>
+      <SequenceViewerAppBar />
+      {children}
+    </div>
+  );
 };
 
 export default WrappedSequenceViewer;
