@@ -22,13 +22,14 @@ import { useAppDispatch } from 'src/store';
 import { useUrlParams } from 'src/shared/hooks/useUrlParams';
 
 import {
+  initialState,
   validateUrlParameters,
   Store as UrlParamsStore
 } from './parsedUrlParamsStore';
 
 const useParsedSequenceViewerUrl = () => {
   const urlParams = useUrlParams<'genomeId'>('/sequence-viewer/:genomeId');
-  const { genomeId: genomeIdInUrl } = urlParams;
+  const genomeIdInUrl = urlParams.genomeId ?? null;
   const { search } = useLocation();
   const urlSearchParams = new URLSearchParams(search);
   const focusObjectIdInUrl = urlSearchParams.get('focus');
@@ -41,16 +42,25 @@ const useParsedSequenceViewerUrl = () => {
 
   useEffect(() => {
     validateUrlParameters({
-      genomeIdInUrl: genomeIdInUrl ?? null,
+      genomeIdInUrl,
       focusObjectIdInUrl,
       reduxDispatch
     });
   }, [genomeIdInUrl, focusObjectIdInUrl, reduxDispatch]);
 
+  if (
+    parsedUrlParams.genomeIdInUrl === genomeIdInUrl &&
+    parsedUrlParams.focusObjectIdInUrl === focusObjectIdInUrl
+  ) {
+    return parsedUrlParams;
+  }
+
+  // Navigation can render before the validation effect publishes a new snapshot.
   return {
-    ...parsedUrlParams,
-    genomeIdInUrl: genomeIdInUrl ?? null,
-    focusObjectIdInUrl
+    ...initialState,
+    genomeIdInUrl,
+    focusObjectIdInUrl,
+    isValidating: true
   };
 };
 

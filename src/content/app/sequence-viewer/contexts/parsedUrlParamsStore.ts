@@ -82,9 +82,13 @@ type ResolvedGenome = {
 };
 
 type ValidationResultAction =
-  | { type: 'no-genome' }
-  | { type: 'genome-not-found'; genomeIdInUrl: string }
-  | ({ type: 'no-focus' } & ResolvedGenome)
+  | { type: 'no-genome'; focusObjectIdInUrl: string | null }
+  | {
+      type: 'genome-not-found';
+      genomeIdInUrl: string;
+      focusObjectIdInUrl: string | null;
+    }
+  | ({ type: 'no-focus'; focusObjectIdInUrl: string | null } & ResolvedGenome)
   | ({ type: 'invalid-focus'; focusObjectIdInUrl: string } & ResolvedGenome)
   | ({
       type: 'location-over-limit';
@@ -132,7 +136,8 @@ const validateSyncOrAsync = (
 ): ValidationResultAction | Promise<ValidationResultAction> => {
   if (!params.genomeIdInUrl) {
     return {
-      type: 'no-genome'
+      type: 'no-genome',
+      focusObjectIdInUrl: params.focusObjectIdInUrl
     };
   }
 
@@ -156,7 +161,8 @@ const validateAsync = async (
   if (!genomeInfo || genomeInfoError) {
     return {
       type: 'genome-not-found',
-      genomeIdInUrl
+      genomeIdInUrl,
+      focusObjectIdInUrl
     };
   }
 
@@ -167,6 +173,7 @@ const validateAsync = async (
     return {
       type: 'no-focus',
       genomeIdInUrl,
+      focusObjectIdInUrl,
       genomeId,
       genomeIdForUrl
     };
@@ -297,18 +304,21 @@ const stateReducer = (state: State, action: Action): State => {
       };
     case 'no-genome':
       return {
-        ...initialState
+        ...initialState,
+        focusObjectIdInUrl: action.focusObjectIdInUrl
       };
     case 'genome-not-found':
       return {
         ...initialState,
         genomeIdInUrl: action.genomeIdInUrl,
+        focusObjectIdInUrl: action.focusObjectIdInUrl,
         isMissingGenomeId: true
       };
     case 'no-focus':
       return {
         ...initialState,
         genomeIdInUrl: action.genomeIdInUrl,
+        focusObjectIdInUrl: action.focusObjectIdInUrl,
         genomeId: action.genomeId,
         genomeIdForUrl: action.genomeIdForUrl
       };
