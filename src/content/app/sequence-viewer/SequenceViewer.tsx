@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, type ReactNode } from 'react';
+import { useEffect, useCallback, type ReactNode } from 'react';
 
 import { useAppSelector, useAppDispatch } from 'src/store';
 
@@ -24,7 +24,10 @@ import useSequenceViewerRouting from 'src/content/app/sequence-viewer/hooks/useS
 import { getIsSidebarOpen } from 'src/content/app/sequence-viewer/state/sidebar/sequenceViewerSidebarSelectors';
 import { getGenomeById } from 'src/shared/state/genome/genomeSelectors';
 
-import { toggleSidebar } from 'src/content/app/sequence-viewer/state/sidebar/sequenceViewerSidebarSlice';
+import {
+  toggleSidebar,
+  closeSidebarModal
+} from 'src/content/app/sequence-viewer/state/sidebar/sequenceViewerSidebarSlice';
 
 import { SequenceViewerIdsContextProvider } from './contexts/SequenceViewerIdsContext';
 import { SequenceViewerJumpContextProvider } from './contexts/SequenceJumpContext';
@@ -73,6 +76,7 @@ const SequenceViewer = () => {
   const dispatch = useAppDispatch();
 
   useSequenceViewerRouting();
+  useCleanup();
 
   const onSidebarToggle = useCallback(() => {
     dispatch(toggleSidebar());
@@ -118,9 +122,6 @@ const SequenceViewer = () => {
       </div>
     );
   }
-
-  // TODO:
-  // if genome id or transcript / gene id is invalid, display an error screen
 
   return (
     <div className={styles.container}>
@@ -206,6 +207,29 @@ const ErrorScreen = ({ children }: { children: ReactNode }) => {
       {children}
     </div>
   );
+};
+
+const useCleanup = () => {
+  const { genomeId } = useSequenceViewerIds();
+  const dispatch = useAppDispatch();
+
+  const cleanup = useCallback(
+    (genomeId: string) => {
+      dispatch(closeSidebarModal({ genomeId }));
+    },
+    [dispatch]
+  );
+
+  // When genome id changes, or when sequence viewer is unmounted,
+  // make sure that the sidebar modal gets closed
+  useEffect(() => {
+    if (!genomeId) {
+      return;
+    }
+    return () => {
+      cleanup(genomeId);
+    };
+  }, [genomeId, cleanup]);
 };
 
 export default WrappedSequenceViewer;
