@@ -38,6 +38,7 @@ import {
 
 import { deleteSpeciesInGenomeBrowser } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
 import { deleteGenome as deleteSpeciesInEntityViewer } from 'src/content/app/entity-viewer/state/general/entityViewerGeneralSlice';
+import { removeGenomeFromSequenceViewer } from 'src/content/app/sequence-viewer/utils/pendingActiveGenomeRemoval';
 
 import {
   getCommittedSpecies,
@@ -96,6 +97,7 @@ export const deleteSpeciesAndSave =
       ({ genome_id }) => genome_id !== genomeId
     );
 
+    removeGenomeFromSequenceViewer(genomeId, committedSpecies);
     dispatch(updateCommittedSpecies(updatedCommittedSpecies));
     dispatch(deleteSpeciesInGenomeBrowser(genomeId));
     dispatch(deleteSpeciesInEntityViewer(genomeId));

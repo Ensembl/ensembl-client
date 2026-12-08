@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+import * as urlFor from 'src/shared/helpers/urlHelper';
+
+import type { CommittedItem } from 'src/content/app/species-selector/types/committedItem';
+
 /**
- * This is a piece of state for remembering which genome the user was viewing last,
- * and what the url was for that genome.
+ * Remembers the last genome viewed and the last focused URL for each genome.
  * This state is used for navigation between genomes in the sequence viewer
  * (i.e. on click on a species lozenge). It doesn't need to be reactive,
  * and thus doesn't need to be stored in redux.
@@ -24,10 +27,16 @@
 
 export type LatestRoutesMap = {
   latestGenomeId: string | null;
-  genomeUrls: Record<string, string>;
+  genomeUrls: Partial<Record<string, string>>;
 };
 
 export const latestRoutesMap: LatestRoutesMap = {
   latestGenomeId: null,
   genomeUrls: {}
 };
+
+export const getSavedOrDefaultSequenceViewerUrl = (genome: CommittedItem) =>
+  latestRoutesMap.genomeUrls[genome.genome_id] ??
+  urlFor.sequenceViewer({
+    genomeId: genome.genome_tag ?? genome.genome_id
+  });

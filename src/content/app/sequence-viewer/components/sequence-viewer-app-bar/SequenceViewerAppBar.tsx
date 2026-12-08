@@ -18,9 +18,7 @@ import { useNavigate } from 'react-router';
 
 import { useAppSelector } from 'src/store';
 
-import * as urlFor from 'src/shared/helpers/urlHelper';
-
-import { latestRoutesMap } from 'src/content/app/sequence-viewer/utils/latestRoutes';
+import { getSavedOrDefaultSequenceViewerUrl } from 'src/content/app/sequence-viewer/utils/latestRoutes';
 
 import { getEnabledCommittedSpecies } from 'src/content/app/species-selector/state/species-selector-general-slice/speciesSelectorGeneralSelectors';
 
@@ -43,16 +41,7 @@ const SequenceViewerAppBar = () => {
   const navigate = useNavigate();
 
   const onSpeciesClick = (genome: CommittedItem) => {
-    const savedUrl = latestRoutesMap.genomeUrls[genome.genome_id];
-    if (savedUrl) {
-      navigate(savedUrl);
-    } else {
-      const genomeIdForUrl = genome.genome_tag ?? genome.genome_id;
-      const url = urlFor.sequenceViewer({
-        genomeId: genomeIdForUrl
-      });
-      navigate(url);
-    }
+    navigate(getSavedOrDefaultSequenceViewerUrl(genome));
   };
 
   const mainContent = enabledCommittedSpecies.length ? (

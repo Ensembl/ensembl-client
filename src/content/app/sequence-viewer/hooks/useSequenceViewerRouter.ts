@@ -22,8 +22,14 @@ import { useAppSelector } from 'src/store';
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
 import { getEnabledCommittedSpecies } from 'src/content/app/species-selector/state/species-selector-general-slice/speciesSelectorGeneralSelectors';
-
-import { latestRoutesMap } from 'src/content/app/sequence-viewer/utils/latestRoutes';
+import {
+  getSavedOrDefaultSequenceViewerUrl,
+  latestRoutesMap
+} from 'src/content/app/sequence-viewer/utils/latestRoutes';
+import {
+  clearPendingActiveGenomeRemoval,
+  getPendingActiveGenomeRemoval
+} from 'src/content/app/sequence-viewer/utils/pendingActiveGenomeRemoval';
 
 import useSequenceViewerIds from './useSequenceViewerIds';
 
@@ -31,60 +37,72 @@ const useSequenceViewerRouting = () => {
   const { genomeIdInUrl, isValidating, genomeId, focusObjectIdInUrl } =
     useSequenceViewerIds();
   const allSelectedGenomes = useAppSelector(getEnabledCommittedSpecies);
-  const urlLocation = useLocation();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     if (isValidating) {
       return;
     }
 
-    if (!genomeIdInUrl) {
-      // check if the last visited genome id is stored in the routes map
-      if (latestRoutesMap.latestGenomeId) {
-        const savedUrl =
-          latestRoutesMap.genomeUrls[latestRoutesMap.latestGenomeId];
-        if (savedUrl) {
-          navigate(savedUrl);
-          return;
-        }
-      }
-
-      // check if user has selected any genomes; pick the first if yes, and navigate to it
-      const firstSelectedGenome = allSelectedGenomes[0];
-      if (firstSelectedGenome) {
-        const genomeIdForUrl =
-          firstSelectedGenome.genome_tag ?? firstSelectedGenome.genome_id;
-        const newUrl = urlFor.sequenceViewer({
-          genomeId: genomeIdForUrl
-        });
-        navigate(newUrl);
-      }
-    }
-  }, [isValidating, genomeIdInUrl, allSelectedGenomes, navigate]);
-
-  useEffect(() => {
-    if (genomeId && !focusObjectIdInUrl) {
-      const savedUrl = latestRoutesMap.genomeUrls[genomeId];
-      if (savedUrl) {
-        navigate(savedUrl);
+    const removal = getPendingActiveGenomeRemoval();
+    if (removal) {
+      const isEnabledAgain = allSelectedGenomes.some(
+        (genome) => genome.genome_id === removal.genomeId
+      );
+      if (genomeId === removal.genomeId && !isEnabledAgain) {
+        const nextGenome =
+          removal.candidateGenomeIds
+            .map((id) =>
+              allSelectedGenomes.find((genome) => genome.genome_id === id)
+            )
+            .find((genome) => genome !== undefined) ?? allSelectedGenomes[0];
+        const destination = nextGenome
+          ? getSavedOrDefaultSequenceViewerUrl(nextGenome)
+          : urlFor.sequenceViewer();
+        navigate(destination, { replace: true });
         return;
       }
 
-      // check if there is the latest url saved for
-      // if there is a stored url for this genome, navigate to that url
+      // Keep the removal until the destination has resolved.
+      if (isEnabledAgain || genomeId || !genomeIdInUrl) {
+        clearPendingActiveGenomeRemoval();
+      }
+    }
+
+    if (!genomeIdInUrl) {
+      const genome =
+        allSelectedGenomes.find(
+          (genome) => genome.genome_id === latestRoutesMap.latestGenomeId
+        ) ?? allSelectedGenomes[0];
+      if (genome) {
+        navigate(getSavedOrDefaultSequenceViewerUrl(genome));
+      }
       return;
-    } else if (genomeId && focusObjectIdInUrl) {
-      latestRoutesMap.latestGenomeId = genomeId;
-      const urlToSave = urlLocation.pathname + urlLocation.search;
-      latestRoutesMap.genomeUrls[genomeId] = urlToSave;
+    }
+
+    if (!genomeId) {
+      return;
+    }
+
+    latestRoutesMap.latestGenomeId = genomeId;
+    if (focusObjectIdInUrl) {
+      latestRoutesMap.genomeUrls[genomeId] = pathname + search;
+    } else {
+      const savedUrl = latestRoutesMap.genomeUrls[genomeId];
+      if (savedUrl) {
+        navigate(savedUrl);
+      }
     }
   }, [
-    genomeId,
+    allSelectedGenomes,
     focusObjectIdInUrl,
+    genomeId,
+    genomeIdInUrl,
+    isValidating,
     navigate,
-    urlLocation.pathname,
-    urlLocation.search
+    pathname,
+    search
   ]);
 };
 
