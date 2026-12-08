@@ -295,13 +295,20 @@ export const initialState: State = {
 
 const stateReducer = (state: State, action: Action): State => {
   switch (action.type) {
-    case 'validation-started':
+    case 'validation-started': {
+      const isSameGenome =
+        action.genomeIdInUrl !== null &&
+        action.genomeIdInUrl === state.genomeIdInUrl;
+
       return {
         ...initialState,
         genomeIdInUrl: action.genomeIdInUrl,
         focusObjectIdInUrl: action.focusObjectIdInUrl,
+        genomeId: isSameGenome ? state.genomeId : null,
+        genomeIdForUrl: isSameGenome ? state.genomeIdForUrl : null,
         isValidating: true
       };
+    }
     case 'no-genome':
       return {
         ...initialState,
