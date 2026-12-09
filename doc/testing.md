@@ -11,9 +11,6 @@ With the adoption of `vitest` browser mode, we can think of our tests as two gro
 - For tests that should run in the browser, end file names in `.browser.test.ts(x)`. For example, `AutosuggestSearchField.browser.test.tsx`
 - For tests that do not need browser environment to run, end file names in just `.test.ts`.
 
-The existing date formatter tests assume UTC. When running the full Node suite
-outside UTC, use `TZ=UTC npm run test-node`.
-
 ## References
 
 - [Documentation of Vitest browser mode](https://vitest.dev/guide/browser/)
