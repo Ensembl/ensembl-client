@@ -37,6 +37,7 @@
   "dependencies": {
     "@ensembl/ensembl-elements-common": "0.0.5",
     "@ensembl/ensembl-genome-browser": "0.6.15",
+    "@ensembl/ensembl-regulation": "0.0.19-rav-1",
     "@ensembl/ensembl-structural-variants": "0.0.11",
     "@prometheus-io/client": "0.16.1",
     "@reduxjs/toolkit": "2.16.0",
