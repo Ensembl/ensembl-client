@@ -170,6 +170,11 @@
   min-width: 0;
 }
 
+.filterCategoryTitle {
+  margin: 8px 0;
+  font-size: 12px;
+}
+
 .filterGroups {
   column-width: 180px;
   column-gap: 12px;

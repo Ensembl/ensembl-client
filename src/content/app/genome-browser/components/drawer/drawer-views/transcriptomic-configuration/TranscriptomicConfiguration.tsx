@@ -23,7 +23,6 @@ import { hasTrackSettingsForCategories } from 'src/content/app/genome-browser/st
 import {
   filterTranscriptomicSelections,
   getTranscriptomicFilterOptions,
-  getTranscriptomicProductOptions,
   groupTranscriptomicSelectionHierarchy,
   resolveTranscriptomicTracks,
   toggleSelectionIds,
@@ -99,17 +98,13 @@ export function ConfigurationForm({
   const dispatch = useAppDispatch();
   const [draft, setDraft] = useState(selectionIds);
   const [filters, setFilters] = useState<TranscriptomicFilters>({});
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const hasFilters =
-    selectedProducts.length > 0 ||
-    Object.values(filters).some((values) => values.length > 0);
+  const hasFilters = Object.values(filters).some((values) => values.length > 0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const matching = filterTranscriptomicSelections(
     configuration.selections,
-    filters,
-    selectedProducts
+    filters
   );
   const selected = new Set(draft);
   const trackCount = resolveTranscriptomicTracks(
@@ -127,12 +122,7 @@ export function ConfigurationForm({
     matching,
     configuration.selection_hierarchy
   );
-  const filterOptions = getTranscriptomicFilterOptions(
-    configuration,
-    filters,
-    selectedProducts
-  );
-  const productOptions = getTranscriptomicProductOptions(
+  const { core, extra, ...otherFilterOptions } = getTranscriptomicFilterOptions(
     configuration,
     filters
   );
@@ -142,19 +132,13 @@ export function ConfigurationForm({
   const toggleExpanded = (key: string) =>
     setExpanded((current) => ({ ...current, [key]: !current[key] }));
 
-  const changeFilters = (
-    nextFilters: TranscriptomicFilters,
-    nextSelectedProducts = selectedProducts
-  ) => {
+  const changeFilters = (nextFilters: TranscriptomicFilters) => {
     const matchingIds = new Set(
-      filterTranscriptomicSelections(
-        configuration.selections,
-        nextFilters,
-        nextSelectedProducts
-      ).map((selection) => selection.selection_id)
+      filterTranscriptomicSelections(configuration.selections, nextFilters).map(
+        (selection) => selection.selection_id
+      )
     );
     setFilters(nextFilters);
-    setSelectedProducts(nextSelectedProducts);
     setDraft((current) => current.filter((id) => matchingIds.has(id)));
   };
 
@@ -237,32 +221,36 @@ export function ConfigurationForm({
             <h3>Filters</h3>
             <TextButton
               disabled={pending || !hasFilters}
-              onClick={() => changeFilters({}, [])}
+              onClick={() => changeFilters({})}
             >
               Clear filters
             </TextButton>
           </div>
-          <div className={styles.filterGroups}>
-            <ConfigurationFilter
-              label="Track type"
-              options={productOptions}
-              selectedValues={selectedProducts}
-              disabled={pending}
-              onChange={(values) => changeFilters(filters, values)}
-            />
-            {Object.entries(filterOptions).map(([name, values]) => (
-              <ConfigurationFilter
-                key={name}
-                label={name.replaceAll('_', ' ').toLowerCase()}
-                options={values}
-                selectedValues={filters[name] ?? []}
-                disabled={pending}
-                onChange={(values) =>
-                  changeFilters({ ...filters, [name]: values })
-                }
-              />
-            ))}
-          </div>
+          {Object.entries({ core, extra, ...otherFilterOptions }).map(
+            ([category, fields]) => {
+              if (!fields) return null;
+              const label = `${category.charAt(0).toUpperCase()}${category.slice(1)} filters`;
+              return (
+                <section key={category} aria-label={label}>
+                  <h4 className={styles.filterCategoryTitle}>{label}</h4>
+                  <div className={styles.filterGroups}>
+                    {Object.entries(fields).map(([name, values]) => (
+                      <ConfigurationFilter
+                        key={name}
+                        label={name.replaceAll('_', ' ').toLowerCase()}
+                        options={values}
+                        selectedValues={filters[name] ?? []}
+                        disabled={pending}
+                        onChange={(values) =>
+                          changeFilters({ ...filters, [name]: values })
+                        }
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            }
+          )}
         </section>
       </div>
     </>

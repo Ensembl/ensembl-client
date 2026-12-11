@@ -38,7 +38,7 @@ export type TranscriptomicConfiguration = {
   track_count: number;
   selections: TranscriptomicSelection[];
   selection_hierarchy: TranscriptomicHierarchyNode[];
-  filters: Record<string, { value: string; count: number }[]>;
+  filters: Record<string, Record<string, { value: string; count: number }[]>>;
 };
 
 export type TranscriptomicHierarchyNode = {

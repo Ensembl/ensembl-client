@@ -68,9 +68,9 @@ export default function ConfigurationGroup({
             />
           </TextButton>
         ) : (
-          <h4 className={styles.groupTitle}>
+          <h5 className={styles.groupTitle}>
             <span className={styles.groupLabel}>{label}</span>
-          </h4>
+          </h5>
         )}
         {count !== undefined && (
           <span id={countId} className={styles.count}>

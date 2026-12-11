@@ -17,7 +17,6 @@
 import {
   filterTranscriptomicSelections,
   getTranscriptomicFilterOptions,
-  getTranscriptomicProductOptions,
   groupTranscriptomicSelectionHierarchy,
   groupTranscriptomicTracks,
   resolveTranscriptomicTracks,
@@ -189,33 +188,26 @@ describe('filterTranscriptomicSelections', () => {
 });
 
 describe('getTranscriptomicFilterOptions', () => {
-  it('narrows selections and metadata facets by the visible products', () => {
+  it('uses the catalogue track type to narrow core and extra filters', () => {
     const configuration = createTranscriptomicConfiguration();
-    const selectedProducts = ['Coverage reverse', 'Splice junction'];
+    const filters = { 'Track type': ['Coverage reverse', 'Splice junction'] };
     expect(
       selectionIds(
-        filterTranscriptomicSelections(
-          configuration.selections,
-          {},
-          selectedProducts
-        )
+        filterTranscriptomicSelections(configuration.selections, filters)
       )
     ).toEqual([liverRunB.selection_id, liverRunC.selection_id]);
-    expect(
-      getTranscriptomicFilterOptions(configuration, {}, selectedProducts).sex
-    ).toEqual([
+    const options = getTranscriptomicFilterOptions(configuration, filters);
+    expect(options.core.sex).toEqual([
       { value: 'female', count: 1 },
       { value: 'male', count: 1 }
     ]);
-    expect(
-      selectionIds(
-        filterTranscriptomicSelections(
-          configuration.selections,
-          { sex: ['female'] },
-          selectedProducts
-        )
-      )
-    ).toEqual([liverRunC.selection_id]);
+    expect(options.extra.cohort).toEqual([
+      { value: 'cohort-b', count: 1 },
+      { value: 'cohort-c', count: 1 }
+    ]);
+    expect(options.core['Track type']).toEqual(
+      configuration.filters.core['Track type']
+    );
   });
 
   it('narrows other groups and counts while allowing alternatives in the active group', () => {
@@ -223,20 +215,20 @@ describe('getTranscriptomicFilterOptions', () => {
     const options = getTranscriptomicFilterOptions(configuration, {
       sex: ['male']
     });
-    expect(options.sex).toEqual(configuration.filters.sex);
-    expect(options.tissue).toEqual([{ value: 'liver', count: 1 }]);
-    expect(options.cohort).toEqual([{ value: 'cohort-b', count: 1 }]);
+    expect(options.core.sex).toEqual(configuration.filters.core.sex);
+    expect(options.core.tissue).toEqual([{ value: 'liver', count: 1 }]);
+    expect(options.extra.cohort).toEqual([{ value: 'cohort-b', count: 1 }]);
 
     const combined = getTranscriptomicFilterOptions(configuration, {
       sex: ['male', 'female'],
-      tissue: ['liver']
+      cohort: ['cohort-a', 'cohort-b']
     });
-    expect(combined.sex).toEqual([
-      { value: 'female', count: 2 },
+    expect(combined.core.sex).toEqual([
+      { value: 'female', count: 1 },
       { value: 'male', count: 1 }
     ]);
-    expect(combined.tissue).toEqual([{ value: 'liver', count: 3 }]);
-    expect(combined.cohort.map(({ value }) => value)).toEqual([
+    expect(combined.core.tissue).toEqual([{ value: 'liver', count: 2 }]);
+    expect(combined.extra.cohort.map(({ value }) => value)).toEqual([
       'cohort-a',
       'cohort-b',
       'cohort-c'
@@ -249,14 +241,16 @@ describe('getTranscriptomicFilterOptions', () => {
       { sex: ['male'], tissue: ['brain'] }
     );
     expect(options).toEqual({
-      sex: [
-        { value: 'male', count: 0 },
-        { value: 'unknown', count: 1 }
-      ],
-      tissue: [
-        { value: 'liver', count: 1 },
-        { value: 'brain', count: 0 }
-      ]
+      core: {
+        sex: [
+          { value: 'male', count: 0 },
+          { value: 'unknown', count: 1 }
+        ],
+        tissue: [
+          { value: 'liver', count: 1 },
+          { value: 'brain', count: 0 }
+        ]
+      }
     });
   });
 
@@ -265,13 +259,13 @@ describe('getTranscriptomicFilterOptions', () => {
     configuration.selections[0].metadata.sex = 'FEMALE';
     configuration.selections[1].metadata.sex = null;
     delete configuration.selections[2].metadata.sex;
-    configuration.filters.sex[0].value = 'Female';
+    configuration.filters.core.sex[0].value = 'Female';
     const original = structuredClone(configuration);
     const options = getTranscriptomicFilterOptions(configuration, {
       tissue: ['LIVER']
     });
-    expect(options.sex).toEqual([{ value: 'Female', count: 1 }]);
-    expect(Object.keys(options)).toEqual(['sex', 'cohort', 'tissue']);
+    expect(options.core.sex).toEqual([{ value: 'Female', count: 1 }]);
+    expect(Object.keys(options)).toEqual(['core', 'extra']);
     expect(configuration).toEqual(original);
     expect(getTranscriptomicFilterOptions(configuration, {})).toEqual(
       getTranscriptomicFilterOptions(configuration, { tissue: [] })
@@ -282,29 +276,16 @@ describe('getTranscriptomicFilterOptions', () => {
   });
 });
 
-describe('getTranscriptomicProductOptions', () => {
-  it('uses catalogue labels and counts unique UUIDs matching metadata, including zero counts', () => {
-    const configuration = createTranscriptomicConfiguration();
-    configuration.selections.push({ ...liverRunA, selection_id: 'alias' });
-    expect(
-      getTranscriptomicProductOptions(configuration, { tissue: ['liver'] })
-    ).toEqual([
-      { value: 'Coverage forward', count: 1 },
-      { value: 'Coverage reverse', count: 1 },
-      { value: 'Splice junction', count: 1 },
-      { value: 'Gene model', count: 0 }
-    ]);
-  });
-});
-
 it('merges case-equivalent filter values and counts unique physical tracks', () => {
   const configuration = createTranscriptomicConfiguration();
-  configuration.filters.tissue.unshift({ value: 'Liver', count: 3 });
+  configuration.filters.core.tissue.unshift({ value: 'Liver', count: 3 });
   configuration.selections.push({ ...liverRunA, selection_id: 'alias' });
-  expect(getTranscriptomicFilterOptions(configuration, {}).tissue).toEqual([
-    { value: 'Liver', count: 3 },
-    { value: 'brain', count: 1 }
-  ]);
+  expect(getTranscriptomicFilterOptions(configuration, {}).core.tissue).toEqual(
+    [
+      { value: 'Liver', count: 3 },
+      { value: 'brain', count: 1 }
+    ]
+  );
 });
 
 describe('groupTranscriptomicSelectionHierarchy', () => {

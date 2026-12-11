@@ -71,95 +71,66 @@ export const groupTranscriptomicTracks = (
 
 export const filterTranscriptomicSelections = (
   selections: TranscriptomicSelection[],
-  filters: TranscriptomicFilters,
-  selectedProducts: string[] = []
+  filters: TranscriptomicFilters
 ) =>
-  selections.filter(
-    ({ metadata, track_products }) =>
-      (!selectedProducts.length ||
-        track_products.some(({ display_label }) =>
-          selectedProducts.includes(display_label)
-        )) &&
-      Object.entries(filters).every(
-        ([key, values]) =>
-          !values.length ||
-          values.some(
-            (value) => value.toLowerCase() === metadata[key]?.toLowerCase()
-          )
-      )
+  selections.filter(({ metadata }) =>
+    Object.entries(filters).every(
+      ([key, values]) =>
+        !values.length ||
+        values.some(
+          (value) => value.toLowerCase() === metadata[key]?.toLowerCase()
+        )
+    )
   );
 
 export const getTranscriptomicFilterOptions = (
   configuration: TranscriptomicConfiguration,
-  filters: TranscriptomicFilters,
-  selectedProducts: string[] = []
-) => {
-  const options: TranscriptomicConfiguration['filters'] = {};
-  for (const [name, values] of Object.entries(configuration.filters)) {
-    // Ignore this group's choices so users can add alternatives within it.
-    const matching = filterTranscriptomicSelections(
-      configuration.selections,
-      {
-        ...filters,
-        [name]: []
-      },
-      selectedProducts
-    );
-    const counts = new Map<string, Set<string>>();
-    for (const selection of matching) {
-      const value = selection.metadata[name]?.toLowerCase();
-      if (value === undefined) continue;
-      const trackIds = counts.get(value) ?? new Set<string>();
-      selection.track_products.forEach(({ track_id }) =>
-        trackIds.add(track_id)
-      );
-      counts.set(value, trackIds);
-    }
-    const selected = new Set(
-      filters[name]?.map((value) => value.toLowerCase())
-    );
-    const distinctValues = new Map<string, string>();
-    values.forEach(({ value }) => {
-      if (!distinctValues.has(value.toLowerCase()))
-        distinctValues.set(value.toLowerCase(), value);
-    });
-    const available = [...distinctValues.values()]
-      .map((value) => ({
-        value,
-        count: counts.get(value.toLowerCase())?.size ?? 0
-      }))
-      // Keep checked values available for removal, even if no runs match.
-      .filter(
-        ({ value, count }) => count > 0 || selected.has(value.toLowerCase())
-      );
-    if (available.length) options[name] = available;
-  }
-  return options;
-};
-
-export const getTranscriptomicProductOptions = (
-  configuration: TranscriptomicConfiguration,
   filters: TranscriptomicFilters
 ) => {
-  const products = new Map<string, Set<string>>();
-  for (const selection of configuration.selections) {
-    for (const { display_label } of selection.track_products) {
-      if (!products.has(display_label)) products.set(display_label, new Set());
+  const options: TranscriptomicConfiguration['filters'] = {};
+  for (const [category, fields] of Object.entries(configuration.filters)) {
+    for (const [name, values] of Object.entries(fields)) {
+      // Ignore this field's choices so users can add alternatives within it.
+      const matching = filterTranscriptomicSelections(
+        configuration.selections,
+        {
+          ...filters,
+          [name]: []
+        }
+      );
+      const counts = new Map<string, Set<string>>();
+      for (const selection of matching) {
+        const value = selection.metadata[name]?.toLowerCase();
+        if (value === undefined) continue;
+        const trackIds = counts.get(value) ?? new Set<string>();
+        selection.track_products.forEach(({ track_id }) =>
+          trackIds.add(track_id)
+        );
+        counts.set(value, trackIds);
+      }
+      const selected = new Set(
+        filters[name]?.map((value) => value.toLowerCase())
+      );
+      const distinctValues = new Map<string, string>();
+      values.forEach(({ value }) => {
+        if (!distinctValues.has(value.toLowerCase()))
+          distinctValues.set(value.toLowerCase(), value);
+      });
+      const available = [...distinctValues.values()]
+        .map((value) => ({
+          value,
+          count: counts.get(value.toLowerCase())?.size ?? 0
+        }))
+        // Keep checked values available for removal, even if no runs match.
+        .filter(
+          ({ value, count }) => count > 0 || selected.has(value.toLowerCase())
+        );
+      if (available.length) {
+        (options[category] ??= {})[name] = available;
+      }
     }
   }
-  // Like metadata facets, track type counts ignore their own choices.
-  for (const selection of filterTranscriptomicSelections(
-    configuration.selections,
-    filters
-  )) {
-    for (const { display_label, track_id } of selection.track_products) {
-      products.get(display_label)!.add(track_id);
-    }
-  }
-  return [...products].map(([value, tracks]) => ({
-    value,
-    count: tracks.size
-  }));
+  return options;
 };
 
 export const toggleSelectionIds = (

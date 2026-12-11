@@ -40,7 +40,12 @@ export const liverRunA = {
   display_label: 'Liver run A',
   selection_level: 'run',
   data_type: 'rnaseq',
-  metadata: { tissue: 'Liver', sex: 'female', cohort: 'cohort-a' },
+  metadata: {
+    tissue: 'Liver',
+    sex: 'female',
+    cohort: 'cohort-a',
+    'Track type': 'Coverage forward'
+  },
   track_products: [
     {
       track_type: 'bigwig',
@@ -63,7 +68,12 @@ export const liverRunB = {
   display_label: 'Liver run B',
   selection_level: 'run',
   data_type: 'rnaseq',
-  metadata: { tissue: 'Liver', sex: 'male', cohort: 'cohort-b' },
+  metadata: {
+    tissue: 'Liver',
+    sex: 'male',
+    cohort: 'cohort-b',
+    'Track type': 'Coverage reverse'
+  },
   track_products: [
     {
       track_type: 'bigwig',
@@ -86,7 +96,12 @@ export const liverRunC = {
   display_label: 'Liver run C',
   selection_level: 'run',
   data_type: 'rnaseq',
-  metadata: { tissue: 'Liver', sex: 'female', cohort: 'cohort-c' },
+  metadata: {
+    tissue: 'Liver',
+    sex: 'female',
+    cohort: 'cohort-c',
+    'Track type': 'Splice junction'
+  },
   track_products: [
     {
       track_type: 'bigbed',
@@ -103,7 +118,12 @@ export const brainRun = {
   display_label: 'Brain run',
   selection_level: 'run',
   data_type: 'rnaseq',
-  metadata: { tissue: 'Brain', sex: 'unknown', cohort: 'cohort-d' },
+  metadata: {
+    tissue: 'Brain',
+    sex: 'unknown',
+    cohort: 'cohort-d',
+    'Track type': 'Gene model'
+  },
   track_products: [
     {
       track_type: 'bigbed',
@@ -169,18 +189,30 @@ export const createTranscriptomicConfiguration =
       }
     ],
     filters: {
-      sex: [
-        { value: 'female', count: 2 },
-        { value: 'male', count: 1 },
-        { value: 'unknown', count: 1 }
-      ],
-      cohort: ['cohort-a', 'cohort-b', 'cohort-c', 'cohort-d'].map((value) => ({
-        value,
-        count: 1
-      })),
-      tissue: [
-        { value: 'liver', count: 3 },
-        { value: 'brain', count: 1 }
-      ]
+      core: {
+        sex: [
+          { value: 'female', count: 2 },
+          { value: 'male', count: 1 },
+          { value: 'unknown', count: 1 }
+        ],
+        tissue: [
+          { value: 'liver', count: 3 },
+          { value: 'brain', count: 1 }
+        ],
+        'Track type': [
+          { value: 'Coverage forward', count: 1 },
+          { value: 'Coverage reverse', count: 1 },
+          { value: 'Splice junction', count: 1 },
+          { value: 'Gene model', count: 1 }
+        ]
+      },
+      extra: {
+        cohort: ['cohort-a', 'cohort-b', 'cohort-c', 'cohort-d'].map(
+          (value) => ({
+            value,
+            count: 1
+          })
+        )
+      }
     }
   });

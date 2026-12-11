@@ -430,17 +430,37 @@ describe('<ConfigurationForm />', () => {
       .toEqual([]);
   });
 
-  it('keeps all filter groups open without expansion or search controls', async () => {
+  it('shows core filters above extra filters with both sections open', async () => {
     const configuration = createTranscriptomicConfiguration();
-    configuration.filters.METADATA_SOURCE = [{ value: 'Genebuild', count: 4 }];
+    const { core, extra } = configuration.filters;
+    configuration.filters = {
+      extra: { ...extra, METADATA_SOURCE: [{ value: 'Genebuild', count: 4 }] },
+      core
+    };
     configuration.selections.forEach((selection) => {
       selection.metadata.METADATA_SOURCE = 'Genebuild';
     });
     configuration.selection_hierarchy[0].display_label = 'brain RNA';
     await renderForm({ configuration });
+    const sectionHeadings = page
+      .getByRole('region', { name: 'Selection filters' })
+      .getByRole('heading', { level: 4 })
+      .all();
+    expect(
+      sectionHeadings.map((heading) => heading.element().textContent)
+    ).toEqual(['Core filters', 'Extra filters']);
     await expect
       .element(
-        page.getByRole('heading', { name: 'Metadata source', exact: true })
+        page
+          .getByRole('region', { name: 'Core filters' })
+          .getByRole('region', { name: 'Track type filter', exact: true })
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        page
+          .getByRole('region', { name: 'Extra filters' })
+          .getByRole('heading', { name: 'Metadata source', exact: true })
       )
       .toBeVisible();
     await expect
@@ -507,6 +527,13 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent('0 of 3 tracks selected · 1 track hidden by filters');
+    await cohort
+      .getByRole('checkbox', { name: 'cohort-b', exact: true })
+      .click();
+    await expect.element(female).toHaveAccessibleDescription('0');
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('0 of 1 track selected · 3 tracks hidden by filters');
     await page.getByRole('button', { name: 'Clear filters' }).click();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(4);
     await expect.element(unknown).toBeVisible();
