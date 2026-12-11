@@ -21,8 +21,8 @@ import SVGIcon from 'static/icons/icon_launchbar_activity_viewer.svg';
 
 import styles from './AppIcon.module.css';
 
-const BlastIcon = () => {
-  const elementClasses = classNames(styles.appIcon);
+const ActivityViewerIcon = () => {
+  const elementClasses = classNames(styles.appIcon, styles.activityViewer);
 
   return (
     <div className={elementClasses}>
@@ -31,4 +31,4 @@ const BlastIcon = () => {
   );
 };
 
-export default memo(BlastIcon);
+export default memo(ActivityViewerIcon);
