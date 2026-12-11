@@ -17,7 +17,7 @@
 import { useState } from 'react';
 import classNames from 'classnames';
 
-import Tabs, { Tab } from 'src/shared/components/tabs/Tabs';
+import Tabs, { type Tab } from 'src/shared/components/tabs/Tabs';
 
 import styles from './Tabs.stories.module.css';
 

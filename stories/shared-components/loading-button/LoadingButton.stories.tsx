@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 
 import LoadingButton, {
   ControlledLoadingButton
 } from 'src/shared/components/loading-button';
 import RadioGroup, {
-  OptionValue
+  type OptionValue
 } from 'src/shared/components/radio-group/RadioGroup';
 import CheckboxWithLabel from 'src/shared/components/checkbox-with-label/CheckboxWithLabel';
 

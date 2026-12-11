@@ -21,7 +21,7 @@ import { scaleLinear } from 'd3';
 import { createSlice } from './slice';
 import {
   createProteinCodingTranscript,
-  ProteinCodingTranscript
+  type ProteinCodingTranscript
 } from './transcript';
 
 import type { FullGene } from 'src/shared/types/core-api/gene';

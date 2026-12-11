@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createContext, useState, useContext, ReactNode } from 'react';
+import { createContext, useState, useContext, type ReactNode } from 'react';
 import noop from 'lodash/noop';
 
 import ShowHide from 'src/shared/components/show-hide/ShowHide';

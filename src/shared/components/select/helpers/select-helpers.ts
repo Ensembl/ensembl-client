@@ -17,7 +17,7 @@
 import cloneDeep from 'lodash/cloneDeep';
 import isEqual from 'lodash/isEqual';
 
-import { Option, OptionGroup, GroupedOptionIndex } from '../Select';
+import type { Option, OptionGroup, GroupedOptionIndex } from '../Select';
 
 export const findSelectedIndexForOptionGroups = (
   optionGroups: OptionGroup[]

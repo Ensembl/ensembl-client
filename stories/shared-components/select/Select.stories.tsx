@@ -18,8 +18,8 @@ import { useState } from 'react';
 import times from 'lodash/times';
 
 import Select, {
-  Option,
-  OptionGroup
+  type Option,
+  type OptionGroup
 } from 'src/shared/components/select/Select';
 
 import selectNotes from './select.md';

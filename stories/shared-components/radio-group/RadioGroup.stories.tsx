@@ -18,8 +18,8 @@ import { useState } from 'react';
 import times from 'lodash/times';
 
 import RadioGroup, {
-  RadioGroupProps,
-  OptionValue
+  type RadioGroupProps,
+  type OptionValue
 } from 'src/shared/components/radio-group/RadioGroup';
 
 import styles from './RadioGroup.stories.module.css';

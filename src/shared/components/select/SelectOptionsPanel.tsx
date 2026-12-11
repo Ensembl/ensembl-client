@@ -39,7 +39,7 @@ import SelectArrowhead, {
   Direction as ArrowheadDirection
 } from './SelectArrowhead';
 
-import { Option, OptionGroup, GroupedOptionIndex } from './Select';
+import type { Option, OptionGroup, GroupedOptionIndex } from './Select';
 
 import styles from './Select.module.css';
 
