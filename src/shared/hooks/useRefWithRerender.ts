@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useRef, useCallback, MutableRefObject } from 'react';
+import { useState, useRef, useCallback, type MutableRefObject } from 'react';
 
 /*
 Normally, mutating ref.current will not cause React component

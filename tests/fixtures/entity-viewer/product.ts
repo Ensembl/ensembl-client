@@ -20,9 +20,9 @@ import times from 'lodash/times';
 import { createExternalReference } from './external-reference';
 
 import {
-  Product,
   ProductType,
-  FamilyMatch
+  type Product,
+  type FamilyMatch
 } from 'src/shared/types/core-api/product';
 
 export const createProduct = (fragment: Partial<Product> = {}): Product => {

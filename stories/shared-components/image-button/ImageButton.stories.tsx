@@ -17,7 +17,7 @@
 import { useState } from 'react';
 
 import ImageButton, {
-  ImageButtonStatus
+  type ImageButtonStatus
 } from 'src/shared/components/image-button/ImageButton';
 
 import DownloadIcon from 'static/icons/icon_download.svg';

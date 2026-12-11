@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ReactNode, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import ShowHide from 'src/shared/components/show-hide/ShowHide';
 import type {
