@@ -16,7 +16,7 @@
 
 import { getFormattedDate, getFormattedDateTime } from './dateFormatter';
 
-const testDateInput = new Date('December 17, 2020 03:24:47'); // just an arbitrary date
+const testDateInput = new Date('2020-12-17T03:24:47Z');
 
 describe('getFormattedDate', () => {
   it('returns a formatted date', () => {
