@@ -151,7 +151,7 @@ const Home = () => {
           <SocialMediaLinks className={styles.socialMediaLinks} />
           <div>
             <a
-              href="https://globalbiodata.org/scientific-activities/global-core-biodata-resources"
+              href="https://globalbiodata.org/what-we-do/global-core-biodata-resources"
               target="_blank"
               rel="noopener noreferrer"
             >
