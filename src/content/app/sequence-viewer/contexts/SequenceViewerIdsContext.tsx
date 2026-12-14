@@ -19,8 +19,8 @@ import { createContext, type ReactNode } from 'react';
 import useParsedSequenceViewerUrl from './useParsedSequenceViewerUrl';
 
 import {
-  State as ParsedUrlParamsState,
-  initialState as parsedUrlParamsInitialState
+  initialState as parsedUrlParamsInitialState,
+  type State as ParsedUrlParamsState
 } from './parsedUrlParamsStore';
 
 type SequenceViewerIdsContextType = ParsedUrlParamsState;
