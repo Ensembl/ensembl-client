@@ -12,20 +12,50 @@ jobs:
       github.event.ref != 'main' &&
       github.event.ref != 'dev'
     runs-on: ubuntu-latest
+    
     env:
-      REPO: ensembl-web%2F${{ github.event.repository.name }}
+      REPO: ensembl-web/${{ github.event.repository.name }}
       TOKEN: ${{ secrets.GITLAB_TOKEN }}
       BRANCH: ${{ github.event.ref }}
-    steps:
-      - name: Send branch delete request
-        run: |
-          BRANCH=$(jq -rn --arg branch "$BRANCH" '$branch | @uri')
+      GIT_TERMINAL_PROMPT: "0"
 
-          echo "Deleting branch '$BRANCH' from GitLab project '$REPO'..."
-          if ! curl --fail-with-body --silent --show-error \
-            --request DELETE \
-            --header "PRIVATE-TOKEN: $TOKEN" \
-            "https://gitlab.ebi.ac.uk/api/v4/projects/$REPO/repository/branches/$BRANCH"; then
-            echo "ERROR: There was a failure encountered while deleting branch from GitLab project '$REPO'."
+    steps:
+      - name: Delete branch from GitLab
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          : "${TOKEN:?GITLAB_TOKEN secret must be set}"
+          : "${BRANCH:?Branch name must be set}"
+          git check-ref-format "refs/heads/$BRANCH"
+
+          if [ "$BRANCH" = "main" ]; then
+            echo "Refusing to delete main." >&2
             exit 1
+          fi
+
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          git init --quiet "$WORK_DIR"
+          cd "$WORK_DIR"
+
+          URL_TOKEN=$(jq -rn --arg token "$TOKEN" '$token | @uri')
+          echo "::add-mask::$URL_TOKEN"
+
+          git remote add gitlab \
+            "https://oauth2:${URL_TOKEN}@gitlab.ebi.ac.uk/${REPO}.git"
+
+          if git ls-remote --exit-code --heads \
+            gitlab "refs/heads/$BRANCH" > /dev/null; then
+            echo "Deleting branch '$BRANCH' from GitLab project '$REPO'..."
+            git push gitlab ":refs/heads/$BRANCH"
+          else
+            status=$?
+            if [ "$status" -eq 2 ]; then
+              echo "Branch '$BRANCH' is already absent from GitLab."
+            else
+              echo "ERROR: Unable to query GitLab branches." >&2
+              exit "$status"
+            fi
           fi
