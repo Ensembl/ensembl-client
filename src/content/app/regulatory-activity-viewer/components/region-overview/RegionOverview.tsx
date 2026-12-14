@@ -17,10 +17,10 @@
 import {
   useState,
   useEffect,
-  useRef,
+  useCallback,
   useMemo,
   useDeferredValue,
-  useTransition
+  type CSSProperties
 } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -39,12 +39,11 @@ import useRegionOverviewData, {
   type RegionData
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/useRegionOverviewData';
 
-import RegionOverviewImage, {
-  getImageHeightAndTopOffsets
-} from './region-overview-image/RegionOverviewImage';
+import RegionOverviewImage from './region-overview-image/RegionOverviewImage';
 import RegionOverviewZoomButtons from './region-overview-zoom-buttons/RegionOverviewZoomButtons';
 
 import type { GenePopupMessage } from 'src/content/app/regulatory-activity-viewer/components/activity-viewer-popup/activityViewerPopupMessageTypes';
+import type { CalculatedTrackPositions } from '@ensembl/ensembl-regulation/region-overview';
 
 import styles from './RegionOverview.module.css';
 
@@ -57,13 +56,9 @@ const RegionOverview = () => {
     locationForUrl,
     focusGeneId
   } = useActivityViewerIds();
-  const [, startWidthTransition] = useTransition();
-  const [width, setWidth] = useState(0);
+  const [trackPositions, setTrackPositions] =
+    useState<CalculatedTrackPositions | null>(null);
   const navigate = useNavigate();
-
-  const widthRef = useRef(width);
-
-  widthRef.current = width; // update the ref during every rerender
 
   const extendedLocation = useMemo(() => {
     if (!location) {
@@ -86,10 +81,6 @@ const RegionOverview = () => {
   const deferredData = useDeferredValue(currentData);
   const regionName = location?.regionName;
   const regionLength = currentData?.region.length;
-
-  if (regionLength && extendedLocation) {
-    extendedLocation.end = Math.min(extendedLocation?.end, regionLength);
-  }
 
   useEffect(() => {
     if (!extendedLocation || !assemblyAccessionId) {
@@ -120,27 +111,21 @@ const RegionOverview = () => {
     fetchRegionDetails(regionDataRequestParams);
   }, [assemblyAccessionId, regionName, regionLength]);
 
-  const onImageContainerMount = (element: HTMLDivElement) => {
-    const resizeObserver = new ResizeObserver((entries) => {
-      const [imageContainer] = entries;
-      const { width: imageContainerWidth } = imageContainer.contentRect;
-      if (imageContainerWidth !== widthRef.current) {
-        startWidthTransition(() => {
-          setWidth(imageContainerWidth);
-        });
-      }
-    });
-
-    resizeObserver.observe(element);
-
+  const onImageContainerMount = () => {
     // TODO: change to a more appropriate way of changing focus gene id
     document.addEventListener('focus-gene', onFocusGeneChange);
 
     return () => {
       document.removeEventListener('focus-gene', onFocusGeneChange);
-      resizeObserver.disconnect();
     };
   };
+
+  const onTrackPositionsChange = useCallback(
+    (event: CustomEvent<CalculatedTrackPositions>) => {
+      setTrackPositions(event.detail);
+    },
+    []
+  );
 
   const onFocusGeneChange = (event: Event) => {
     if (!genomeIdForUrl || !locationForUrl) {
@@ -162,10 +147,6 @@ const RegionOverview = () => {
     return deferredData ? prepareFeatureTracks({ data: deferredData }) : null;
   }, [deferredData]);
 
-  const topOffsets = featureTracks
-    ? getImageHeightAndTopOffsets(featureTracks)
-    : null;
-
   if (!activeGenomeId) {
     return null;
   }
@@ -184,26 +165,18 @@ const RegionOverview = () => {
           />
         )}
       </div>
-      <div className={styles.leftColumn}>
-        {deferredData && topOffsets && <LeftColumn topOffsets={topOffsets} />}
-      </div>
+      <LeftColumn trackPositions={trackPositions} />
       <div className={styles.middleColumn} ref={onImageContainerMount}>
         <div className={styles.imageContainer}>
-          {location &&
-            extendedLocation &&
-            deferredData &&
-            featureTracks &&
-            width && (
-              <RegionOverviewImage
-                activeGenomeId={activeGenomeId}
-                data={deferredData}
-                featureTracks={featureTracks}
-                focusGeneId={focusGeneId}
-                width={width}
-                location={location}
-                extendedLocation={extendedLocation}
-              />
-            )}
+          {location && extendedLocation && deferredData && featureTracks && (
+            <RegionOverviewImage
+              activeGenomeId={activeGenomeId}
+              data={deferredData}
+              focusGeneId={focusGeneId}
+              location={location}
+              onTrackPositionsChange={onTrackPositionsChange}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -224,36 +197,41 @@ const RegionName = (props: { data: RegionData }) => {
   );
 };
 
-const LeftColumn = (props: {
-  topOffsets: ReturnType<typeof getImageHeightAndTopOffsets>;
+const LeftColumn = ({
+  trackPositions
+}: {
+  trackPositions: CalculatedTrackPositions | null;
 }) => {
-  const { topOffsets } = props;
-  const { strandDividerTopOffset, regulatoryFeatureTracksTopOffset } =
-    topOffsets;
+  if (!trackPositions) {
+    return null;
+  }
+
+  const { genesStrandDivider, regulatoryFeatures } = trackPositions;
+  const firstRegulatoryTrackPosition = regulatoryFeatures[0];
 
   return (
-    <>
+    <div className={styles.leftColumn}>
       <div
-        style={{
-          position: 'absolute',
-          top: `${strandDividerTopOffset}px`,
-          right: '16px',
-          transform: 'translateY(-50%)'
-        }}
+        className={styles.trackLabel}
+        style={
+          {
+            '--track-offset-top': `${genesStrandDivider}px`
+          } as CSSProperties
+        }
       >
         Genes
       </div>
       <div
-        style={{
-          position: 'absolute',
-          top: `${regulatoryFeatureTracksTopOffset}px`,
-          right: '16px',
-          transform: 'translateY(-50%)'
-        }}
+        className={styles.trackLabel}
+        style={
+          {
+            '--track-offset-top': `${firstRegulatoryTrackPosition}px`
+          } as CSSProperties
+        }
       >
         Regulatory features
       </div>
-    </>
+    </div>
   );
 };
 

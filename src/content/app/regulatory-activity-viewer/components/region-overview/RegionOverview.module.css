@@ -3,7 +3,7 @@
   grid-template-areas:
     'top-left top-middle .'
     'left middle right';
-  grid-template-columns: [left] 150px [middle] 1fr [right] 150px;
+  grid-template-columns: [left] var(--main-left-column-width) [middle] 1fr [right] var(--main-right-column-width);
   padding-top: 28px;
 }
 
@@ -28,6 +28,14 @@
   text-align: right;
   font-size: 12px;
   font-weight: var(--font-weight-light);
+
+  /* FUTURE: for passing top offset, switch from CSS variable to the CSS attr function when it has enough support data attribute  */
+  .trackLabel {
+    position: absolute;
+    top: var(--track-offset-top);
+    right: 16px;
+    transform: translateY(-50%);
+  }
 }
 
 .middleColumn {
