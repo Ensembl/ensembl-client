@@ -82,6 +82,29 @@ variables:
     - sed -i "s#<JOB_ID>#${BUILD_JOB_ID}#g" copy_job.yaml
     - kustomize edit set namesuffix -- -${CI_PROJECT_ID}-${BUILD_JOB_ID}
     - kubectl apply -k .
+    - |
+      copy_job_name=$(grep -A 1 metadata: copy_job.yaml | awk '{print $2}' | sed '/^[[:space:]]*$/d')
+      poll_timeout=$(( $(date +%s) + 300 ))
+
+      while [ "$(date +%s)" -lt "$poll_timeout" ]; do
+        status=$(kubectl get job "$copy_job_name" \
+          --request-timeout=10s \
+          -o jsonpath='{range .status.conditions[?(@.status=="True")]}{.type}{"\t"}{.lastTransitionTime}{"\t"}{.reason}{"\t"}{.message}{"\n"}{end}') || exit 1
+
+        case "$status" in
+          *Failed"$(
+            printf '\t'
+          )"*) printf '%s\n' "$status"; exit 1 ;;
+          *Complete"$(
+            printf '\t'
+          )"*) printf '%s\n' "$status"; exit 0 ;;
+        esac
+
+        sleep 5
+      done
+
+      echo "Timed out waiting for Kubernetes Job $copy_job_name" >&2
+      exit 1
 
 # Template to build node docker image for WP k8s cluster
 # WP k8s cluster uses ingress
@@ -223,6 +246,7 @@ Live:
   when: manual
   needs:
     - Staging
+    - Pub:Live
 
 # Publish static assets
 Pub:Live:
@@ -257,6 +281,7 @@ LiveFallback:
   when: manual
   needs:
     - Staging
+    - Pub::LiveFallback
 
 # Publish static assets
 Pub::LiveFallback:
@@ -288,6 +313,7 @@ Staging:
   needs:
     - Test_N_Build
     - Node:Live
+    - Pub:Staging
   variables:
     AGENT: ${STAGING_AGENT}
     NAMESPACE: ${STAGING_NS}
@@ -326,6 +352,7 @@ Dev:
   needs:
     - Test_N_Build
     - Node:Live
+    - Pub:Dev
 
 # Publish static assets
 Pub:Dev:
