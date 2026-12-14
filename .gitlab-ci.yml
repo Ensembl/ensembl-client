@@ -83,7 +83,7 @@ variables:
     - kustomize edit set namesuffix -- -${CI_PROJECT_ID}-${BUILD_JOB_ID}
     - kubectl apply -k .
     - |
-      copy_job_name=$(kubectl get -f copy_job.yaml | awk 'NR==2 {print $1}')
+      copy_job_name="$(kubectl get -f copy_job.yaml | awk 'NR==2 {print $1}')-${CI_PROJECT_ID}-${BUILD_JOB_ID}"
       poll_timeout=$(( $(date +%s) + 300 ))
 
       while [ "$(date +%s)" -lt "$poll_timeout" ]; do
