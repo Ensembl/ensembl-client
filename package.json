@@ -142,6 +142,9 @@
     "workbox-webpack-plugin": "7.4.1"
   },
   "overrides": {
+    "@ensembl/ensembl-structural-variants@0.0.11": {
+      "@ensembl/ensembl-genome-browser": "$@ensembl/ensembl-genome-browser"
+    },
     "msw": {
       "typescript": "$typescript"
     },
