@@ -322,38 +322,37 @@ describe('transcriptomic browser integration', () => {
     { filter: 'Track type', value: 'Coverage reverse' },
     { filter: 'Sex', value: 'male' }
   ])(
-    'switches off tracks removed by the $filter filter on Apply',
+    'applies tracks selected outside the current $filter filter',
     async ({ filter, value }) => {
-      const selections = createTranscriptomicConfiguration().selections;
-      await renderBrowser({
-        selectionIds: selections.map(({ selection_id }) => selection_id)
-      });
-      for (const selection of selections) {
-        await expectTrackSwitch(selection.track_products[0].track_id, true);
-      }
+      await renderBrowser({ selectionIds: [liverRunA.selection_id] });
+      await expectTrackSwitch(trackA, true);
       await configure();
       toggleTrack.mockClear();
       await page
         .getByRole('region', { name: `${filter} filter`, exact: true })
         .getByRole('checkbox', { name: value, exact: true })
         .click();
+      await page.getByRole('checkbox', { name: 'Liver', exact: true }).click();
+      await expect
+        .element(page.getByRole('status'))
+        .toHaveTextContent(
+          '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        );
       expect(toggleTrack).not.toHaveBeenCalled();
-      await page.getByRole('button', { name: 'Clear filters' }).click();
       await apply();
-      for (const selection of selections.filter(
-        ({ selection_id }) => selection_id !== liverRunB.selection_id
-      )) {
-        await expectTrackSwitch(selection.track_products[0].track_id, false);
-      }
+      await expectTrackSwitch(trackB, true);
+      expect(
+        browserStorageService.getTranscriptomicSelections()[genomeId]
+      ).toEqual([liverRunA.selection_id, liverRunB.selection_id]);
       const rows = page.getByRole('complementary');
       await expect
         .element(rows.getByText(trackLabels.liverRunB, { exact: true }))
         .toBeVisible();
       await expect
         .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
-        .not.toBeInTheDocument();
+        .toBeVisible();
       expect(toggleTrack).not.toHaveBeenCalledWith({
-        trackId: trackB,
+        trackId: trackA,
         isEnabled: false
       });
     }
@@ -514,7 +513,9 @@ describe('transcriptomic browser integration', () => {
       .toHaveTextContent('Could not apply selections. Please try again.');
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+      );
     expect(toggleTrack).not.toHaveBeenCalled();
     expect(await getTrackSettingsForGenome(genomeId)).toEqual(savedSettings);
     await screen.unmount();

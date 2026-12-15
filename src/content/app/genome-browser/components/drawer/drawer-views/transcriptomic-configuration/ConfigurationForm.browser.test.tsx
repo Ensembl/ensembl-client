@@ -138,7 +138,9 @@ describe('<ConfigurationForm />', () => {
     await expect.element(clearFilters).toBeEnabled();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+      );
     await expect
       .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
       .toHaveAccessibleDescription('1');
@@ -147,29 +149,30 @@ describe('<ConfigurationForm />', () => {
       .click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 2 tracks selected · 2 tracks hidden by filters');
+      .toHaveTextContent('2 of 2 tracks selected · 2 tracks hidden by filters');
     await maleFilter().click();
     await expect.element(forward).toHaveAccessibleDescription('0');
     await expect.element(forward).toBeChecked();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+      );
     await clearFilters.click();
     for (const name of products) {
       await expect
         .element(types.getByRole('checkbox', { name, exact: true }))
         .not.toBeChecked();
     }
-    // Clearing filters does not restore selections hidden by them.
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 tracks selected');
     await forward.click();
     await forward.click();
     await expect.element(clearFilters).toBeDisabled();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 tracks selected');
   });
 
   it('keeps Tracks and Filters headers visible while the panel body scrolls', async () => {
@@ -328,57 +331,43 @@ describe('<ConfigurationForm />', () => {
       .not.toBeInTheDocument();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 1 track selected · 2 tracks hidden by filters');
+      .toHaveTextContent(
+        '0 of 1 track selected · 2 tracks hidden by filters (2 selected)'
+      );
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect
       .element(
         page.getByRole('checkbox', { name: trackLabels.liverRunC, exact: true })
       )
-      .not.toBeChecked();
+      .toBeChecked();
     await expect
       .element(
         page.getByRole('checkbox', { name: trackLabels.liverRunA, exact: true })
       )
-      .not.toBeChecked();
+      .toBeChecked();
   });
 
-  it('clears hidden draft runs immediately and does not restore them when filters clear', async () => {
-    const { store } = await renderForm({
+  it('changes only visible selections when toggling a filtered group', async () => {
+    await renderForm({
       selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
     });
-    const heading = page.getByRole('heading', {
-      level: 3,
-      name: 'Tracks',
-      exact: true
-    });
     const clearFilters = page.getByRole('button', { name: 'Clear filters' });
-    await expect.element(clearFilters).toBeDisabled();
-    await expect.element(heading).toHaveTextContent('Tracks');
+    const liver = page.getByRole('checkbox', { name: 'Liver', exact: true });
     await maleFilter().click();
-    await expect.element(clearFilters).toBeEnabled();
-    await expect.element(heading).toHaveTextContent('Tracks');
     await expect
       .element(page.getByRole('checkbox', { name: 'Brain', exact: true }))
       .not.toBeInTheDocument();
-    await expect
-      .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
-      .toHaveAccessibleDescription('1');
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
-    // Filtering edits the draft; persisted membership changes only on Apply.
-    expect(store.getState().browser.transcriptomic[genomeId]).toEqual([
-      liverRunA.selection_id,
-      liverRunB.selection_id
-    ]);
-    await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect.element(clearFilters).toBeDisabled();
-    await expect
-      .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
-      .toHaveAccessibleDescription('3');
+    await expect.element(liver).toHaveAccessibleDescription('1');
+    await expect.element(liver).toBeChecked();
+    await liver.click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 tracks selected');
+      .toHaveTextContent(
+        '0 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+      );
+    await clearFilters.click();
+    await expect.element(liver).toHaveAccessibleDescription('3');
+    await expect.element(liver).toBePartiallyChecked();
 
     await page.getByRole('button', { name: 'Liver', exact: true }).click();
     await page
@@ -394,7 +383,7 @@ describe('<ConfigurationForm />', () => {
           exact: true
         })
       )
-      .not.toBeChecked();
+      .toBeChecked();
     await expect
       .element(
         page.getByRole('checkbox', {
@@ -402,18 +391,11 @@ describe('<ConfigurationForm />', () => {
           exact: true
         })
       )
-      .toBeChecked();
-    await apply();
-    await expect
-      .poll(() => store.getState().browser.transcriptomic[genomeId])
-      .toEqual([liverRunB.selection_id]);
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 tracks selected');
+      .not.toBeChecked();
   });
 
   it('clears draft selections without changing filters or applied state', async () => {
-    const selectionIds = [liverRunA.selection_id, liverRunB.selection_id];
+    const selectionIds = [liverRunA.selection_id];
     const { store } = await renderForm({ selectionIds });
     await maleFilter().click();
     await page.getByRole('button', { name: 'Clear selections' }).click();
@@ -484,12 +466,44 @@ describe('<ConfigurationForm />', () => {
       .toHaveTextContent('Sex');
     await expect.element(cohort.getByRole('button')).not.toBeInTheDocument();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(4);
-    await expect.element(page.getByRole('searchbox')).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole('searchbox', { name: 'Search filter values' }))
+      .toBeVisible();
     await maleFilter().click();
     await maleFilter().click();
     await expect
       .element(page.getByRole('button', { name: 'Clear filters' }))
       .toBeDisabled();
+  });
+
+  it('searches filter values without changing the active filter or draft selection', async () => {
+    await renderForm({ selectionIds: [liverRunB.selection_id] });
+    await maleFilter().click();
+    const filters = page.getByRole('region', { name: 'Selection filters' });
+    const search = filters.getByRole('searchbox', {
+      name: 'Search filter values'
+    });
+
+    await search.fill('  HOrt-B  ');
+    await expect
+      .element(filters.getByRole('checkbox', { name: 'cohort-b', exact: true }))
+      .toHaveAccessibleDescription('1');
+    await expect
+      .element(filters.getByRole('region', { name: 'Core filters' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
+
+    await search.fill('no matching value');
+    await expect
+      .element(filters.getByText('No filter values match your search.'))
+      .toBeVisible();
+    await search.clear();
+    await expect.element(maleFilter()).toBeChecked();
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
   });
 
   it('narrows filter choices and counts, supports alternatives, and restores choices on clearing', async () => {
@@ -544,14 +558,11 @@ describe('<ConfigurationForm />', () => {
       .toHaveTextContent('0 of 4 tracks selected');
   });
 
-  it('keeps zero-result filters removable and can apply an empty selection', async () => {
+  it('keeps zero-result filters removable and applies hidden selections', async () => {
     const { store } = await renderForm({
       selectionIds: [liverRunA.selection_id]
     });
     await maleFilter().click();
-    await expect
-      .element(page.getByRole('button', { name: 'Clear selections' }))
-      .toBeDisabled();
     const unknown = page
       .getByRole('region', { name: 'Sex filter', exact: true })
       .getByRole('checkbox', { name: 'unknown', exact: true });
@@ -571,7 +582,9 @@ describe('<ConfigurationForm />', () => {
       .toBeVisible();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 0 tracks selected · 4 tracks hidden by filters');
+      .toHaveTextContent(
+        '0 of 0 tracks selected · 4 tracks hidden by filters (1 selected)'
+      );
     await expect
       .element(
         page.getByRole('heading', { level: 3, name: 'Tracks', exact: true })
@@ -580,12 +593,14 @@ describe('<ConfigurationForm />', () => {
     await apply();
     await expect
       .poll(() => store.getState().browser.transcriptomic[genomeId])
-      .toEqual([]);
+      .toEqual([liverRunA.selection_id]);
     // A checked value with no matches can still be unchecked to recover results.
     await maleFilter().click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '0 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+      );
     await expect
       .element(page.getByRole('region', { name: 'Cohort filter', exact: true }))
       .toBeVisible();

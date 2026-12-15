@@ -34,6 +34,7 @@ import type {
 } from 'src/content/app/genome-browser/state/types/transcriptomic';
 import TextButton from 'src/shared/components/text-button/TextButton';
 import { PrimaryButton } from 'src/shared/components/button/Button';
+import ShadedInput from 'src/shared/components/input/ShadedInput';
 import SidebarLoader from 'src/shared/components/loader/SidebarLoader';
 import ConfigurationGroup from './ConfigurationGroup';
 import ConfigurationOption from './ConfigurationOption';
@@ -107,40 +108,35 @@ export function ConfigurationForm({
     filters
   );
   const selected = new Set(draft);
-  const trackCount = resolveTranscriptomicTracks(
+  const selectedTracks = resolveTranscriptomicTracks(
     configuration.selections,
     draft
-  ).length;
-  const selectableTrackCount = hasFilters
-    ? resolveTranscriptomicTracks(
-        matching,
-        matching.map((selection) => selection.selection_id)
-      ).length
-    : configuration.track_count;
+  );
+  const visibleTrackIds = hasFilters
+    ? new Set(
+        matching.flatMap(({ track_products }) =>
+          track_products.map(({ track_id }) => track_id)
+        )
+      )
+    : null;
+  const selectableTrackCount =
+    visibleTrackIds?.size ?? configuration.track_count;
+  const visibleSelectedCount = visibleTrackIds
+    ? selectedTracks.filter(({ track_id }) => visibleTrackIds.has(track_id))
+        .length
+    : selectedTracks.length;
   const hiddenCount = configuration.track_count - selectableTrackCount;
+  const hiddenSelectedCount = selectedTracks.length - visibleSelectedCount;
   const groups = groupTranscriptomicSelectionHierarchy(
     matching,
     configuration.selection_hierarchy
   );
-  const { core, extra, ...otherFilterOptions } = getTranscriptomicFilterOptions(
-    configuration,
-    filters
-  );
+  const filterOptions = getTranscriptomicFilterOptions(configuration, filters);
 
   const toggle = (ids: string[], checked: boolean) =>
     setDraft((current) => toggleSelectionIds(current, ids, checked));
   const toggleExpanded = (key: string) =>
     setExpanded((current) => ({ ...current, [key]: !current[key] }));
-
-  const changeFilters = (nextFilters: TranscriptomicFilters) => {
-    const matchingIds = new Set(
-      filterTranscriptomicSelections(configuration.selections, nextFilters).map(
-        (selection) => selection.selection_id
-      )
-    );
-    setFilters(nextFilters);
-    setDraft((current) => current.filter((id) => matchingIds.has(id)));
-  };
 
   const apply = async () => {
     setPending(true);
@@ -172,13 +168,15 @@ export function ConfigurationForm({
             {pending ? 'Applying…' : 'Apply'}
           </PrimaryButton>
           <p role="status" className={styles.status}>
-            {trackCount} of {selectableTrackCount}{' '}
+            {visibleSelectedCount} of {selectableTrackCount}{' '}
             {selectableTrackCount === 1 ? 'track' : 'tracks'} selected
             {hasFilters && (
               <>
                 {' '}
                 · {hiddenCount} {hiddenCount === 1 ? 'track' : 'tracks'} hidden
                 by filters
+                {hiddenSelectedCount > 0 &&
+                  ` (${hiddenSelectedCount} selected)`}
               </>
             )}
           </p>
@@ -216,44 +214,95 @@ export function ConfigurationForm({
             onChange={toggle}
           />
         </section>
-        <section aria-label="Selection filters" className={styles.filtersPane}>
-          <div className={styles.sectionHeader}>
-            <h3>Filters</h3>
-            <TextButton
-              disabled={pending || !hasFilters}
-              onClick={() => changeFilters({})}
-            >
-              Clear filters
-            </TextButton>
-          </div>
-          {Object.entries({ core, extra, ...otherFilterOptions }).map(
-            ([category, fields]) => {
-              if (!fields) return null;
-              const label = `${category.charAt(0).toUpperCase()}${category.slice(1)} filters`;
-              return (
-                <section key={category} aria-label={label}>
-                  <h4 className={styles.filterCategoryTitle}>{label}</h4>
-                  <div className={styles.filterGroups}>
-                    {Object.entries(fields).map(([name, values]) => (
-                      <ConfigurationFilter
-                        key={name}
-                        label={name.replaceAll('_', ' ').toLowerCase()}
-                        options={values}
-                        selectedValues={filters[name] ?? []}
-                        disabled={pending}
-                        onChange={(values) =>
-                          changeFilters({ ...filters, [name]: values })
-                        }
-                      />
-                    ))}
-                  </div>
-                </section>
-              );
-            }
-          )}
-        </section>
+        <SelectionFilters
+          options={filterOptions}
+          filters={filters}
+          hasFilters={hasFilters}
+          pending={pending}
+          onChange={setFilters}
+        />
       </div>
     </>
+  );
+}
+
+function SelectionFilters({
+  options,
+  filters,
+  hasFilters,
+  pending,
+  onChange
+}: {
+  options: Configuration['filters'];
+  filters: TranscriptomicFilters;
+  hasFilters: boolean;
+  pending: boolean;
+  onChange: (filters: TranscriptomicFilters) => void;
+}) {
+  const [searchValue, setSearchValue] = useState('');
+  const search = searchValue.trim().toLowerCase();
+  const { core, extra, ...otherOptions } = options;
+  const categories = Object.entries({ core, extra, ...otherOptions })
+    .map(([category, fields]) => ({
+      category,
+      fields: Object.entries(fields ?? {})
+        .map(([name, values]) => ({
+          name,
+          values: values.filter(({ value }) =>
+            value.toLowerCase().includes(search)
+          )
+        }))
+        .filter(({ values }) => values.length)
+    }))
+    .filter(({ fields }) => fields.length);
+
+  return (
+    <section aria-label="Selection filters" className={styles.filtersPane}>
+      <div className={styles.sectionHeader}>
+        <h3>Filters</h3>
+        <TextButton
+          disabled={pending || !hasFilters}
+          onClick={() => onChange({})}
+        >
+          Clear filters
+        </TextButton>
+        <ShadedInput
+          className={styles.filterSearch}
+          type="search"
+          role="searchbox"
+          aria-label="Search filter values"
+          placeholder="Search filter values"
+          value={searchValue}
+          disabled={pending}
+          onInput={(event) => setSearchValue(event.currentTarget.value)}
+        />
+      </div>
+      {search && !categories.length && (
+        <p>No filter values match your search.</p>
+      )}
+      {categories.map(({ category, fields }) => {
+        const label = `${category.charAt(0).toUpperCase()}${category.slice(1)} filters`;
+        return (
+          <section key={category} aria-label={label}>
+            <h4 className={styles.filterCategoryTitle}>{label}</h4>
+            <div className={styles.filterGroups}>
+              {fields.map(({ name, values }) => (
+                <ConfigurationFilter
+                  key={name}
+                  label={name.replaceAll('_', ' ').toLowerCase()}
+                  options={values}
+                  selectedValues={filters[name] ?? []}
+                  disabled={pending}
+                  onChange={(values) =>
+                    onChange({ ...filters, [name]: values })
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </section>
   );
 }
 
