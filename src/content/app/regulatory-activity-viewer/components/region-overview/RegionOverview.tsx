@@ -14,19 +14,12 @@
  * limitations under the License.
  */
 
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useDeferredValue,
-  type CSSProperties
-} from 'react';
-import { useNavigate } from 'react-router';
+import { useState, useEffect, useCallback, type CSSProperties } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
+import { getGenomicLocationString } from 'src/shared/helpers/genomicLocationHelpers';
 import * as urlFor from 'src/shared/helpers/urlHelper';
 
-import prepareFeatureTracks from 'src/content/app/regulatory-activity-viewer/helpers/prepare-feature-tracks/prepareFeatureTracks';
 import { fetchRegionDetails } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/regionDataService';
 
 import {
@@ -36,14 +29,18 @@ import {
 
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 import useRegionOverviewData, {
-  type RegionData
+  type RegionData,
+  type RegionOverviewQuery
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/useRegionOverviewData';
 
 import RegionOverviewImage from './region-overview-image/RegionOverviewImage';
 import RegionOverviewZoomButtons from './region-overview-zoom-buttons/RegionOverviewZoomButtons';
 
 import type { GenePopupMessage } from 'src/content/app/regulatory-activity-viewer/components/activity-viewer-popup/activityViewerPopupMessageTypes';
-import type { CalculatedTrackPositions } from '@ensembl/ensembl-regulation/region-overview';
+import type {
+  CalculatedTrackPositions,
+  ViewportChangeEventPayload
+} from '@ensembl/ensembl-regulation/region-overview';
 
 import styles from './RegionOverview.module.css';
 
@@ -53,63 +50,91 @@ const RegionOverview = () => {
     assemblyAccessionId,
     location,
     genomeIdForUrl,
-    locationForUrl,
-    focusGeneId
+    locationForUrl
   } = useActivityViewerIds();
   const [trackPositions, setTrackPositions] =
     useState<CalculatedTrackPositions | null>(null);
   const navigate = useNavigate();
+  const urlLocation = useLocation();
+  const [routeKey, setRouteKey] = useState(urlLocation.key);
 
-  const extendedLocation = useMemo(() => {
+  // viewportOverride stores temporary coordinates while the user is interacting
+  // with RegionOverviewImage (e.g. is dragging the image to one or the other side)
+  const [viewportOverride, setViewportOverride] =
+    useState<ViewportChangeEventPayload | null>(null);
+  const [requestedSlice, setRequestedSlice] =
+    useState<RegionOverviewQuery | null>(null);
+
+  if (urlLocation.key !== routeKey) {
+    setRouteKey(urlLocation.key);
+    // update to the url location means that it should be used as source of truth for viewport
+    setViewportOverride(null);
+  }
+
+  const viewport =
+    viewportOverride && location && routeKey === urlLocation.key
+      ? { ...location, ...viewportOverride }
+      : location;
+  if (viewport && assemblyAccessionId) {
+    // Recenter the requested slice once half of the original padding is used.
+    // Check the requested bounds to avoid refetching on each viewport change while a fetch is pending.
+    const viewportLength = viewport.end - viewport.start + 1;
+    const padding = Math.floor(viewportLength / 2);
+    if (
+      requestedSlice?.assemblyId !== assemblyAccessionId ||
+      requestedSlice.regionName !== viewport.regionName ||
+      Math.max(1, viewport.start - padding) < requestedSlice.start ||
+      viewport.end + padding > requestedSlice.end ||
+      requestedSlice.end - requestedSlice.start + 1 > viewportLength * 3
+    ) {
+      setRequestedSlice({
+        ...getGreedyLocation(viewport),
+        assemblyId: assemblyAccessionId
+      });
+    }
+  }
+
+  const query = viewport && assemblyAccessionId ? requestedSlice : null;
+  const { data } = useRegionOverviewData(query);
+  const regionLength = data?.region.length;
+  useEffect(() => {
+    if (query) {
+      fetchRegionDetails(
+        calculateRequestLocation({
+          ...query,
+          end: regionLength ? Math.min(query.end, regionLength) : query.end
+        })
+      );
+    }
+  }, [query, regionLength]);
+
+  const onViewportChangeEnd = (coordinates: ViewportChangeEventPayload) => {
     if (!location) {
-      return null;
-    }
-    return getGreedyLocation({ ...location });
-  }, [location]);
-
-  const regionOverviewDataParams =
-    assemblyAccessionId && location && extendedLocation
-      ? {
-          assemblyId: assemblyAccessionId,
-          regionName: location.regionName,
-          start: extendedLocation.start,
-          end: extendedLocation.end
-        }
-      : null;
-
-  const { data: currentData } = useRegionOverviewData(regionOverviewDataParams);
-  const deferredData = useDeferredValue(currentData);
-  const regionName = location?.regionName;
-  const regionLength = currentData?.region.length;
-
-  useEffect(() => {
-    if (!extendedLocation || !assemblyAccessionId) {
       return;
     }
 
-    const regionDataRequestParams = calculateRequestLocation({
-      ...extendedLocation,
-      assemblyId: assemblyAccessionId
-    });
-
-    fetchRegionDetails(regionDataRequestParams);
-  }, [assemblyAccessionId, location, extendedLocation]);
-
-  // fetch data for the whole region
-  useEffect(() => {
-    if (!assemblyAccessionId || !regionName || !regionLength) {
+    if (
+      coordinates.start === location.start &&
+      coordinates.end === location.end
+    ) {
+      setViewportOverride(null);
       return;
     }
 
-    const regionDataRequestParams = calculateRequestLocation({
-      assemblyId: assemblyAccessionId,
-      regionName,
-      start: 1,
-      end: regionLength
-    });
-
-    fetchRegionDetails(regionDataRequestParams);
-  }, [assemblyAccessionId, regionName, regionLength]);
+    setViewportOverride(coordinates);
+    const search = new URLSearchParams(urlLocation.search);
+    search.set(
+      'location',
+      getGenomicLocationString({ ...location, ...coordinates })
+    );
+    navigate(
+      {
+        pathname: urlLocation.pathname,
+        search: decodeURIComponent(search.toString())
+      },
+      { replace: true }
+    );
+  };
 
   const onImageContainerMount = () => {
     // TODO: change to a more appropriate way of changing focus gene id
@@ -143,10 +168,6 @@ const RegionOverview = () => {
     navigate(newUrl);
   };
 
-  const featureTracks = useMemo(() => {
-    return deferredData ? prepareFeatureTracks({ data: deferredData }) : null;
-  }, [deferredData]);
-
   if (!activeGenomeId) {
     return null;
   }
@@ -154,7 +175,7 @@ const RegionOverview = () => {
   return (
     <div className={styles.grid}>
       <div className={styles.topLeftColumn}>
-        {deferredData && <RegionName data={deferredData} />}
+        {data && <RegionName data={data} />}
       </div>
       <div className={styles.topMiddleColumn}>
         {location && regionLength && (
@@ -165,16 +186,17 @@ const RegionOverview = () => {
           />
         )}
       </div>
-      <LeftColumn trackPositions={trackPositions} />
+      {data && <LeftColumn trackPositions={trackPositions} />}
       <div className={styles.middleColumn} ref={onImageContainerMount}>
         <div className={styles.imageContainer}>
-          {location && extendedLocation && deferredData && featureTracks && (
+          {viewport && data && (
             <RegionOverviewImage
-              activeGenomeId={activeGenomeId}
-              data={deferredData}
-              focusGeneId={focusGeneId}
-              location={location}
+              key={JSON.stringify([data.assemblyId, data.region.name])}
+              data={data}
+              location={viewport}
               onTrackPositionsChange={onTrackPositionsChange}
+              onViewportChange={setViewportOverride}
+              onViewportChangeEnd={onViewportChangeEnd}
             />
           )}
         </div>

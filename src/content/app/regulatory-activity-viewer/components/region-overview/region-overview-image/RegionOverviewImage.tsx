@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { memo, type DetailedHTMLProps, type HTMLAttributes } from 'react';
+import {
+  memo,
+  useMemo,
+  type DetailedHTMLProps,
+  type HTMLAttributes
+} from 'react';
 import '@ensembl/ensembl-regulation/region-overview';
 
 import type {
@@ -22,35 +27,34 @@ import type {
   InputData as RegionOverviewElementInputData,
   Colors as RegionOverviewElementColors,
   CalculatedTrackPositions,
-  FeatureClickPayload
+  FeatureClickPayload,
+  ViewportChangeEventPayload
 } from '@ensembl/ensembl-regulation/region-overview';
 
-// FIXME: remove?
 import type { RegionData } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/useRegionOverviewData';
 import type { GenomicLocation } from 'src/shared/helpers/genomicLocationHelpers';
 
-// import styles from './RegionOverviewImage.module.css';
-
 type Props = {
-  activeGenomeId: string;
   data: RegionData;
   location: GenomicLocation;
-  focusGeneId?: string | null; // TODO: this will need to evolve, because focused feature does not have to be gene; also, focus object will probably come from redux
   onTrackPositionsChange: (
     event: CustomEvent<CalculatedTrackPositions>
   ) => void;
+  onViewportChange: (viewport: ViewportChangeEventPayload) => void;
+  onViewportChangeEnd: (viewport: ViewportChangeEventPayload) => void;
 };
 
 const RegionOverviewImage = (props: Props) => {
-  const {
-    // activeGenomeId,
-    data,
-    location,
-    // focusGeneId,
-    onTrackPositionsChange
-  } = props;
-
+  const { data, location, onTrackPositionsChange } = props;
   const { regionName, start, end } = location;
+  const imageData = useMemo(
+    () => ({
+      genes: data.genes.data,
+      regulatory_features: data.regulatory_features.data,
+      regulatory_feature_types: data.regulatory_features.feature_types
+    }),
+    [data]
+  );
 
   // TODO: show popup when a feature is clicked
   const onFeatureClick = (event: CustomEvent<FeatureClickPayload>) => {
@@ -58,22 +62,17 @@ const RegionOverviewImage = (props: Props) => {
     console.log('click', event.detail);
   };
 
-  // FIXME:
-  // - should fetch region length (use the region length fetched from request to region annotation endpoint)
-  // - should memoise data?
   return (
     <ens-reg-region-annotation
-      regionaName={regionName}
+      regionName={regionName}
       start={start}
       end={end}
-      regionLength={Infinity}
-      data={{
-        genes: data.genes.data,
-        regulatory_features: data.regulatory_features.data,
-        regulatory_feature_types: data.regulatory_features.feature_types
-      }}
+      regionLength={data.region.length}
+      data={imageData}
       onens-reg-track-positions={onTrackPositionsChange}
       onens-reg-feature-click={onFeatureClick}
+      onviewport-change={(event) => props.onViewportChange(event.detail)}
+      onviewport-change-end={(event) => props.onViewportChangeEnd(event.detail)}
     />
   );
 };
@@ -82,7 +81,7 @@ type RegulatoryRegionAnnotationElementProps = DetailedHTMLProps<
   HTMLAttributes<RegionOverviewElement>,
   RegionOverviewElement
 > & {
-  regionaName: string;
+  regionName: string;
   start: number;
   end: number;
   regionLength: number;
@@ -90,6 +89,12 @@ type RegulatoryRegionAnnotationElementProps = DetailedHTMLProps<
   colors?: Partial<RegionOverviewElementColors>;
   focusGeneId?: string | null;
   focusRegulatoryFeatureIds?: string[];
+  'onviewport-change'?: (
+    event: CustomEvent<ViewportChangeEventPayload>
+  ) => void;
+  'onviewport-change-end'?: (
+    event: CustomEvent<ViewportChangeEventPayload>
+  ) => void;
 };
 
 declare module 'react/jsx-runtime' {

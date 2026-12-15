@@ -15,7 +15,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { map, filter } from 'rxjs';
+import { map, filter, distinctUntilChanged } from 'rxjs';
 
 import { regionDetailsState$ } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/regionDataService';
 
@@ -24,6 +24,7 @@ import {
   createBinKey
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/binsHelper';
 
+import type { GenomicLocation } from 'src/shared/helpers/genomicLocationHelpers';
 import type {
   OverviewRegion,
   GeneInRegionOverview,
@@ -44,54 +45,40 @@ const isInQueriedSlice = (
   return feature.end >= query.start && feature.start <= query.end;
 };
 
-type QueryParams = {
-  assemblyId: string;
-  regionName: string;
-  start: number;
-  end: number;
-};
+export type RegionOverviewQuery = GenomicLocation & { assemblyId: string };
 
-const createDataObservable = (query: QueryParams) => {
+const createDataObservable = (query: RegionOverviewQuery) => {
   return regionDetailsState$.pipe(
-    filter((state) => {
-      if (!state.data) {
-        return false;
+    map((state) => state.data),
+    distinctUntilChanged(),
+    map((data) => {
+      if (
+        query.assemblyId !== data?.assemblyId ||
+        query.regionName !== data.region.name
+      ) {
+        return null;
       }
-      const regionLength = state.data.region.length;
-
-      const binKeys = createBins({
+      const location = {
+        regionName: query.regionName,
         start: Math.max(query.start, 1),
-        end: Math.min(query.end, regionLength)
-      }).map(createBinKey);
-
-      return (
-        query.assemblyId === state.data.assemblyId &&
-        query.regionName === state.data.region.name &&
-        binKeys.every((key) => !!state.data!.bins[key])
-      );
+        end: Math.min(query.end, data.region.length)
+      };
+      const bins = createBins(location);
+      return bins.every((bin) => !!data.bins[createBinKey(bin)])
+        ? { regionData: data, location, bins }
+        : null;
     }),
-    map((state) => {
-      const regionLength = state.data!.region.length;
-      const stateData = state.data as NonNullable<typeof state.data>;
-      const binKeys = createBins({
-        start: Math.max(query.start, 1),
-        end: Math.min(query.end, regionLength)
-      }).map(createBinKey);
-
+    filter((slice) => slice !== null),
+    map(({ regionData, location, bins }) => {
       const genes: GeneInRegionOverview[] = [];
       const regulatoryFeatures: RegulatoryFeature[] = [];
 
-      for (let i = 0; i < binKeys.length; i++) {
-        const key = binKeys[i];
-        const bin = stateData.bins[key];
-
-        const prevBinKey = i > 0 ? binKeys[i - 1] : null;
-        const prevBinEnd = prevBinKey
-          ? parseInt(prevBinKey.split('-').pop() as string)
-          : null;
+      for (const [index, coordinates] of bins.entries()) {
+        const bin = regionData.bins[createBinKey(coordinates)];
+        const prevBinEnd = bins[index - 1]?.end;
 
         for (const gene of bin.genes) {
-          if (!isInQueriedSlice(gene, query)) {
+          if (!isInQueriedSlice(gene, location)) {
             continue;
           } else if (prevBinEnd && gene.start <= prevBinEnd) {
             continue;
@@ -101,7 +88,7 @@ const createDataObservable = (query: QueryParams) => {
         }
 
         for (const regFeature of bin.regulatory_features) {
-          if (!isInQueriedSlice(regFeature, query)) {
+          if (!isInQueriedSlice(regFeature, location)) {
             continue;
           } else if (prevBinEnd && regFeature.start <= prevBinEnd) {
             continue;
@@ -111,23 +98,28 @@ const createDataObservable = (query: QueryParams) => {
         }
       }
 
-      return {
-        assemblyId: stateData.assemblyId,
-        region: stateData.region,
+      const data: RegionData = {
+        assemblyId: regionData.assemblyId,
+        region: regionData.region,
         genes: {
           data: genes
         },
         regulatory_features: {
-          feature_types: stateData.regulatory_feature_types,
+          feature_types: regionData.regulatory_feature_types,
           data: regulatoryFeatures
         }
       };
+
+      return { data, location };
     })
   );
 };
 
-const useRegionOverviewData = (params: QueryParams | null) => {
-  const [data, setData] = useState<RegionData | null>(null);
+const useRegionOverviewData = (params: RegionOverviewQuery | null) => {
+  const [slice, setSlice] = useState<{
+    data: RegionData;
+    location: GenomicLocation;
+  } | null>(null);
 
   const assemblyId = params?.assemblyId;
   const regionName = params?.regionName;
@@ -145,18 +137,23 @@ const useRegionOverviewData = (params: QueryParams | null) => {
       start,
       end
     });
-    const subscription = data$.subscribe((data) => {
-      setData(data);
-    });
+    const subscription = data$.subscribe(setSlice);
 
     return () => {
       subscription.unsubscribe();
     };
   }, [assemblyId, regionName, start, end]);
 
-  // FIXME: should somehow return the loading flag as well
+  // Keep the previous window available during a pan while the next one loads.
+  const matchingSlice =
+    slice?.data.assemblyId === assemblyId &&
+    slice?.location.regionName === regionName
+      ? slice
+      : null;
+
   return {
-    data
+    data: matchingSlice?.data ?? null,
+    loadedLocation: matchingSlice?.location ?? null
   };
 };
 
