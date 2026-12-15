@@ -35,7 +35,7 @@ export const resolveTranscriptomicTracks = (
       if (tracks.has(track_id)) continue;
       tracks.set(track_id, {
         track_id,
-        label: `${selection.display_label} · ${product.display_label}`,
+        label: selection.display_label,
         type: 'regular',
         additional_info: '',
         description: product.description,

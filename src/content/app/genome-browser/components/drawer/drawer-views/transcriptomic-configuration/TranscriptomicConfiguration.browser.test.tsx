@@ -72,7 +72,7 @@ vi.mock(
 const otherGenomeTrackId = '10000000-0000-4000-8000-000000000001';
 const otherGenomeRun = {
   ...brainRun,
-  display_label: 'Other genome run',
+  display_label: 'Other genome run - Gene model',
   track_products: [
     { ...brainRun.track_products[0], track_id: otherGenomeTrackId }
   ]
@@ -432,7 +432,7 @@ describe('transcriptomic browser integration', () => {
     await expectTrackSwitch(otherGenomeTrackId, true);
     const rows = page.getByRole('complementary');
     await expect
-      .element(rows.getByText('Other genome run · Gene model', { exact: true }))
+      .element(rows.getByText(otherGenomeRun.display_label, { exact: true }))
       .toBeVisible();
     await expect
       .element(rows.getByText(trackLabels.liverRunA, { exact: true }))

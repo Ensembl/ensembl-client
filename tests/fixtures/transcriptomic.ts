@@ -29,15 +29,15 @@ export const sampleIds = {
   brain: 'brain-sample'
 };
 export const trackLabels = {
-  liverRunA: 'Liver run A · Coverage forward',
-  liverRunB: 'Liver run B · Coverage reverse',
-  liverRunC: 'Liver run C · Splice junction',
-  brainRun: 'Brain run · Gene model'
+  liverRunA: 'Liver run A - Coverage forward',
+  liverRunB: 'Liver run B - Coverage reverse',
+  liverRunC: 'Liver run C - Splice junction',
+  brainRun: 'Brain run - Gene model'
 };
 
 export const liverRunA = {
   selection_id: 'run-a',
-  display_label: 'Liver run A',
+  display_label: trackLabels.liverRunA,
   selection_level: 'run',
   data_type: 'rnaseq',
   metadata: {
@@ -50,7 +50,6 @@ export const liverRunA = {
     {
       track_type: 'bigwig',
       track_id: '00000000-0000-4000-8000-000000000001',
-      display_label: 'Coverage forward',
       description: 'Forward-strand coverage for liver sample 1.',
       sources: [
         {
@@ -65,7 +64,7 @@ export const liverRunA = {
 
 export const liverRunB = {
   selection_id: 'run-b',
-  display_label: 'Liver run B',
+  display_label: trackLabels.liverRunB,
   selection_level: 'run',
   data_type: 'rnaseq',
   metadata: {
@@ -78,7 +77,6 @@ export const liverRunB = {
     {
       track_type: 'bigwig',
       track_id: '00000000-0000-4000-8000-000000000002',
-      display_label: 'Coverage reverse',
       description: 'Reverse-strand coverage for liver sample 1.',
       sources: [
         {
@@ -93,7 +91,7 @@ export const liverRunB = {
 
 export const liverRunC = {
   selection_id: 'run-c',
-  display_label: 'Liver run C',
+  display_label: trackLabels.liverRunC,
   selection_level: 'run',
   data_type: 'rnaseq',
   metadata: {
@@ -106,7 +104,6 @@ export const liverRunC = {
     {
       track_type: 'bigbed',
       track_id: '00000000-0000-4000-8000-000000000003',
-      display_label: 'Splice junction',
       description: 'Splice junctions for liver sample 2.',
       sources: []
     }
@@ -115,7 +112,7 @@ export const liverRunC = {
 
 export const brainRun = {
   selection_id: 'run-d',
-  display_label: 'Brain run',
+  display_label: trackLabels.brainRun,
   selection_level: 'run',
   data_type: 'rnaseq',
   metadata: {
@@ -128,7 +125,6 @@ export const brainRun = {
     {
       track_type: 'bigbed',
       track_id: '00000000-0000-4000-8000-000000000004',
-      display_label: 'Gene model',
       description: 'Gene models for the brain sample.',
       sources: []
     }

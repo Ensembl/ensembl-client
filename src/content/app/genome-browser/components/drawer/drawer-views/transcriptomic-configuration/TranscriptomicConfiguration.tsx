@@ -294,12 +294,7 @@ function SelectionGroups({
               description={selection.track_products
                 .map(({ description }) => description)
                 .join('\n\n')}
-              label={resolveTranscriptomicTracks(
-                [selection],
-                [selection.selection_id]
-              )
-                .map(({ label }) => label)
-                .join(', ')}
+              label={selection.display_label}
               checked={selected.has(selection.selection_id)}
               disabled={pending}
               onChange={(checked) =>

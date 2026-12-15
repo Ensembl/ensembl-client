@@ -41,23 +41,21 @@ const selectionIds = (
 ) => selections.map((s) => s.selection_id);
 
 describe('resolveTranscriptomicTracks', () => {
-  it('keeps distinct track product labels when they share a biological label', () => {
-    const selections = createTranscriptomicConfiguration().selections.map(
-      (selection) => ({
-        ...selection,
-        display_label: 'RUN1'
-      })
+  it('uses the selection label once when the product repeats it', () => {
+    const selection = {
+      ...liverRunA,
+      track_products: [
+        {
+          ...liverRunA.track_products[0],
+          display_label: liverRunA.display_label
+        }
+      ]
+    };
+    const [track] = resolveTranscriptomicTracks(
+      [selection],
+      [selection.selection_id]
     );
-    expect(
-      resolveTranscriptomicTracks(selections, selectionIds(selections)).map(
-        ({ label }) => label
-      )
-    ).toEqual([
-      'RUN1 · Coverage forward',
-      'RUN1 · Coverage reverse',
-      'RUN1 · Splice junction',
-      'RUN1 · Gene model'
-    ]);
+    expect(track.label).toBe(trackLabels.liverRunA);
   });
 
   it('uses catalogue order and labels, rather than checkbox order', () => {

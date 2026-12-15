@@ -28,7 +28,6 @@ export type TranscriptomicSelection = {
 export type TranscriptomicTrackProduct = {
   track_type: string;
   track_id: string;
-  display_label: string;
   description: string;
   sources: GenomicTrack['sources'];
 };
