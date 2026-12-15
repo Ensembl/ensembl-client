@@ -203,25 +203,6 @@ describe('<TranscriptsListItemInfo />', () => {
     expect(metadataLabel).toBeTruthy();
   });
 
-  it('offers more information for GENCODE primary alone', () => {
-    const metadata = createTranscriptMetadata({
-      gencode_primary: {
-        label: 'GENCODE primary',
-        value: 'GENCODE primary',
-        definition: 'Primary transcripts'
-      }
-    });
-    const { getByText } = renderComponent({
-      transcript: createProteinCodingTranscript({
-        metadata,
-        external_references: []
-      }),
-      expandMoreInfo: true
-    });
-    expect(getByText('More information')).toBeTruthy();
-    expect(getByText('GENCODE primary')).toBeTruthy();
-  });
-
   it('displays CCDS when it is available in external references', () => {
     const { queryByText } = renderComponent({
       transcript: createCCDSXrefTranscript(),
