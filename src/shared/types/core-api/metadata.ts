@@ -49,6 +49,7 @@ export type TranscriptMetadata = {
   mane: MANEMetadata | null;
   canonical: CanonicalMetadata | null;
   gencode_basic: ValueSetMetadata | null;
+  gencode_primary: ValueSetMetadata | null;
 };
 
 export type GeneMetadata = {
