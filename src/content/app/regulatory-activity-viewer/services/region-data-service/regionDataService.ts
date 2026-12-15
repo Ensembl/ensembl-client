@@ -207,10 +207,6 @@ export const distributeAcrossBins = ({
     {} as RegionDetailsData['bins']
   );
 
-  const addBin = (key: string) => {
-    binsMap[key] = { genes: [], regulatory_features: [] };
-  };
-
   for (const gene of genes.data) {
     const binsForGene = createBins({
       start: gene.start,
@@ -220,10 +216,8 @@ export const distributeAcrossBins = ({
       createBinKey({ start: bin.start, end: bin.end })
     );
     for (const key of binKeysForGene) {
-      if (!binsMap[key]) {
-        addBin(key);
-      }
-      binsMap[key].genes.push(gene);
+      // A feature can extend beyond the slice without that neighboring bin being loaded.
+      binsMap[key]?.genes.push(gene);
     }
   }
 
@@ -236,10 +230,7 @@ export const distributeAcrossBins = ({
       createBinKey({ start: bin.start, end: bin.end })
     );
     for (const key of binKeysForFeature) {
-      if (!binsMap[key]) {
-        addBin(key);
-      }
-      binsMap[key].regulatory_features.push(regFeature);
+      binsMap[key]?.regulatory_features.push(regFeature);
     }
   }
 
@@ -316,9 +307,12 @@ const mergeRegionDetailsState = (
   // remove the locations in payload from the loading list
   // if location does not exist among the state bins
   // add the bins
-  const updatedBins: RegionDetailsData['bins'] = {
-    ...currentState.data?.bins
-  };
+  const previousData =
+    currentState.data?.assemblyId === payload.assemblyId &&
+    currentState.data.region.name === payload.region.name
+      ? currentState.data
+      : null;
+  const updatedBins: RegionDetailsData['bins'] = { ...previousData?.bins };
   let loadingLocations = [...(currentState.loadingLocations ?? [])];
 
   for (const bin of Object.keys(payload.bins)) {
@@ -332,17 +326,14 @@ const mergeRegionDetailsState = (
     });
   }
 
-  const regulatoryFeatureTypes = currentState.data
-    ? {
-        ...currentState.data.regulatory_feature_types,
-        ...payload.regulatory_feature_types
-      }
-    : payload.regulatory_feature_types;
+  const regulatoryFeatureTypes = {
+    ...previousData?.regulatory_feature_types,
+    ...payload.regulatory_feature_types
+  };
 
   return {
     loadingLocations: loadingLocations.length ? loadingLocations : null,
     data: {
-      ...(currentState.data ?? {}),
       assemblyId: payload.assemblyId,
       region: payload.region,
       bins: updatedBins,
