@@ -134,6 +134,7 @@ export const createTranscriptMetadata = (
     canonical: null,
     mane: null,
     gencode_basic: null,
+    gencode_primary: null,
     tsl: null,
     appris: null,
     ...fragment

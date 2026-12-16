@@ -130,6 +130,9 @@ export const transcriptFieldsFragment = gql`
       gencode_basic {
         label
       }
+      gencode_primary {
+        label
+      }
     }
   }
 `;
@@ -274,6 +277,10 @@ type DefaultEntityViewerTranscriptMetadata = Pick2<
   > | null;
   gencode_basic: Pick<
     NonNullable<TranscriptMetadata['gencode_basic']>,
+    'label'
+  > | null;
+  gencode_primary: Pick<
+    NonNullable<TranscriptMetadata['gencode_primary']>,
     'label'
   > | null;
   canonical: Pick<

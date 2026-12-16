@@ -87,7 +87,7 @@ export const TranscriptsListItemInfo = (props: Props) => {
 
   const { hasMoreInfo, moreInfoComponent } = useMemo(() => {
     const hasLeftColumnElements = (
-      ['gencode_basic', 'tsl', 'appris'] as const
+      ['gencode_primary', 'gencode_basic', 'tsl', 'appris'] as const
     ).some((key) => transcript.metadata[key]);
     const consensusCDS = transcript.external_references.find(
       (xref) => xref.source.name === 'CCDS'
@@ -206,8 +206,7 @@ export const TranscriptsListItemInfo = (props: Props) => {
 const MoreTranscriptInfo = (
   props: Props & {
     consensusCDS:
-      | DefaultEntityViewerTranscript['external_references'][0]
-      | undefined;
+      DefaultEntityViewerTranscript['external_references'][0] | undefined;
     hasLeftColumnElements: boolean;
     hasRightColumnElements: boolean;
   }
@@ -228,6 +227,9 @@ const MoreTranscriptInfo = (
     <>
       {hasLeftColumnElements && (
         <div className={styles.moreInfoColumn}>
+          {transcript.metadata.gencode_primary?.label && (
+            <div>{transcript.metadata.gencode_primary?.label}</div>
+          )}
           {transcript.metadata.gencode_basic?.label && (
             <div>{transcript.metadata.gencode_basic?.label}</div>
           )}

@@ -70,6 +70,7 @@ export const getTranscriptFlags = (
   const isCanonical = !!transcript.metadata.canonical?.value;
   const canonicalLabel = isCanonical ? 'Ensembl canonical' : undefined;
   const maneLabel = transcript.metadata.mane?.label;
+  const gencodePrimaryLabel = transcript.metadata.gencode_primary?.label;
   const gencodeBasicLabel = transcript.metadata.gencode_basic?.label;
   const apprisLabel = transcript.metadata.appris?.label;
   const tslLabel = transcript.metadata.tsl?.label;
@@ -77,6 +78,7 @@ export const getTranscriptFlags = (
   return [
     canonicalLabel,
     maneLabel,
+    gencodePrimaryLabel,
     gencodeBasicLabel,
     apprisLabel,
     tslLabel
