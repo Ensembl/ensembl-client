@@ -348,10 +348,9 @@ function SelectionGroups({
             return (
               <ConfigurationOption
                 key={selection.selection_id}
-                description={selection.track_products
-                  .map(({ description }) => description)
-                  .join('\n\n')}
                 details={details}
+                metadata={selection.metadata}
+                runAccessions={selection.run_accessions}
                 label={selection.display_label}
                 checked={selected.has(selection.selection_id)}
                 disabled={pending}

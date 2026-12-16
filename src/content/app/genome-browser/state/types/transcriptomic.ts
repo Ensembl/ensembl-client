@@ -21,6 +21,7 @@ export type TranscriptomicSelection = {
   display_label: string;
   selection_level: string;
   run_count?: number;
+  run_accessions?: string[];
   data_type: string;
   metadata: Record<string, string | null>;
   track_products: TranscriptomicTrackProduct[];

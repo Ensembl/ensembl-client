@@ -168,6 +168,28 @@
   font-size: 12px;
 }
 
+.optionTooltip {
+  max-height: min(20rem, 55vh);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.optionTooltip dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.optionTooltip dd {
+  margin: 0;
+}
+
+.tooltipRuns {
+  grid-column: 1 / -1;
+}
+
 .option:has(input:disabled) {
   cursor: default;
 }

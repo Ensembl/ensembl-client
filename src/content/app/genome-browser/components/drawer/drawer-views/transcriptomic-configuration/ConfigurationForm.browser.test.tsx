@@ -15,7 +15,7 @@
  */
 
 import { render } from 'vitest-browser-react';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { ConfigurationForm } from './TranscriptomicConfiguration';
@@ -85,8 +85,14 @@ const apply = () =>
 beforeEach(() => localStorage.clear());
 
 describe('<ConfigurationForm />', () => {
-  it('shows a selectable track description on hover', async () => {
-    await renderForm();
+  it('shows labelled metadata for a run on hover', async () => {
+    const configuration = createTranscriptomicConfiguration();
+    const run = configuration.selections.find(
+      (selection) => selection.selection_id === liverRunA.selection_id
+    )!;
+    run.metadata.Run = 'RUN1';
+    run.metadata.Missing = null;
+    await renderForm({ configuration });
     await page.getByRole('button', { name: 'Liver', exact: true }).click();
     await page
       .getByRole('button', {
@@ -99,11 +105,74 @@ describe('<ConfigurationForm />', () => {
       exact: true
     });
     await track.hover();
+    const tooltip = page.getByRole('tooltip');
     await expect
-      .element(page.getByRole('tooltip'))
-      .toHaveTextContent(liverRunA.track_products[0].description);
+      .element(tooltip.getByText('Track type', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(tooltip.getByText('Coverage forward', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(tooltip.getByText('RUN1', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(tooltip.getByText('Missing', { exact: true }))
+      .not.toBeInTheDocument();
     await track.unhover();
-    await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+    await expect.element(tooltip).not.toBeInTheDocument();
+  });
+
+  it('keeps the full aggregate run list scrollable on hover and keyboard focus', async () => {
+    const configuration = createTranscriptomicConfiguration();
+    const runAccessions = Array.from(
+      { length: 64 },
+      (_, index) => `SRR123${String(index + 1).padStart(5, '0')}`
+    );
+    configuration.selections = [
+      {
+        ...liverRunC,
+        metadata: {
+          'Track type': 'Splice junction',
+          'Track level': 'Aggregate'
+        },
+        selection_level: 'tissue',
+        run_count: runAccessions.length,
+        run_accessions: runAccessions
+      }
+    ];
+    configuration.selection_hierarchy = [
+      {
+        level: 'tissue',
+        value: 'Liver',
+        display_label: 'Liver',
+        selection_ids: [liverRunC.selection_id],
+        children: []
+      }
+    ];
+    await renderForm({ configuration });
+    await page.getByRole('button', { name: 'Liver', exact: true }).click();
+    const track = page.getByRole('checkbox', {
+      name: trackLabels.liverRunC,
+      exact: true
+    });
+    const tooltip = page.getByRole('tooltip');
+
+    await track.hover();
+    await expect.element(tooltip).toMatchTextContent(/SRR12300064/);
+    await tooltip.hover();
+    const scrollPane = tooltip.element();
+    scrollPane.scrollTop = scrollPane.scrollHeight;
+    await expect.poll(() => scrollPane.scrollTop).toBeGreaterThan(0);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(tooltip).not.toBeInTheDocument();
+
+    await userEvent.keyboard('{Tab}{Tab}');
+    expect(document.activeElement).toBe(track.element());
+    await expect.element(tooltip).toBeVisible();
+    await userEvent.keyboard('{PageDown}');
+    await expect.poll(() => tooltip.element().scrollTop).toBeGreaterThan(0);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(tooltip).not.toBeInTheDocument();
   });
 
   it('describes each track level and the available aggregate run counts', async () => {
