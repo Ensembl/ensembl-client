@@ -6,10 +6,7 @@
   background: linear-gradient(to right, var(--color-medium-light-grey), var(--color-medium-dark-grey), var(--color-dark-grey), var(--color-medium-light-grey));
 }
 
-.histone {
-  align-items: center;
-}
-
-.histoneMarker {
+.defaultMarker {
+  align-self: center;
   height: 2px;
 }

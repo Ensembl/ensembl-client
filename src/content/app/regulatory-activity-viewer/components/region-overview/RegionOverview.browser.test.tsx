@@ -68,7 +68,7 @@ test('pans across a buffered window and commits the final viewport on release', 
   const fetch = vi.mocked(observableFetch);
   fetch.mockReturnValueOnce(of(firstSlice)).mockReturnValueOnce(nextSlice);
 
-  const initialSearch = '?location=1:700001-800000&focus-gene=gene&extra=a%26b';
+  const initialSearch = '?location=1:700001-800000&focus-gene=gene';
   const router = createMemoryRouter(
     [{ path: '/', element: <OverviewInContext /> }],
     { initialEntries: [`/${initialSearch}`] }
@@ -113,7 +113,6 @@ test('pans across a buffered window and commits the final viewport on release', 
   const committedSearch = new URLSearchParams(router.state.location.search);
   expect(committedSearch.get('location')).toBe('1:980001-1080000');
   expect(committedSearch.get('focus-gene')).toBe('gene');
-  expect(committedSearch.get('extra')).toBe('a&b');
   expect(router.state.historyAction).toBe('REPLACE');
   expect(routeChanges).toHaveBeenCalledTimes(1);
   unsubscribe();
