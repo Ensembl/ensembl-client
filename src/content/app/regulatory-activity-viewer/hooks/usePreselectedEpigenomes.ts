@@ -65,6 +65,7 @@ const usePreselectedEpigenomes = () => {
       }
     }
   }, [
+    dispatch,
     epigenomeMetadataDimensionsResponse,
     epigenomeSelectionState,
     activeGenomeId
@@ -75,8 +76,24 @@ const getPreselectedDimensions = (dimensions: EpigenomeMetadataDimensions) => {
   const result: { dimensionName: string; value: string }[] = [];
 
   for (const [dimensionName, dimensionData] of Object.entries(dimensions)) {
-    if (dimensionData.default_values.length) {
-      for (const value of dimensionData.default_values) {
+    const { type, values } = dimensionData.default_set;
+
+    if (type === 'include') {
+      for (const value of values) {
+        result.push({ dimensionName, value });
+      }
+      continue;
+    }
+
+    // An empty exclusion list leaves this dimension unrestricted.
+    if (values.length === 0) {
+      continue;
+    }
+
+    const excludedValues = new Set(values);
+    for (const entry of dimensionData.values) {
+      const value = typeof entry === 'string' ? entry : entry.value;
+      if (!excludedValues.has(value)) {
         result.push({ dimensionName, value });
       }
     }
