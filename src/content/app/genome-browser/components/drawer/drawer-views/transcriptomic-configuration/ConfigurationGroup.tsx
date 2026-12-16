@@ -22,6 +22,7 @@ import styles from './TranscriptomicConfiguration.module.css';
 
 export default function ConfigurationGroup({
   label: title,
+  kind,
   count,
   expanded,
   onToggle,
@@ -29,9 +30,10 @@ export default function ConfigurationGroup({
   children
 }: {
   label: string;
+  kind: 'selections' | 'filter';
   count?: number;
   expanded: boolean;
-  onToggle?: () => void;
+  onToggle: () => void;
   selection?: {
     ids: string[];
     selected: Set<string>;
@@ -46,32 +48,23 @@ export default function ConfigurationGroup({
   const checkedCount =
     selection?.ids.filter((id) => selection.selected.has(id)).length ?? 0;
   return (
-    <section
-      className={styles.group}
-      aria-label={`${label} ${onToggle ? 'selections' : 'filter'}`}
-    >
+    <section className={styles.group} aria-label={`${label} ${kind}`}>
       <div className={styles.groupHeader}>
-        {onToggle ? (
-          <TextButton
-            className={styles.groupToggle}
-            aria-label={label}
-            aria-describedby={count === undefined ? undefined : countId}
-            aria-expanded={expanded}
-            aria-controls={bodyId}
-            onClick={onToggle}
-          >
-            <span className={styles.groupLabel}>{label}</span>
-            <Chevron
-              direction={expanded ? 'up' : 'down'}
-              animate={true}
-              aria-hidden={true}
-            />
-          </TextButton>
-        ) : (
-          <h5 className={styles.groupTitle}>
-            <span className={styles.groupLabel}>{label}</span>
-          </h5>
-        )}
+        <TextButton
+          className={styles.groupToggle}
+          aria-label={label}
+          aria-describedby={count === undefined ? undefined : countId}
+          aria-expanded={expanded}
+          aria-controls={bodyId}
+          onClick={onToggle}
+        >
+          <span className={styles.groupLabel}>{label}</span>
+          <Chevron
+            direction={expanded ? 'up' : 'down'}
+            animate={true}
+            aria-hidden={true}
+          />
+        </TextButton>
         {count !== undefined && (
           <span id={countId} className={styles.count}>
             {count}

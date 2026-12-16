@@ -239,7 +239,13 @@ function SelectionFilters({
   onChange: (filters: TranscriptomicFilters) => void;
 }) {
   const [searchValue, setSearchValue] = useState('');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [searchExpanded, setSearchExpanded] = useState<Record<string, boolean>>(
+    {}
+  );
   const search = searchValue.trim().toLowerCase();
+  const groupExpansion = search ? searchExpanded : expanded;
+  const setGroupExpansion = search ? setSearchExpanded : setExpanded;
   const { core, extra, ...otherOptions } = options;
   const categories = Object.entries({ core, extra, ...otherOptions })
     .map(([category, fields]) => ({
@@ -273,7 +279,10 @@ function SelectionFilters({
           placeholder="Search filter values"
           value={searchValue}
           disabled={pending}
-          onInput={(event) => setSearchValue(event.currentTarget.value)}
+          onInput={(event) => {
+            setSearchValue(event.currentTarget.value);
+            setSearchExpanded({});
+          }}
         />
       </div>
       {search && !categories.length && (
@@ -285,18 +294,30 @@ function SelectionFilters({
           <section key={category} aria-label={label}>
             <h4 className={styles.filterCategoryTitle}>{label}</h4>
             <div className={styles.filterGroups}>
-              {fields.map(({ name, values }) => (
-                <ConfigurationFilter
-                  key={name}
-                  label={name.replaceAll('_', ' ').toLowerCase()}
-                  options={values}
-                  selectedValues={filters[name] ?? []}
-                  disabled={pending}
-                  onChange={(values) =>
-                    onChange({ ...filters, [name]: values })
-                  }
-                />
-              ))}
+              {fields.map(({ name, values }) => {
+                const key = JSON.stringify([category, name]);
+                const defaultExpanded = !!search || category !== 'extra';
+                const isExpanded = groupExpansion[key] ?? defaultExpanded;
+                return (
+                  <ConfigurationFilter
+                    key={key}
+                    label={name.replaceAll('_', ' ').toLowerCase()}
+                    options={values}
+                    selectedValues={filters[name] ?? []}
+                    expanded={isExpanded}
+                    disabled={pending}
+                    onToggle={() =>
+                      setGroupExpansion((current) => ({
+                        ...current,
+                        [key]: !(current[key] ?? defaultExpanded)
+                      }))
+                    }
+                    onChange={(values) =>
+                      onChange({ ...filters, [name]: values })
+                    }
+                  />
+                );
+              })}
             </div>
           </section>
         );
@@ -323,6 +344,7 @@ function SelectionGroups({
   return groups.map((group) => (
     <ConfigurationGroup
       key={group.key}
+      kind="selections"
       label={group.label}
       count={group.trackIds.length}
       expanded={expanded[group.key] ?? false}

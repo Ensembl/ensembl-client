@@ -25,7 +25,9 @@ type Props = {
   label: string;
   options: { value: string; count: number }[];
   selectedValues: string[];
+  expanded: boolean;
   disabled: boolean;
+  onToggle: () => void;
   onChange: (values: string[]) => void;
 };
 
@@ -33,10 +35,17 @@ const ConfigurationFilter = ({
   label,
   options,
   selectedValues,
+  expanded,
   disabled,
+  onToggle,
   onChange
 }: Props) => (
-  <ConfigurationGroup label={label} expanded={true}>
+  <ConfigurationGroup
+    label={label}
+    kind="filter"
+    expanded={expanded}
+    onToggle={onToggle}
+  >
     <div className={styles.filterValues}>
       <div className={styles.filterOptions}>
         {options.map(({ value, count }) => (

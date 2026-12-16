@@ -80,16 +80,11 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 5px 15px 5px 17px;
+  padding: 5px calc(15px + 12px + 8px) 5px 17px;
   background-color: var(--color-light-grey);
   border-radius: 5px;
   font-size: 12px;
   color: var(--color-blue);
-}
-
-.groupHeader:has(.groupToggle) {
-  /* Reserve the final column for the chevron, after the count and checkbox. */
-  padding-right: calc(15px + 12px + 8px);
 }
 
 .group .group .groupHeader {
@@ -107,8 +102,7 @@
   background-repeat: no-repeat;
 }
 
-.groupToggle,
-.groupTitle {
+.groupToggle {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -117,15 +111,8 @@
   font-size: inherit;
   font-weight: normal;
   line-height: var(--body-line-height);
-}
-
-.groupToggle {
   color: inherit;
   text-align: left;
-}
-
-.groupTitle {
-  margin: 0;
 }
 
 .groupToggle svg {
@@ -238,7 +225,7 @@
   gap: var(--filter-value-gap);
   line-height: var(--filter-value-height);
   max-height: calc(
-    4 * var(--filter-value-height) + 3 * var(--filter-value-gap)
+    5 * var(--filter-value-height) + 4 * var(--filter-value-gap)
   );
   overflow-y: auto;
 }

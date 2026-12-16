@@ -536,7 +536,7 @@ describe('<ConfigurationForm />', () => {
       .toEqual([]);
   });
 
-  it('shows core filters above extra filters with both sections open', async () => {
+  it('opens core filter groups and collapses extra filter groups by default', async () => {
     const configuration = createTranscriptomicConfiguration();
     const { core, extra } = configuration.filters;
     configuration.filters = {
@@ -566,52 +566,100 @@ describe('<ConfigurationForm />', () => {
       .element(
         page
           .getByRole('region', { name: 'Extra filters' })
-          .getByRole('heading', { name: 'Metadata source', exact: true })
+          .getByRole('button', { name: 'Metadata source', exact: true })
       )
-      .toBeVisible();
+      .toHaveAttribute('aria-expanded', 'false');
     await expect
       .element(page.getByRole('button', { name: 'Brain RNA', exact: true }))
       .toBeVisible();
     await expect.element(maleFilter()).toBeVisible();
-    await expect
-      .element(page.getByRole('button', { name: 'Sex', exact: true }))
-      .not.toBeInTheDocument();
+    const sexToggle = page.getByRole('button', { name: 'Sex', exact: true });
+    await expect.element(sexToggle).toHaveAttribute('aria-expanded', 'true');
     const cohort = page.getByRole('region', {
       name: 'Cohort filter',
       exact: true
     });
+    const cohortToggle = cohort.getByRole('button', {
+      name: 'Cohort',
+      exact: true
+    });
     await expect
-      .element(cohort.getByRole('heading', { name: 'Cohort', exact: true }))
-      .toHaveTextContent('Cohort');
-    // Filter values show run counts; category headers have none.
-    await expect.element(maleFilter()).toHaveAccessibleDescription('1');
-    await expect
-      .element(page.getByRole('heading', { name: 'Sex', exact: true }))
-      .toHaveTextContent('Sex');
-    await expect.element(cohort.getByRole('button')).not.toBeInTheDocument();
+      .element(cohortToggle)
+      .toHaveAttribute('aria-expanded', 'false');
+    expect(cohort.getByRole('checkbox').all()).toHaveLength(0);
+    await cohortToggle.click();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(4);
+    await expect.element(maleFilter()).toHaveAccessibleDescription('1');
     await expect
       .element(page.getByRole('searchbox', { name: 'Search filter values' }))
       .toBeVisible();
     await maleFilter().click();
-    await maleFilter().click();
+    await sexToggle.click();
     await expect
       .element(page.getByRole('button', { name: 'Clear filters' }))
-      .toBeDisabled();
+      .toBeEnabled();
+    await sexToggle.click();
+    await expect.element(maleFilter()).toBeChecked();
   });
 
-  it('searches filter values without changing the active filter or draft selection', async () => {
+  it('shows five rows before scrolling a longer filter group', async () => {
+    const configuration = createTranscriptomicConfiguration();
+    for (const value of ['cohort-e', 'cohort-f']) {
+      configuration.selections.push({
+        ...brainRun,
+        selection_id: value,
+        metadata: { ...brainRun.metadata, cohort: value },
+        track_products: [{ ...brainRun.track_products[0], track_id: value }]
+      });
+      configuration.selection_hierarchy[0].selection_ids.push(value);
+      configuration.filters.extra.cohort.push({ value, count: 1 });
+    }
+    configuration.track_count = configuration.selections.length;
+    await renderForm({ configuration });
+
+    const cohort = page.getByRole('region', {
+      name: 'Cohort filter',
+      exact: true
+    });
+    await cohort.getByRole('button', { name: 'Cohort', exact: true }).click();
+    const options = cohort.element().querySelector(`.${styles.filterOptions}`)!;
+    const fifth = cohort.getByRole('checkbox', { name: 'cohort-e' });
+    const sixth = cohort.getByRole('checkbox', { name: 'cohort-f' });
+    const { bottom } = options.getBoundingClientRect();
+    expect(fifth.element().getBoundingClientRect().bottom).toBeLessThan(bottom);
+    expect(sixth.element().getBoundingClientRect().top).toBeGreaterThan(bottom);
+
+    await sixth.click();
+    await expect.element(sixth).toBeChecked();
+    expect(options.scrollTop).toBeGreaterThan(0);
+  });
+
+  it('reveals matches in collapsed groups and restores expansion after searching', async () => {
     await renderForm({ selectionIds: [liverRunB.selection_id] });
     await maleFilter().click();
     const filters = page.getByRole('region', { name: 'Selection filters' });
     const search = filters.getByRole('searchbox', {
       name: 'Search filter values'
     });
+    const cohort = filters.getByRole('region', {
+      name: 'Cohort filter',
+      exact: true
+    });
+    const cohortToggle = cohort.getByRole('button', {
+      name: 'Cohort',
+      exact: true
+    });
+    const sexToggle = filters.getByRole('button', { name: 'Sex', exact: true });
+    await cohortToggle.click();
+    await cohortToggle.click();
+    await sexToggle.click();
 
     await search.fill('  HOrt-B  ');
-    await expect
-      .element(filters.getByRole('checkbox', { name: 'cohort-b', exact: true }))
-      .toHaveAccessibleDescription('1');
+    const match = cohort.getByRole('checkbox', {
+      name: 'cohort-b',
+      exact: true
+    });
+    await expect.element(match).toHaveAccessibleDescription('1');
     await expect
       .element(filters.getByRole('region', { name: 'Core filters' }))
       .not.toBeInTheDocument();
@@ -621,11 +669,22 @@ describe('<ConfigurationForm />', () => {
         '1 of 4 total tracks selected · Filters hide 3 tracks'
       );
 
+    await cohortToggle.click();
+    await expect.element(match).not.toBeInTheDocument();
+    await search.fill('cohort');
+    await expect.element(match).toBeVisible();
+    await search.fill('male');
+    await expect.element(maleFilter()).toBeChecked();
     await search.fill('no matching value');
     await expect
       .element(filters.getByText('No filter values match your search.'))
       .toBeVisible();
     await search.clear();
+    await expect
+      .element(cohortToggle)
+      .toHaveAttribute('aria-expanded', 'false');
+    await expect.element(sexToggle).toHaveAttribute('aria-expanded', 'false');
+    await sexToggle.click();
     await expect.element(maleFilter()).toBeChecked();
     await expect
       .element(page.getByRole('status'))
@@ -647,6 +706,7 @@ describe('<ConfigurationForm />', () => {
     });
     const female = sex.getByRole('checkbox', { name: 'female', exact: true });
     const unknown = sex.getByRole('checkbox', { name: 'unknown', exact: true });
+    await cohort.getByRole('button', { name: 'Cohort', exact: true }).click();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(4);
 
     await tissue.getByRole('checkbox', { name: 'liver', exact: true }).click();
