@@ -23,6 +23,7 @@ export default function ConfigurationOption({
   label,
   description,
   count,
+  details,
   checked,
   disabled,
   onChange
@@ -30,11 +31,16 @@ export default function ConfigurationOption({
   label: string;
   description?: string;
   count?: number;
+  details?: string;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const countId = useId();
+  const detailsId = useId();
+  const describedBy = [details && detailsId, count !== undefined && countId]
+    .filter(Boolean)
+    .join(' ');
   const [tooltipAnchor, setTooltipAnchor] = useState<HTMLLabelElement | null>(
     null
   );
@@ -47,7 +53,14 @@ export default function ConfigurationOption({
         onFocus={(event) => setTooltipAnchor(event.currentTarget)}
         onBlur={() => setTooltipAnchor(null)}
       >
-        <span>{label}</span>
+        <span>
+          {label}
+          {details && (
+            <span id={detailsId} className={styles.optionDetails}>
+              {details}
+            </span>
+          )}
+        </span>
         {count !== undefined && (
           <span id={countId} className={styles.count}>
             {count}
@@ -55,7 +68,7 @@ export default function ConfigurationOption({
         )}
         <Checkbox
           aria-label={label}
-          aria-describedby={count === undefined ? undefined : countId}
+          aria-describedby={describedBy || undefined}
           checked={checked}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}

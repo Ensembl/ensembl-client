@@ -28,6 +28,7 @@ import {
   trackLabels,
   createTranscriptomicConfiguration,
   genomeId,
+  brainRun,
   liverRunA,
   liverRunB,
   liverRunC
@@ -103,6 +104,57 @@ describe('<ConfigurationForm />', () => {
       .toHaveTextContent(liverRunA.track_products[0].description);
     await track.unhover();
     await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('describes each track level and the available aggregate run counts', async () => {
+    const configuration = createTranscriptomicConfiguration();
+    const tracks = [
+      { track: liverRunA, level: 'Run', runCount: undefined, details: 'Run' },
+      {
+        track: liverRunB,
+        level: 'Aggregate',
+        runCount: 1,
+        details: 'Aggregate · 1 run'
+      },
+      {
+        track: liverRunC,
+        level: 'Aggregate',
+        runCount: 6,
+        details: 'Aggregate · 6 runs'
+      },
+      {
+        track: brainRun,
+        level: 'Aggregate',
+        runCount: undefined,
+        details: 'Aggregate'
+      }
+    ];
+    configuration.selections = tracks.map(({ track, level, runCount }) => ({
+      ...track,
+      metadata: { ...track.metadata, 'Track level': level },
+      selection_level: level === 'Run' ? 'run' : 'tissue',
+      run_count: runCount
+    }));
+    configuration.selection_hierarchy = [
+      {
+        level: 'study',
+        value: 'test-study',
+        display_label: 'Test study',
+        selection_ids: configuration.selections.map(
+          ({ selection_id }) => selection_id
+        ),
+        children: []
+      }
+    ];
+    await renderForm({ configuration });
+    await page.getByRole('button', { name: 'Test study', exact: true }).click();
+    for (const { track, details } of tracks) {
+      await expect
+        .element(
+          page.getByRole('checkbox', { name: track.display_label, exact: true })
+        )
+        .toHaveAccessibleDescription(details);
+    }
   });
 
   it('shows all track types with no checks and narrows to checked types', async () => {

@@ -337,20 +337,30 @@ function SelectionGroups({
     >
       {group.selections.length > 0 && (
         <div className={styles.selections}>
-          {group.selections.map((selection) => (
-            <ConfigurationOption
-              key={selection.selection_id}
-              description={selection.track_products
-                .map(({ description }) => description)
-                .join('\n\n')}
-              label={selection.display_label}
-              checked={selected.has(selection.selection_id)}
-              disabled={pending}
-              onChange={(checked) =>
-                onChange([selection.selection_id], checked)
-              }
-            />
-          ))}
+          {group.selections.map((selection) => {
+            const level = selection.metadata['Track level'];
+            const runCount = selection.run_count;
+            const details =
+              level === 'Aggregate' && runCount !== undefined
+                ? `${level} · ${runCount} ${runCount === 1 ? 'run' : 'runs'}`
+                : (level ?? undefined);
+
+            return (
+              <ConfigurationOption
+                key={selection.selection_id}
+                description={selection.track_products
+                  .map(({ description }) => description)
+                  .join('\n\n')}
+                details={details}
+                label={selection.display_label}
+                checked={selected.has(selection.selection_id)}
+                disabled={pending}
+                onChange={(checked) =>
+                  onChange([selection.selection_id], checked)
+                }
+              />
+            );
+          })}
         </div>
       )}
       {group.children.length > 0 && (

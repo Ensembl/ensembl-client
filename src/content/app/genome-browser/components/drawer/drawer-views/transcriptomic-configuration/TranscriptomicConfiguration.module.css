@@ -162,6 +162,12 @@
   grid-column: 3;
 }
 
+.optionDetails {
+  display: block;
+  color: var(--color-dark-grey);
+  font-size: 12px;
+}
+
 .option:has(input:disabled) {
   cursor: default;
 }
