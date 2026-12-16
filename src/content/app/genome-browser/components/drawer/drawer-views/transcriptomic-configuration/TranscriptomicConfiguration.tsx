@@ -119,14 +119,14 @@ export function ConfigurationForm({
         )
       )
     : null;
-  const selectableTrackCount =
-    visibleTrackIds?.size ?? configuration.track_count;
-  const visibleSelectedCount = visibleTrackIds
-    ? selectedTracks.filter(({ track_id }) => visibleTrackIds.has(track_id))
+  const totalTrackCount = configuration.track_count;
+  const hiddenCount = visibleTrackIds
+    ? totalTrackCount - visibleTrackIds.size
+    : 0;
+  const hiddenSelectedCount = visibleTrackIds
+    ? selectedTracks.filter(({ track_id }) => !visibleTrackIds.has(track_id))
         .length
-    : selectedTracks.length;
-  const hiddenCount = configuration.track_count - selectableTrackCount;
-  const hiddenSelectedCount = selectedTracks.length - visibleSelectedCount;
+    : 0;
   const groups = groupTranscriptomicSelectionHierarchy(
     matching,
     configuration.selection_hierarchy
@@ -168,15 +168,14 @@ export function ConfigurationForm({
             {pending ? 'Applying…' : 'Apply'}
           </PrimaryButton>
           <p role="status" className={styles.status}>
-            {visibleSelectedCount} of {selectableTrackCount}{' '}
-            {selectableTrackCount === 1 ? 'track' : 'tracks'} selected
-            {hasFilters && (
+            {selectedTracks.length} of {totalTrackCount} total{' '}
+            {totalTrackCount === 1 ? 'track' : 'tracks'} selected
+            {hiddenCount > 0 && (
               <>
-                {' '}
-                · {hiddenCount} {hiddenCount === 1 ? 'track' : 'tracks'} hidden
-                by filters
+                {' · Filters hide '}
+                {hiddenCount} {hiddenCount === 1 ? 'track' : 'tracks'}
                 {hiddenSelectedCount > 0 &&
-                  ` (${hiddenSelectedCount} selected)`}
+                  `, including ${hiddenSelectedCount} selected`}
               </>
             )}
           </p>

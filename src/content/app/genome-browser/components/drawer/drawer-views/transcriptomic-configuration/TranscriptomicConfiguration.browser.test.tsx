@@ -241,7 +241,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('4 of 4 tracks selected');
+      .toHaveTextContent('4 of 4 total tracks selected');
     expect(configurationRequest).toHaveBeenCalledExactlyOnceWith(genomeId);
     expect(trackRequest).not.toHaveBeenCalled();
   });
@@ -346,7 +346,7 @@ describe('transcriptomic browser integration', () => {
       await expect
         .element(page.getByRole('status'))
         .toHaveTextContent(
-          '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+          '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
         );
       expect(toggleTrack).not.toHaveBeenCalled();
       await apply();
@@ -381,7 +381,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 tracks selected');
+      .toHaveTextContent('1 of 4 total tracks selected');
     await expect
       .element(page.getByRole('button', { name: 'Clear filters' }))
       .toBeDisabled();
@@ -443,7 +443,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected');
+      .toHaveTextContent('1 of 1 total track selected');
     toggleTrack.mockClear();
     store.dispatch(setActiveGenomeId(genomeId));
     await expectTrackSwitch(otherGenomeTrackId, false);
@@ -479,7 +479,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
+      .toHaveTextContent('0 of 4 total tracks selected');
     expect(toggleTrack).not.toHaveBeenCalledWith({
       trackId: trackA,
       isEnabled: true
@@ -519,7 +519,7 @@ describe('transcriptomic browser integration', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
       );
     expect(toggleTrack).not.toHaveBeenCalled();
     expect(await getTrackSettingsForGenome(genomeId)).toEqual(savedSettings);
@@ -534,7 +534,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 tracks selected');
+      .toHaveTextContent('1 of 4 total tracks selected');
     expect(
       browserStorageService.getTranscriptomicSelections()[genomeId]
     ).toEqual([liverRunA.selection_id]);

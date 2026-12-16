@@ -249,7 +249,7 @@ describe('<ConfigurationForm />', () => {
     await expect.element(clearFilters).toBeDisabled();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 total tracks selected');
     const forward = types.getByRole('checkbox', {
       name: 'Coverage forward',
       exact: true
@@ -260,7 +260,7 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
       );
     await expect
       .element(page.getByRole('button', { name: 'Liver', exact: true }))
@@ -270,14 +270,16 @@ describe('<ConfigurationForm />', () => {
       .click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 2 tracks selected · 2 tracks hidden by filters');
+      .toHaveTextContent(
+        '2 of 4 total tracks selected · Filters hide 2 tracks'
+      );
     await maleFilter().click();
     await expect.element(forward).toHaveAccessibleDescription('0');
     await expect.element(forward).toBeChecked();
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
       );
     await clearFilters.click();
     for (const name of products) {
@@ -287,13 +289,13 @@ describe('<ConfigurationForm />', () => {
     }
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 total tracks selected');
     await forward.click();
     await forward.click();
     await expect.element(clearFilters).toBeDisabled();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 total tracks selected');
   });
 
   it('keeps Tracks and Filters headers visible while the panel body scrolls', async () => {
@@ -348,7 +350,7 @@ describe('<ConfigurationForm />', () => {
     await expandLiver.click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
+      .toHaveTextContent('0 of 4 total tracks selected');
 
     const sampleName = new RegExp(`^${sampleIds.liverOne}$`, 'i');
     const sample = liver.getByRole('checkbox', { name: sampleName });
@@ -360,7 +362,7 @@ describe('<ConfigurationForm />', () => {
       .toHaveAttribute('aria-expanded', 'false');
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 4 tracks selected');
+      .toHaveTextContent('2 of 4 total tracks selected');
 
     await expandSample.click();
     await liver
@@ -415,7 +417,7 @@ describe('<ConfigurationForm />', () => {
     await project.click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('3 of 3 tracks selected');
+      .toHaveTextContent('3 of 3 total tracks selected');
     await page
       .getByRole('button', { name: 'API Project', exact: true })
       .click();
@@ -440,7 +442,7 @@ describe('<ConfigurationForm />', () => {
     await expect.element(project).toBePartiallyChecked();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 3 tracks selected');
+      .toHaveTextContent('1 of 3 total tracks selected');
     await page.getByRole('button', { name: 'API Batch', exact: true }).click();
     await page
       .getByRole('checkbox', { name: trackLabels.liverRunA, exact: true })
@@ -455,7 +457,7 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '0 of 1 track selected · 2 tracks hidden by filters (2 selected)'
+        '2 of 3 total tracks selected · Filters hide 2 tracks, including 2 selected'
       );
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect
@@ -489,7 +491,7 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '0 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        '1 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
       );
     await clearFilters.click();
     await expect.element(liver).toHaveAccessibleDescription('3');
@@ -522,7 +524,9 @@ describe('<ConfigurationForm />', () => {
     await expect.element(maleFilter()).toBeChecked();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '0 of 4 total tracks selected · Filters hide 3 tracks'
+      );
     expect(store.getState().browser.transcriptomic[genomeId]).toEqual(
       selectionIds
     );
@@ -613,7 +617,9 @@ describe('<ConfigurationForm />', () => {
       .not.toBeInTheDocument();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '1 of 4 total tracks selected · Filters hide 3 tracks'
+      );
 
     await search.fill('no matching value');
     await expect
@@ -623,7 +629,9 @@ describe('<ConfigurationForm />', () => {
     await expect.element(maleFilter()).toBeChecked();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '1 of 4 total tracks selected · Filters hide 3 tracks'
+      );
   });
 
   it('narrows filter choices and counts, supports alternatives, and restores choices on clearing', async () => {
@@ -660,14 +668,16 @@ describe('<ConfigurationForm />', () => {
     expect(cohort.getByRole('checkbox').all()).toHaveLength(3);
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 3 tracks selected · 1 track hidden by filters');
+      .toHaveTextContent('0 of 4 total tracks selected · Filters hide 1 track');
     await cohort
       .getByRole('checkbox', { name: 'cohort-b', exact: true })
       .click();
     await expect.element(female).toHaveAccessibleDescription('0');
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 1 track selected · 3 tracks hidden by filters');
+      .toHaveTextContent(
+        '0 of 4 total tracks selected · Filters hide 3 tracks'
+      );
     await page.getByRole('button', { name: 'Clear filters' }).click();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(4);
     await expect.element(unknown).toBeVisible();
@@ -675,7 +685,7 @@ describe('<ConfigurationForm />', () => {
     await expect.element(female).not.toBeChecked();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
+      .toHaveTextContent('0 of 4 total tracks selected');
   });
 
   it('keeps zero-result filters removable and applies hidden selections', async () => {
@@ -703,7 +713,7 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '0 of 0 tracks selected · 4 tracks hidden by filters (1 selected)'
+        '1 of 4 total tracks selected · Filters hide 4 tracks, including 1 selected'
       );
     await expect
       .element(
@@ -719,7 +729,7 @@ describe('<ConfigurationForm />', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
-        '0 of 1 track selected · 3 tracks hidden by filters (1 selected)'
+        '1 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
       );
     await expect
       .element(page.getByRole('region', { name: 'Cohort filter', exact: true }))
