@@ -185,6 +185,12 @@ const configure = () =>
       exact: true
     })
     .click();
+const tissueToggle = (tissue: string) =>
+  page
+    .getByRole('region', { name: `${tissue} selections`, exact: true })
+    .getByRole('button', { name: tissue, exact: true });
+const sampleCheckbox = (sampleId: string) =>
+  page.getByRole('checkbox', { name: new RegExp(`^${sampleId}$`, 'i') });
 const apply = async () => {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
@@ -216,8 +222,11 @@ describe('transcriptomic browser integration', () => {
   it('configures UUIDs from one cached catalogue and closes the drawer on Apply', async () => {
     await renderBrowser();
     await configure();
-    await page.getByRole('checkbox', { name: 'Liver', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Brain', exact: true }).click();
+    await tissueToggle('Liver').click();
+    await tissueToggle('Brain').click();
+    for (const sampleId of Object.values(sampleIds)) {
+      await sampleCheckbox(sampleId).click();
+    }
     await apply();
 
     const rows = page.getByRole('complementary');
@@ -332,7 +341,8 @@ describe('transcriptomic browser integration', () => {
         .getByRole('region', { name: `${filter} filter`, exact: true })
         .getByRole('checkbox', { name: value, exact: true })
         .click();
-      await page.getByRole('checkbox', { name: 'Liver', exact: true }).click();
+      await tissueToggle('Liver').click();
+      await sampleCheckbox(sampleIds.liverOne).click();
       await expect
         .element(page.getByRole('status'))
         .toHaveTextContent(
@@ -361,15 +371,12 @@ describe('transcriptomic browser integration', () => {
   it('discards draft selections, filters and expansion when the drawer closes', async () => {
     await renderBrowser({ selectionIds: [liverRunB.selection_id] });
     await configure();
-    await page
-      .getByRole('main')
-      .getByRole('button', { name: 'Liver', exact: true })
-      .click();
+    await tissueToggle('Liver').click();
     await page
       .getByRole('region', { name: 'Sex filter', exact: true })
       .getByRole('checkbox', { name: 'female', exact: true })
       .click();
-    await page.getByRole('checkbox', { name: 'Liver', exact: true }).click();
+    await sampleCheckbox(sampleIds.liverOne).click();
     await page.getByRole('button', { name: 'Close configuration' }).click();
     await configure();
     await expect
@@ -379,14 +386,11 @@ describe('transcriptomic browser integration', () => {
       .element(page.getByRole('button', { name: 'Clear filters' }))
       .toBeDisabled();
     await expect
-      .element(
-        page
-          .getByRole('main')
-          .getByRole('button', { name: 'Liver', exact: true })
-      )
+      .element(tissueToggle('Liver'))
       .toHaveAttribute('aria-expanded', 'false');
+    await tissueToggle('Liver').click();
     await expect
-      .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
+      .element(sampleCheckbox(sampleIds.liverOne))
       .toBePartiallyChecked();
   });
 
@@ -499,7 +503,8 @@ describe('transcriptomic browser integration', () => {
       .getByRole('region', { name: 'Track type filter', exact: true })
       .getByRole('checkbox', { name: 'Coverage reverse', exact: true })
       .click();
-    await page.getByRole('checkbox', { name: 'Liver', exact: true }).click();
+    await tissueToggle('Liver').click();
+    await sampleCheckbox(sampleIds.liverOne).click();
     vi.spyOn(
       browserStorageService,
       'updateTranscriptomicSelections'
@@ -552,8 +557,6 @@ describe('transcriptomic browser integration', () => {
       .toBeDisabled();
     worker.resetHandlers();
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
-    await expect
-      .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
-      .toBeVisible();
+    await expect.element(tissueToggle('Liver')).toBeVisible();
   });
 });

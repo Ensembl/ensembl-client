@@ -48,7 +48,7 @@ export default function ConfigurationGroup({
   return (
     <section
       className={styles.group}
-      aria-label={`${label} ${selection ? 'selections' : 'filter'}`}
+      aria-label={`${label} ${onToggle ? 'selections' : 'filter'}`}
     >
       <div className={styles.groupHeader}>
         {onToggle ? (

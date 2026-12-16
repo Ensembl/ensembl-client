@@ -147,6 +147,7 @@ export const toggleSelectionIds = (
 
 export type TranscriptomicSelectionGroup = {
   key: string;
+  level: string;
   label: string;
   selections: TranscriptomicSelection[];
   selectionIds: string[];
@@ -182,6 +183,7 @@ export const groupTranscriptomicSelectionHierarchy = (
       return [
         {
           key: JSON.stringify(nodePath),
+          level: node.level,
           label:
             node.display_label ||
             node.value ||

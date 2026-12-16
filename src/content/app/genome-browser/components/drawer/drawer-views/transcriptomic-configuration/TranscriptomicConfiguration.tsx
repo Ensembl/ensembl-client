@@ -328,12 +328,16 @@ function SelectionGroups({
       count={group.trackIds.length}
       expanded={expanded[group.key] ?? false}
       onToggle={() => onToggleExpanded(group.key)}
-      selection={{
-        ids: group.selectionIds,
-        selected,
-        disabled: pending,
-        onChange
-      }}
+      selection={
+        group.level.toLowerCase() === 'tissue'
+          ? undefined
+          : {
+              ids: group.selectionIds,
+              selected,
+              disabled: pending,
+              onChange
+            }
+      }
     >
       {group.selections.length > 0 && (
         <div className={styles.selections}>

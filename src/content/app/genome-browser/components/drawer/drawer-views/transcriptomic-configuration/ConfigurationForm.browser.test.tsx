@@ -166,7 +166,7 @@ describe('<ConfigurationForm />', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(tooltip).not.toBeInTheDocument();
 
-    await userEvent.keyboard('{Tab}{Tab}');
+    await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(track.element());
     await expect.element(tooltip).toBeVisible();
     await userEvent.keyboard('{PageDown}');
@@ -263,7 +263,7 @@ describe('<ConfigurationForm />', () => {
         '1 of 1 track selected · 3 tracks hidden by filters (1 selected)'
       );
     await expect
-      .element(page.getByRole('checkbox', { name: 'Liver', exact: true }))
+      .element(page.getByRole('button', { name: 'Liver', exact: true }))
       .toHaveAccessibleDescription('1');
     await types
       .getByRole('checkbox', { name: 'Coverage reverse', exact: true })
@@ -328,43 +328,45 @@ describe('<ConfigurationForm />', () => {
     }
   });
 
-  it('selects collapsed descendants and shows mixed group states independently of expansion', async () => {
-    await renderForm();
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 tracks selected');
-    const liver = page.getByRole('checkbox', { name: 'Liver', exact: true });
-    const expandLiver = page.getByRole('button', {
+  it('expands tissues without a selection checkbox and keeps collapsed samples selectable', async () => {
+    const configuration = createTranscriptomicConfiguration();
+    configuration.selection_hierarchy[1].level = 'Tissue';
+    await renderForm({ configuration });
+    const liver = page.getByRole('region', {
+      name: 'Liver selections',
+      exact: true
+    });
+    const expandLiver = liver.getByRole('button', {
       name: 'Liver',
       exact: true
     });
     await expect.element(expandLiver).toHaveAttribute('aria-expanded', 'false');
-    // Tissue totals count runs across samples, not the number of samples.
-    await expect.element(liver).toHaveAccessibleDescription('3');
-    await liver.click();
-    await expect.element(expandLiver).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(expandLiver).toHaveAccessibleDescription('3');
+    await expect
+      .element(liver.getByRole('checkbox', { name: 'Liver', exact: true }))
+      .not.toBeInTheDocument();
+    await expandLiver.click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('3 of 4 tracks selected');
+      .toHaveTextContent('0 of 4 tracks selected');
 
-    await expandLiver.click();
-    const sample = page.getByRole('checkbox', {
-      name: new RegExp(sampleIds.liverOne, 'i'),
-      exact: true
-    });
-    await expect.element(sample).toBeChecked();
+    const sampleName = new RegExp(`^${sampleIds.liverOne}$`, 'i');
+    const sample = liver.getByRole('checkbox', { name: sampleName });
+    const expandSample = liver.getByRole('button', { name: sampleName });
     await expect.element(sample).toHaveAccessibleDescription('2');
-    await page
-      .getByRole('button', {
-        name: new RegExp(sampleIds.liverOne, 'i'),
-        exact: true
-      })
-      .click();
-    await page
+    await sample.click();
+    await expect
+      .element(expandSample)
+      .toHaveAttribute('aria-expanded', 'false');
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('2 of 4 tracks selected');
+
+    await expandSample.click();
+    await liver
       .getByRole('checkbox', { name: trackLabels.liverRunA, exact: true })
       .click();
     await expect.element(sample).toBePartiallyChecked();
-    await expect.element(liver).toBePartiallyChecked();
   });
 
   it('renders direct aggregates before arbitrary child groups and filters each track independently', async () => {
@@ -473,14 +475,17 @@ describe('<ConfigurationForm />', () => {
       selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
     });
     const clearFilters = page.getByRole('button', { name: 'Clear filters' });
-    const liver = page.getByRole('checkbox', { name: 'Liver', exact: true });
+    const liver = page.getByRole('button', { name: 'Liver', exact: true });
+    const sampleName = new RegExp(`^${sampleIds.liverOne}$`, 'i');
+    const sample = page.getByRole('checkbox', { name: sampleName });
+    await liver.click();
     await maleFilter().click();
     await expect
-      .element(page.getByRole('checkbox', { name: 'Brain', exact: true }))
+      .element(page.getByRole('button', { name: 'Brain', exact: true }))
       .not.toBeInTheDocument();
     await expect.element(liver).toHaveAccessibleDescription('1');
-    await expect.element(liver).toBeChecked();
-    await liver.click();
+    await expect.element(sample).toBeChecked();
+    await sample.click();
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent(
@@ -488,15 +493,9 @@ describe('<ConfigurationForm />', () => {
       );
     await clearFilters.click();
     await expect.element(liver).toHaveAccessibleDescription('3');
-    await expect.element(liver).toBePartiallyChecked();
+    await expect.element(sample).toBePartiallyChecked();
 
-    await page.getByRole('button', { name: 'Liver', exact: true }).click();
-    await page
-      .getByRole('button', {
-        name: new RegExp(sampleIds.liverOne, 'i'),
-        exact: true
-      })
-      .click();
+    await page.getByRole('button', { name: sampleName }).click();
     await expect
       .element(
         page.getByRole('checkbox', {
@@ -567,7 +566,7 @@ describe('<ConfigurationForm />', () => {
       )
       .toBeVisible();
     await expect
-      .element(page.getByRole('checkbox', { name: 'Brain RNA', exact: true }))
+      .element(page.getByRole('button', { name: 'Brain RNA', exact: true }))
       .toBeVisible();
     await expect.element(maleFilter()).toBeVisible();
     await expect
