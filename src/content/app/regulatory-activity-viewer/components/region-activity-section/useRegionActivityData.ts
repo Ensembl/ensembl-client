@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useAppDispatch } from 'src/store';
 
@@ -23,19 +23,10 @@ import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useE
 import { useEpigenomesActivityQuery } from 'src/content/app/regulatory-activity-viewer/state/api/activityViewerApiSlice';
 import { setLegendItems } from 'src/content/app/regulatory-activity-viewer/state/ui/uiSlice';
 
-/**
- * The purpose of this hook is to combine the preparation of the data
- * needed to render the RegionDetailImage and the EpigenomesActivityImage.
- *
- * Since the prepared data will result in a rendering of thousands (even tens of thousands)
- * of DOM elements, the hook also utilises React's useTransition hook.
- */
-
 const useRegionActivityData = () => {
   const { genomeId, assemblyAccessionId, location } = useActivityViewerIds();
-  // const { filteredCombinedEpigenomes, sortedCombinedEpigenomes } =
-  //   useEpigenomes();
-  const { filteredCombinedEpigenomes } = useEpigenomes();
+  const { filteredCombinedEpigenomes, sortedCombinedEpigenomes } =
+    useEpigenomes();
   const dispatch = useAppDispatch();
 
   const epigenomeIds = filteredCombinedEpigenomes?.map(
@@ -75,41 +66,33 @@ const useRegionActivityData = () => {
     dispatch(setLegendItems({ genomeId, legendItems }));
   }, [dispatch, genomeId, epigenomeActivityData]);
 
-  // useEffect(() => {
-  //   if (!width || !location || !regionOverviewData || !epigenomeActivityData) {
-  //     return;
-  //   }
+  const data = useMemo(() => {
+    if (!epigenomeActivityData || !sortedCombinedEpigenomes) {
+      return undefined;
+    }
 
-  //   const scale = scaleLinear()
-  //     .domain([location.start, location.end])
-  //     .rangeRound([0, Math.floor(width)]);
+    const groupsById = new Map(
+      epigenomeActivityData.groups.map((group) => [
+        group.epigenome_ids.join(', '),
+        group
+      ])
+    );
 
-  //   const preparedEpigenomeActivityData = prepareActivityDataForDisplay({
-  //     data: epigenomeActivityData,
-  //     location,
-  //     sortedEpigenomes: sortedCombinedEpigenomes ?? [],
-  //     scale
-  //   });
-
-  //   startTransition(() => {
-  //     setRegionActivityData({
-  //       location,
-  //       scale,
-  //       regionOverviewData,
-  //       epigenomeActivityData: preparedEpigenomeActivityData
-  //     });
-  //   });
-  // }, [
-  //   width,
-  //   location?.start,
-  //   location?.end,
-  //   regionOverviewData,
-  //   epigenomeActivityData,
-  //   sortedCombinedEpigenomes
-  // ]);
+    return {
+      ...epigenomeActivityData,
+      groups: sortedCombinedEpigenomes.map(
+        ({ id }) =>
+          // Keep a row for each label, even when its activity group is missing.
+          groupsById.get(id) ?? {
+            epigenome_ids: id.split(', '),
+            tracks: []
+          }
+      )
+    };
+  }, [epigenomeActivityData, sortedCombinedEpigenomes]);
 
   return {
-    data: epigenomeActivityData,
+    data,
     location,
     isLoading: isEpigenomeActivityDataLoading
   };
