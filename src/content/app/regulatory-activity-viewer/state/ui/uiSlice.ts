@@ -16,7 +16,7 @@
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { HistoneMetadata } from 'src/content/app/regulatory-activity-viewer/types/epigenomeActivity';
+import type { DataTrackLegendItemWithTrackName } from 'src/content/app/regulatory-activity-viewer/types/epigenomeActivity';
 
 export type MainContentBottomView = 'epigenomes-list' | 'dataviz';
 
@@ -26,7 +26,7 @@ type StatePerGenome = {
   mainContentBottomView: MainContentBottomView;
   isSidebarOpen: boolean;
   sidebarView: SidebarView;
-  histones: HistoneMetadata[];
+  legendItems: DataTrackLegendItemWithTrackName[];
 };
 
 type State = Record<string, StatePerGenome>;
@@ -35,7 +35,7 @@ const initialStateForGenome: StatePerGenome = {
   mainContentBottomView: 'dataviz',
   isSidebarOpen: true,
   sidebarView: 'default',
-  histones: []
+  legendItems: []
 };
 
 const ensureStateForGenome = (state: State, genomeId: string) => {
@@ -74,13 +74,16 @@ const uiSlice = createSlice({
       ensureStateForGenome(state, genomeId);
       state[genomeId].sidebarView = view;
     },
-    setHistones(
+    setLegendItems(
       state,
-      action: PayloadAction<{ genomeId: string; histones: HistoneMetadata[] }>
+      action: PayloadAction<{
+        genomeId: string;
+        legendItems: DataTrackLegendItemWithTrackName[];
+      }>
     ) {
-      const { genomeId, histones } = action.payload;
+      const { genomeId, legendItems } = action.payload;
       ensureStateForGenome(state, genomeId);
-      state[genomeId].histones = histones;
+      state[genomeId].legendItems = legendItems;
     }
   }
 });
@@ -90,7 +93,7 @@ export const {
   setSidebarView,
   openSidebar,
   closeSidebar,
-  setHistones
+  setLegendItems
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

@@ -27,10 +27,10 @@ export const getIsSidebarOpen = (state: RootState, genomeId: string) =>
 export const getSidebarView = (state: RootState, genomeId: string) =>
   state.regionActivityViewer.ui[genomeId]?.sidebarView ?? 'default';
 
-export const getHistones = createSelector(
+export const getLegendItems = createSelector(
   [
     (state: RootState) => state.regionActivityViewer.ui,
     (_, genomeId: string) => genomeId
   ],
-  (uiState, genomeId) => uiState[genomeId]?.histones ?? []
+  (uiState, genomeId) => uiState[genomeId]?.legendItems ?? []
 );

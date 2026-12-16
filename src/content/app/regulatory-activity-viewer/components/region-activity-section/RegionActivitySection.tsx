@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useRef, useTransition, memo } from 'react';
+import { memo } from 'react';
 import classNames from 'classnames';
 
 import { MAX_SLICE_LENGTH_FOR_DETAILED_VIEW } from 'src/content/app/regulatory-activity-viewer/constants/activityViewerConstants';
@@ -54,54 +54,49 @@ const RegionActivitySectionWrapper = () => {
 };
 
 const RegionActivitySection = () => {
-  const [isComponentTransitionPending, startTransition] = useTransition();
-  const [width, setWidth] = useState(0);
+  // const [isComponentTransitionPending, startTransition] = useTransition();
   const {
     sortedCombinedEpigenomes,
     epigenomeSortingDimensions,
     epigenomeMetadataDimensionsResponse
   } = useEpigenomes();
 
-  const imageContainerWidthRef = useRef(width);
-
+  // const imageContainerWidthRef = useRef(width);
   // update ref at every re-render
-  imageContainerWidthRef.current = width;
+  // imageContainerWidthRef.current = width;
 
-  const onImageContainerMount = (element: HTMLDivElement) => {
-    const resizeObserver = new ResizeObserver((entries) => {
-      const [imageContainer] = entries;
-      const { width: imageContainerWidth } = imageContainer.contentRect;
-      if (imageContainerWidth !== imageContainerWidthRef.current) {
-        startTransition(() => {
-          setWidth(imageContainerWidth);
-        });
-      }
-    });
+  // const onImageContainerMount = (element: HTMLDivElement) => {
+  //   const resizeObserver = new ResizeObserver((entries) => {
+  //     const [imageContainer] = entries;
+  //     const { width: imageContainerWidth } = imageContainer.contentRect;
+  //     if (imageContainerWidth !== imageContainerWidthRef.current) {
+  //       startTransition(() => {
+  //         setWidth(imageContainerWidth);
+  //       });
+  //     }
+  //   });
 
-    resizeObserver.observe(element);
+  //   resizeObserver.observe(element);
 
-    return () => {
-      resizeObserver.disconnect();
-    };
-  };
+  //   return () => {
+  //     resizeObserver.disconnect();
+  //   };
+  // };
 
   const {
-    data: preparedData,
-    isLoading,
-    isTransitionPending
-  } = useRegionActivityData({
-    width
-  });
+    data: epigenomeActivityData,
+    location,
+    isLoading
+  } = useRegionActivityData();
 
   const componentClasses = classNames(styles.section, styles.grid);
 
-  const isPending =
-    isLoading || isTransitionPending || isComponentTransitionPending;
+  const isPending = isLoading;
 
   return (
     <div className={componentClasses}>
       <div className={classNames(styles.leftColumn)}>
-        {preparedData && epigenomeMetadataDimensionsResponse && (
+        {epigenomeMetadataDimensionsResponse && (
           <EpigenomeLabels
             epigenomes={sortedCombinedEpigenomes ?? []}
             sortingDimensions={epigenomeSortingDimensions ?? []}
@@ -112,12 +107,12 @@ const RegionActivitySection = () => {
           />
         )}
       </div>
-      <div className={styles.middleColumn} ref={onImageContainerMount}>
-        {preparedData && width ? (
+      <div className={styles.middleColumn}>
+        {epigenomeActivityData && location ? (
           <EpigenomesActivityImageContainer
-            data={preparedData.epigenomeActivityData}
-            scale={preparedData.scale}
-            width={width}
+            data={epigenomeActivityData}
+            start={location.start}
+            end={location.end}
             isPending={isPending}
           />
         ) : (
@@ -125,7 +120,7 @@ const RegionActivitySection = () => {
         )}
       </div>
       <div className={classNames(styles.rightColumn)}>
-        {preparedData && <GeneExpressionLevels />}
+        {<GeneExpressionLevels />}
       </div>
     </div>
   );

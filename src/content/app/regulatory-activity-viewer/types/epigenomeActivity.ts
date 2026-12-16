@@ -14,66 +14,24 @@
  * limitations under the License.
  */
 
-export type HistoneMetadata = {
-  peak_type: 'gapped' | 'narrow';
-  label: string; // arbitrary string
-  color: string; // hex color
-};
-
-export type HistoneMetadataMap = Record<
-  string,
-  {
-    peak_type: 'gapped' | 'narrow';
-    label: string; // arbitrary string
-    color: string; // hex color
-  }
->;
-
-export type EpigenomeActivityMetadata = {
-  histone: HistoneMetadataMap;
-};
-
-export type TrackData = {
-  epigenome_ids: string[];
-  open_chromatin: {
-    signal: Array<SignalData>;
-    peaks: Array<OpenChromatinPeakData>;
-  };
-  histones: {
-    [key: string]: HistoneNarrowPeakData[] | HistoneGappedPeakData[];
-  };
-};
-
-type SignalData = {
-  start: number; // start (Ensembl genomic coordinate)
-  end: number; // end (Ensembl genomic coordinate)
-  value: number; // value (an integer between 1 and 9)
-};
-
-type OpenChromatinPeakData = {
-  start: number; // start (Ensembl genomic coordinate)
-  end: number; // end (Ensembl genomic coordinate)
-};
-
-type HistoneNarrowPeakData = {
-  start: number; // start (Ensembl genomic coordinate)
-  end: number; // end (Ensembl genomic coordinate)
-};
+import type {
+  RegionActivityResponse as EpigenomeActivityResponse,
+  TrackLegendItem as EpigenomeActivityDataTrackLegendItem
+} from '@ensembl/ensembl-regulation/epigenome-activity';
 
 /**
- * The purpose of 'block starts' and 'block sizes' is the same as in a .bed file.
- * They describe data to draw rectangles whose left x coordinate corresponds to a block start,
- * and whose width corresponds to a block end.
+ * RegionActivityResponse contains a track_metadata field, which is an object
+ * with key being the name of the data track, and the value being the metadata associated with it.
+ * Part of this metadata is legend_items, which have a shape of TrackLegendItem.
+ * The type below extends TrackLegendItem by adding to it the name of the data track
+ * (i.e. the key of the track_metadata object)
  */
-export type HistoneGappedPeakData = {
-  start: number;
-  end: number;
-  block_count: number; // this is kinda superfluous; it is the same as the length of 'block_starts' or 'block_sizes'
-  block_starts: number[];
-  block_sizes: number[];
+type DataTrackLegendItemWithTrackName = EpigenomeActivityDataTrackLegendItem & {
+  track_name: string;
 };
 
-export type EpigenomeActivityResponse = {
-  track_metadata: EpigenomeActivityMetadata;
-  track_data: TrackData[];
+export type {
+  EpigenomeActivityResponse,
+  EpigenomeActivityDataTrackLegendItem,
+  DataTrackLegendItemWithTrackName
 };

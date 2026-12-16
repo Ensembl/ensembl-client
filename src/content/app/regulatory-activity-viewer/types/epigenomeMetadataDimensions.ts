@@ -25,7 +25,10 @@ type UISpecs = {
 
 type CommonMetadataDimensionFields = {
   name: string;
-  default_values: string[];
+  default_set: {
+    type: 'include' | 'exclude';
+    values: string[];
+  };
 };
 
 type DimensionWithCategoricalData = CommonMetadataDimensionFields & {
@@ -37,14 +40,13 @@ type DimensionWithCategoricalDataAndOntology = CommonMetadataDimensionFields & {
   type: 'categorical_with_ontology';
   values: {
     value: string;
-    ontology: {
+    ontology?: {
       curie: string;
       url: string;
     };
   }[];
 };
 
-// the only member of this type currently is age, which is still very uncertain
 type DimensionWithCategoricalDataAndDescription =
   CommonMetadataDimensionFields & {
     type: 'categorical_with_description';
@@ -54,10 +56,30 @@ type DimensionWithCategoricalDataAndDescription =
     }[];
   };
 
+type DimensionWithCategoricalDataAndRanking = CommonMetadataDimensionFields & {
+  type: 'categorical_with_ranking';
+  values: {
+    value: string;
+    rank: number;
+  }[];
+};
+
+type DimensionWithCategoricalDataAndDescriptionAndRanking =
+  CommonMetadataDimensionFields & {
+    type: 'categorical_with_description_and_ranking';
+    values: {
+      value: string;
+      description: string;
+      rank: number;
+    }[];
+  };
+
 type EpigenomeMetadataDimension =
   | DimensionWithCategoricalData
   | DimensionWithCategoricalDataAndOntology
-  | DimensionWithCategoricalDataAndDescription;
+  | DimensionWithCategoricalDataAndDescription
+  | DimensionWithCategoricalDataAndRanking
+  | DimensionWithCategoricalDataAndDescriptionAndRanking;
 
 export type EpigenomeMetadataDimensions = Record<
   string,
