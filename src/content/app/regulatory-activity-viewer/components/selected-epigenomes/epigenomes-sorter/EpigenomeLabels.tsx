@@ -17,11 +17,13 @@
 import { interpolateLab, quantize } from 'd3';
 
 import useHover from 'src/shared/hooks/useHover';
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext'
 
 import { stringifyDimensionValue } from './sortEpigenomes';
 
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
+import type { TrackPositionsPayload as EpigenomeActivityTrackPositions } from '@ensembl/ensembl-regulation/epigenome-activity';
 import type { LabelledEpigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 import type { EpigenomeMetadataDimensions } from 'src/content/app/regulatory-activity-viewer/types/epigenomeMetadataDimensions';
 
@@ -43,6 +45,7 @@ const colors3 = ['#024b02', '#cce5cd'];
 const EpigenomeLabels = (props: Props) => {
   const { epigenomes, sortingDimensions, displayDimensions, allDimensions } =
     props;
+  const { trackPositions } = useRegionActivityTracksContext();
 
   const epigenomeLabelsData = getEpigenomeLabels({
     epigenomes,
@@ -51,11 +54,12 @@ const EpigenomeLabels = (props: Props) => {
 
   return (
     <div className={styles.container}>
-      {epigenomeLabelsData.map((labelData, index) => (
+      {!!trackPositions.length && epigenomeLabelsData.map((labelData, index) => (
         <EpigenomeLabel
           key={index}
           epigenome={epigenomes[index]}
           data={labelData}
+          trackPosition={trackPositions[index]}
           displayDimensions={displayDimensions}
           allDimensions={allDimensions}
         />
@@ -123,15 +127,19 @@ const EpigenomeLabel = ({
   data,
   epigenome,
   displayDimensions,
-  allDimensions
+  allDimensions,
+  trackPosition
 }: {
   data: ReturnType<typeof getEpigenomeLabels>[number];
   epigenome: LabelledEpigenome;
   displayDimensions: string[];
   allDimensions: EpigenomeMetadataDimensions;
+  trackPosition: EpigenomeActivityTrackPositions[number];
 }) => {
+  const { height } = trackPosition;
+
   return (
-    <div className={styles.epigenomeLabel}>
+    <div className={styles.epigenomeLabel} style={{ height: `${height}px`} }>
       <EpigenomeTextLabel
         epigenome={epigenome}
         displayDimensions={displayDimensions}
@@ -153,10 +161,8 @@ const EpigenomeTextLabel = ({
 }) => {
   const [hoverRef, isHovered] = useHover<HTMLSpanElement>();
 
-  const labelHeight = 40; // FIXME: import the constant
-
   return (
-    <div className={styles.epigenomeTextLabel} style={{ height: labelHeight }}>
+    <div className={styles.epigenomeTextLabel}>
       <span ref={hoverRef}>{epigenome.label}</span>
 
       {isHovered && (

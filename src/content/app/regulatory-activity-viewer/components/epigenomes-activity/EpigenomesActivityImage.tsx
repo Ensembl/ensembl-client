@@ -17,13 +17,16 @@
 import { memo, type DetailedHTMLProps, type HTMLAttributes } from 'react';
 import '@ensembl/ensembl-regulation/epigenome-activity';
 
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext';
+
 import type {
   EpigenomeActivity as EpigenomeActivityElement,
   TrackData as EpigenomeActivityElementTrackData,
   TrackMetadata as EpigenomeActivityElementTrackMetadata,
   TrackVisibility as EpigenomeActivityElementDataTrackVisibility,
   SelectedLocation as EpigenomeActivityElementSelectedLocation,
-  Colors as EpigenomeActivityElementColors
+  Colors as EpigenomeActivityElementColors,
+  TrackPositionsPayload as EpigenomeActivityTrackPositionsPayload
 } from '@ensembl/ensembl-regulation/epigenome-activity';
 
 import type { EpigenomeActivityResponse } from 'src/content/app/regulatory-activity-viewer/types/epigenomeActivity';
@@ -35,7 +38,14 @@ export type Props = {
 };
 
 const EpigenomeActivityImage = ({ data, start, end }: Props) => {
+  const { setTrackPositions } = useRegionActivityTracksContext();
   // const imageHeight = getImageHeight(props.data);
+
+  const onTrackPositionsChange = (
+    event: CustomEvent<EpigenomeActivityTrackPositionsPayload>
+  ) => {
+    setTrackPositions(event.detail);
+  };
 
   return (
     <ens-reg-epigenome-activity
@@ -43,6 +53,7 @@ const EpigenomeActivityImage = ({ data, start, end }: Props) => {
       trackMetadata={data.track_metadata}
       start={start}
       end={end}
+      ontrack-positions-change={onTrackPositionsChange}
     />
   );
 };
