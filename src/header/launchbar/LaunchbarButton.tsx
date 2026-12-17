@@ -52,6 +52,7 @@ const LaunchbarButton = (props: LaunchbarButtonProps) => {
       {...props}
       enabled={isButtonEnabled}
       isActive={isActive}
+      isNewApp={!!props.isNewApp}
     />
   );
 
