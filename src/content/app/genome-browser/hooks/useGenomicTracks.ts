@@ -20,8 +20,6 @@ import pickBy from 'lodash/pickBy';
 import { useAppSelector } from 'src/store';
 
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
-import useGenomeBrowserIds from './useGenomeBrowserIds';
-import useResolvedGenomeTracks from './useResolvedGenomeTracks';
 
 import {
   getAllNonFocusTrackSettingsForGenome,
@@ -45,8 +43,10 @@ type TrackIdsList = {
   isEnabled: boolean;
 }[];
 
-const useGenomicTracks = () => {
-  const { activeGenomeId } = useGenomeBrowserIds();
+const useGenomicTracks = (
+  activeGenomeId: string | null,
+  genomeTrackCategories: GenomeTrackCategory[] | undefined
+) => {
   const trackSettingsForGenome = useAppSelector((state) =>
     getAllNonFocusTrackSettingsForGenome(state, activeGenomeId ?? '')
   );
@@ -54,10 +54,6 @@ const useGenomicTracks = () => {
   const previousBrowserRef = useRef(genomeBrowser);
 
   const previousTrackIdsRef = useRef<TrackIdsList>([]);
-
-  const { currentData: genomeTrackCategories } = useResolvedGenomeTracks(
-    activeGenomeId ?? ''
-  );
 
   useEffect(() => {
     if (

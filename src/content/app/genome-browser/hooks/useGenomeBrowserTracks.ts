@@ -147,7 +147,7 @@ const useGenomeBrowserTracks = () => {
 
   // run hooks responsible for communicating to genome browser the enabled tracks and their settings
   useFocusTrack();
-  useGenomicTracks();
+  useGenomicTracks(genomeId, trackCategories);
 };
 
 const initialiseTrackSettingsForGenome = async (params: {
