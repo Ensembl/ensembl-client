@@ -23,6 +23,7 @@ import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useE
 import useRegionActivityData from './useRegionActivityData';
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 
+import { RegionActivitySectionContextProvider } from './RegionActivityTracksContext';
 import EpigenomesActivityImageContainer from 'src/content/app/regulatory-activity-viewer/components/epigenomes-activity/EpigenomesActivityImageContainer';
 import GeneExpressionLevels from 'src/content/app/regulatory-activity-viewer/components/gene-expression-levels/GeneExpressionLevels';
 import EpigenomeLabels from 'src/content/app/regulatory-activity-viewer/components/selected-epigenomes/epigenomes-sorter/EpigenomeLabels';
@@ -50,7 +51,11 @@ const RegionActivitySectionWrapper = () => {
     );
   }
 
-  return <RegionActivitySection />;
+  return (
+    <RegionActivitySectionContextProvider>
+      <RegionActivitySection />
+    </RegionActivitySectionContextProvider>
+  );
 };
 
 const RegionActivitySection = () => {
