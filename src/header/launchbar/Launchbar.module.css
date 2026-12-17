@@ -26,6 +26,7 @@
 
 .launchbarButton {
   display: inline-block;
+  position: relative;
   height: 32px;
   width: 32px;
   background-color: var(--color-blue);
@@ -38,6 +39,20 @@
 
 .launchbarButtonDisabled {
   background-color: var(--color-grey);
+}
+
+.newBadge {
+  position: absolute;
+  top: -1.2lh;
+  right: -1ch;
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  background-color: var(--color-green);
+  color: white;
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--pill-border-radius, 4px);
+  padding: 3px 4px;
 }
 
 .category {
