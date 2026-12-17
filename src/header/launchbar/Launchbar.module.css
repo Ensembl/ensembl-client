@@ -54,6 +54,7 @@
   font-weight: var(--font-weight-bold);
   border-radius: var(--pill-border-radius, 4px);
   padding: 2px 4px;
+  pointer-events: none;
 }
 
 .category {
