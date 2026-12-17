@@ -194,7 +194,7 @@ const sampleCheckbox = (sampleId: string) =>
 const apply = async () => {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
-    .element(page.getByRole('heading', { name: 'Transcriptomic tracks' }))
+    .element(page.getByText('Transcriptomic tracks', { exact: true }))
     .not.toBeInTheDocument();
 };
 const expectTrackSwitch = async (trackId: string, isEnabled: boolean) => {

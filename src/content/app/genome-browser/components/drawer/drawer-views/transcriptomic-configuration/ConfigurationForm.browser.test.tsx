@@ -311,10 +311,12 @@ describe('<ConfigurationForm />', () => {
     );
     await renderForm({ configuration, height: 320, width: 1000 });
     const tracksHeader = page
-      .getByRole('heading', { name: 'Tracks', exact: true, level: 3 })
+      .getByRole('region', { name: 'Track selections', exact: true })
+      .getByText('Tracks', { exact: true })
       .element();
     const filtersHeader = page
-      .getByRole('heading', { name: 'Filters', exact: true, level: 3 })
+      .getByRole('region', { name: 'Selection filters', exact: true })
+      .getByText('Filters', { exact: true })
       .element();
     const body = page
       .getByRole('region', { name: 'Tracks and filters', exact: true })
@@ -548,13 +550,14 @@ describe('<ConfigurationForm />', () => {
     });
     configuration.selection_hierarchy[0].display_label = 'brain RNA';
     await renderForm({ configuration });
-    const sectionHeadings = page
+    const sectionTitles = page
       .getByRole('region', { name: 'Selection filters' })
-      .getByRole('heading', { level: 4 })
+      .getByText(/^(Core|Extra) filters$/)
       .all();
-    expect(
-      sectionHeadings.map((heading) => heading.element().textContent)
-    ).toEqual(['Core filters', 'Extra filters']);
+    expect(sectionTitles.map((title) => title.element().textContent)).toEqual([
+      'Core filters',
+      'Extra filters'
+    ]);
     await expect
       .element(
         page
@@ -777,9 +780,11 @@ describe('<ConfigurationForm />', () => {
       );
     await expect
       .element(
-        page.getByRole('heading', { level: 3, name: 'Tracks', exact: true })
+        page
+          .getByRole('region', { name: 'Track selections', exact: true })
+          .getByText('Tracks', { exact: true })
       )
-      .toHaveTextContent('Tracks');
+      .toBeVisible();
     await apply();
     await expect
       .poll(() => store.getState().browser.transcriptomic[genomeId])

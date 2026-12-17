@@ -21,8 +21,13 @@
   background: var(--color-white);
 }
 
-.header h2 {
-  margin: 0;
+.drawerTitle,
+.sectionTitle,
+.filterCategoryTitle {
+  font-weight: var(--font-weight-bold);
+}
+
+.drawerTitle {
   font-size: 16px;
 }
 
@@ -45,8 +50,7 @@
   overflow-wrap: anywhere;
 }
 
-.columns h3 {
-  margin: 0;
+.sectionTitle {
   font-size: 14px;
 }
 

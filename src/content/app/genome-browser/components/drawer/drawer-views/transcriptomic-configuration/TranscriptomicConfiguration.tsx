@@ -73,7 +73,7 @@ export default function TranscriptomicConfiguration({
       ) : (
         <>
           <header className={styles.header}>
-            <h2>Transcriptomic tracks</h2>
+            <div className={styles.drawerTitle}>Transcriptomic tracks</div>
             <div className={styles.actions}>
               <PrimaryButton disabled>Apply</PrimaryButton>
             </div>
@@ -162,7 +162,7 @@ export function ConfigurationForm({
   return (
     <>
       <header className={styles.header}>
-        <h2>Transcriptomic tracks</h2>
+        <div className={styles.drawerTitle}>Transcriptomic tracks</div>
         <div className={styles.actions}>
           <PrimaryButton disabled={!ready || pending} onClick={apply}>
             {pending ? 'Applying…' : 'Apply'}
@@ -191,7 +191,7 @@ export function ConfigurationForm({
       >
         <section aria-label="Track selections">
           <div className={styles.sectionHeader}>
-            <h3>Tracks</h3>
+            <div className={styles.sectionTitle}>Tracks</div>
             <TextButton
               disabled={pending || !draft.length}
               onClick={() => setDraft([])}
@@ -264,7 +264,7 @@ function SelectionFilters({
   return (
     <section aria-label="Selection filters" className={styles.filtersPane}>
       <div className={styles.sectionHeader}>
-        <h3>Filters</h3>
+        <div className={styles.sectionTitle}>Filters</div>
         <TextButton
           disabled={pending || !hasFilters}
           onClick={() => onChange({})}
@@ -292,7 +292,7 @@ function SelectionFilters({
         const label = `${category.charAt(0).toUpperCase()}${category.slice(1)} filters`;
         return (
           <section key={category} aria-label={label}>
-            <h4 className={styles.filterCategoryTitle}>{label}</h4>
+            <div className={styles.filterCategoryTitle}>{label}</div>
             <div className={styles.filterGroups}>
               {fields.map(({ name, values }) => {
                 const key = JSON.stringify([category, name]);
