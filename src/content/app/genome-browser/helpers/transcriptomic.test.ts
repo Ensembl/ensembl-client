@@ -42,18 +42,17 @@ const selectionIds = (
 
 describe('resolveTranscriptomicTracks', () => {
   it('uses the selection label once when the product repeats it', () => {
-    const selection = {
+    const product = {
+      ...liverRunA.track_products[0],
+      display_label: liverRunA.display_label
+    };
+    const selection: TranscriptomicSelection = {
       ...liverRunA,
-      track_products: [
-        {
-          ...liverRunA.track_products[0],
-          display_label: liverRunA.display_label
-        }
-      ]
+      track_products: [product]
     };
     const [track] = resolveTranscriptomicTracks(
       [selection],
-      [selection.selection_id]
+      [product.track_id]
     );
     expect(track.label).toBe(trackLabels.liverRunA);
   });
@@ -61,8 +60,8 @@ describe('resolveTranscriptomicTracks', () => {
   it('uses catalogue order and labels, rather than checkbox order', () => {
     const { selections } = createTranscriptomicConfiguration();
     const tracks = resolveTranscriptomicTracks(selections, [
-      liverRunB.selection_id,
-      liverRunA.selection_id
+      liverRunB.track_products[0].track_id,
+      liverRunA.track_products[0].track_id
     ]);
     expect(
       tracks.map(({ track_id, label, description, sources }) => ({
@@ -87,27 +86,13 @@ describe('resolveTranscriptomicTracks', () => {
     ]);
   });
 
-  it('deduplicates UUIDs across selections and includes every selected product', () => {
-    const selections = [
-      liverRunA,
-      {
-        ...liverRunB,
-        track_products: [
-          ...liverRunA.track_products,
-          ...liverRunB.track_products
-        ]
-      }
-    ];
-    expect(
-      resolveTranscriptomicTracks(selections, [
-        liverRunA.selection_id,
-        liverRunB.selection_id
-      ]).map((t) => t.track_id)
-    ).toEqual([
-      liverRunA.track_products[0].track_id,
-      liverRunB.track_products[0].track_id
+  it('keeps the configured track when its selection ID changes', () => {
+    const selection = { ...liverRunA, selection_id: 'new-selection-id' };
+    const trackId = selection.track_products[0].track_id;
+    expect(resolveTranscriptomicTracks([selection], [trackId])).toMatchObject([
+      { track_id: trackId, label: selection.display_label }
     ]);
-    expect(resolveTranscriptomicTracks(selections, [])).toEqual([]);
+    expect(resolveTranscriptomicTracks([selection], [])).toEqual([]);
   });
 });
 
@@ -116,9 +101,9 @@ describe('groupTranscriptomicTracks', () => {
     const configuration = createTranscriptomicConfiguration();
     configuration.selection_hierarchy[1].display_label = 'Liver tissue';
     const tracks = resolveTranscriptomicTracks(configuration.selections, [
-      liverRunA.selection_id,
-      liverRunB.selection_id,
-      brainRun.selection_id
+      liverRunA.track_products[0].track_id,
+      liverRunB.track_products[0].track_id,
+      brainRun.track_products[0].track_id
     ]);
     expect(
       groupTranscriptomicTracks(tracks, configuration).map((group) => ({
@@ -274,10 +259,9 @@ describe('getTranscriptomicFilterOptions', () => {
   });
 });
 
-it('merges case-equivalent filter values and counts unique physical tracks', () => {
+it('merges case-equivalent filter values', () => {
   const configuration = createTranscriptomicConfiguration();
   configuration.filters.core.tissue.unshift({ value: 'Liver', count: 3 });
-  configuration.selections.push({ ...liverRunA, selection_id: 'alias' });
   expect(getTranscriptomicFilterOptions(configuration, {}).core.tissue).toEqual(
     [
       { value: 'Liver', count: 3 },
@@ -319,9 +303,9 @@ describe('groupTranscriptomicSelectionHierarchy', () => {
     );
     expect(groups[0].children[0].key).not.toEqual(groups[1].children[0].key);
     expect(groups[0].trackIds).toEqual([brainRun.track_products[0].track_id]);
-    expect(groups[1].children[0].selectionIds).toEqual([
-      liverRunA.selection_id,
-      liverRunB.selection_id
+    expect(groups[1].children[0].trackIds).toEqual([
+      liverRunA.track_products[0].track_id,
+      liverRunB.track_products[0].track_id
     ]);
   });
 
@@ -359,10 +343,6 @@ describe('groupTranscriptomicSelectionHierarchy', () => {
     const selections = [liverRunA, aggregate];
     const groups = groupTranscriptomicSelectionHierarchy(selections, hierarchy);
     expect(groups[0].selections).toEqual([aggregate]);
-    expect(groups[0].selectionIds).toEqual([
-      aggregate.selection_id,
-      liverRunA.selection_id
-    ]);
     expect(groups[0].trackIds).toEqual([
       aggregate.track_products[0].track_id,
       liverRunA.track_products[0].track_id
@@ -383,22 +363,22 @@ describe('groupTranscriptomicSelectionHierarchy', () => {
     };
     expect(
       groupTranscriptomicTracks(
-        resolveTranscriptomicTracks(selections, groups[0].selectionIds),
+        resolveTranscriptomicTracks(selections, groups[0].trackIds),
         configuration
       )[0].tracks.map((track) => track.track_id)
     ).toEqual(groups[0].trackIds);
   });
 
-  it('counts a UUID once even if it is referenced by several selections', () => {
+  it('counts a track once when a node and its descendant both reference it', () => {
     const configuration = createTranscriptomicConfiguration();
-    const alias = { ...liverRunA, selection_id: 'alias' };
-    configuration.selection_hierarchy[1].selection_ids = [alias.selection_id];
+    configuration.selection_hierarchy[1].selection_ids = [
+      liverRunA.selection_id
+    ];
     const groups = groupTranscriptomicSelectionHierarchy(
-      [liverRunA, alias],
+      [liverRunA],
       configuration.selection_hierarchy
     );
     expect(groups[0].trackIds).toEqual([liverRunA.track_products[0].track_id]);
-    expect(groups[0].selectionIds).toHaveLength(2);
   });
 });
 

@@ -16,7 +16,6 @@
 
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
-import set from 'lodash/fp/set';
 
 import { TrackId } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
 
@@ -28,7 +27,7 @@ import {
   getTrackSettingsForGenome,
   getTrackSettings,
   updateTrackSettings,
-  updateTrackSettingsForGenome,
+  saveConfiguredTracks,
   deleteTrackSettings,
   deleteTrackSettingsForGenome,
   type StoredTrack
@@ -250,49 +249,71 @@ describe('trackSettingsStorageService', () => {
         expect(trackAfter?.settings['transcript-label']).toBe(true);
       });
     });
+  });
 
-    describe('updateTrackSettingsForGenome', () => {
-      it('updates multiple tracks', async () => {
-        const tracksBefore = await getTrackSettingsForGenome(genomeId);
-        const geneTrackBefore = tracksBefore.find(
-          (track) => track.trackId === geneTrack.id
-        );
-        const refSeqTrackBefore = tracksBefore.find(
-          (track) => track.trackId === refSeqTrack.id
-        );
-        expect(geneTrackBefore?.settings['transcript-label']).toBe(false);
-        expect(geneTrackBefore?.settings.name).toBe(true);
-        expect(refSeqTrackBefore?.settings.name).toBe(true);
+  describe('saveConfiguredTracks', () => {
+    const genomeId = 'pig';
+    const categoryId = 'transcriptomic';
+    const save = (trackIds: string[]) =>
+      saveConfiguredTracks({ genomeId, categoryId, trackIds });
 
-        const updatedGeneTrackSettings = {
-          ...geneTrack,
-          settings: {
-            ...geneTrack.settings,
-            name: true,
-            ['transcript-label']: true
-          }
-        };
-        const updatedRefSeqTrackSettings = set(
-          'settings.name',
-          true,
-          refSeqTrack
-        );
-        await updateTrackSettingsForGenome(genomeId, [
-          updatedGeneTrackSettings,
-          updatedRefSeqTrackSettings
-        ]);
-
-        const tracksAfter = await getTrackSettingsForGenome(genomeId);
-        const geneTrackAfter = tracksAfter.find(
-          (track) => track.trackId === geneTrack.id
-        );
-        const refSeqTrackAfter = tracksAfter.find(
-          (track) => track.trackId === refSeqTrack.id
-        );
-        expect(geneTrackAfter?.settings['transcript-label']).toBe(true);
-        expect(geneTrackAfter?.settings.name).toBe(true);
-        expect(refSeqTrackAfter?.settings.name).toBe(true);
+    it('persists configured UUIDs and disables removed tracks while keeping their settings', async () => {
+      const keptTrack = buildDefaultRegularTrack('kept');
+      keptTrack.settings.name = false;
+      await saveTrackSettings(genomeId, keptTrack);
+      const before = await getTrackSettings(genomeId, 'kept');
+      await saveConfiguredTracks({
+        genomeId,
+        categoryId: 'other',
+        trackIds: ['other-track']
       });
+      await save(['a', 'kept']);
+      const result = await save(['b', 'kept', 'b']);
+
+      expect(Object.keys(result)).toEqual(['a', 'kept', 'b']);
+      expect(await getTrackSettings(genomeId, 'other-track')).toMatchObject({
+        configuredCategoryId: 'other',
+        settings: { isVisible: true }
+      });
+      expect(await getTrackSettings(genomeId, 'a')).not.toHaveProperty(
+        'configuredCategoryId'
+      );
+      expect(await getTrackSettings(genomeId, 'b')).toMatchObject({
+        configuredCategoryId: categoryId,
+        settings: { isVisible: true }
+      });
+      expect(await getTrackSettings(genomeId, 'kept')).toMatchObject({
+        configuredCategoryId: categoryId,
+        createdAt: before?.createdAt,
+        settings: { isVisible: true, name: false }
+      });
+
+      await updateTrackSettings(genomeId, buildDefaultRegularTrack('a'), {
+        name: false
+      });
+      expect(await getTrackSettings(genomeId, 'a')).toMatchObject({
+        settings: { isVisible: false, name: false }
+      });
+    });
+
+    it('rolls back membership and visibility when a track write fails', async () => {
+      await save(['a']);
+      const before = await getTrackSettingsForGenome(genomeId);
+      const put = IDBObjectStore.prototype.put;
+      const write = vi
+        .spyOn(IDBObjectStore.prototype, 'put')
+        .mockImplementation(function (this: IDBObjectStore, value, key) {
+          if (value.trackId === 'b') {
+            throw new DOMException('Track write failed', 'QuotaExceededError');
+          }
+          return put.call(this, value, key);
+        });
+      try {
+        await expect(save(['b'])).rejects.toThrow('Track write failed');
+      } finally {
+        write.mockRestore();
+      }
+      expect(await getTrackSettingsForGenome(genomeId)).toEqual(before);
     });
   });
 
@@ -334,20 +355,32 @@ describe('trackSettingsStorageService', () => {
     });
 
     describe('deleteTrackSettingsForGenome', () => {
-      it('deletes settings of all track of a genome', async () => {
+      it('deletes track settings and configured selections for one genome', async () => {
+        for (const genomeId of [humanGenomeId, wheatGenomeId]) {
+          await saveConfiguredTracks({
+            genomeId,
+            categoryId: 'transcriptomic',
+            trackIds: ['coverage']
+          });
+        }
         const humanTracksBefore =
           await getTrackSettingsForGenome(humanGenomeId);
         const wheatTracksBefore =
           await getTrackSettingsForGenome(wheatGenomeId);
-        expect(humanTracksBefore.length).toBe(2);
-        expect(wheatTracksBefore.length).toBe(1);
+        expect(humanTracksBefore.length).toBe(3);
+        expect(wheatTracksBefore.length).toBe(2);
 
         await deleteTrackSettingsForGenome(humanGenomeId);
 
         const humanTracksAfter = await getTrackSettingsForGenome(humanGenomeId);
         const wheatTracksAfter = await getTrackSettingsForGenome(wheatGenomeId);
         expect(humanTracksAfter.length).toBe(0);
-        expect(wheatTracksAfter.length).toBe(1); // nothihng should have happened to wheat
+        expect(wheatTracksAfter).toEqual(wheatTracksBefore);
+        expect(await getTrackSettings(wheatGenomeId, 'coverage')).toMatchObject(
+          {
+            configuredCategoryId: 'transcriptomic'
+          }
+        );
       });
     });
   });

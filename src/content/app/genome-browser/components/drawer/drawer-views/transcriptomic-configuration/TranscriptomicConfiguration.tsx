@@ -17,14 +17,13 @@
 import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from 'src/store';
 import useResolvedGenomeTracks from 'src/content/app/genome-browser/hooks/useResolvedGenomeTracks';
-import { applyTranscriptomicSelections } from 'src/content/app/genome-browser/state/transcriptomic/transcriptomicSlice';
+import { applyConfiguredTracks } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
 import { changeDrawerViewForGenome } from 'src/content/app/genome-browser/state/drawer/drawerSlice';
 import { hasTrackSettingsForCategories } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSelectors';
 import {
   filterTranscriptomicSelections,
   getTranscriptomicFilterOptions,
   groupTranscriptomicSelectionHierarchy,
-  resolveTranscriptomicTracks,
   toggleSelectionIds,
   type TranscriptomicSelectionGroup
 } from 'src/content/app/genome-browser/helpers/transcriptomic';
@@ -46,13 +45,15 @@ export default function TranscriptomicConfiguration({
 }: {
   genomeId: string;
 }) {
-  const { configurationQuery, selectionIds, currentData } =
-    useResolvedGenomeTracks(genomeId);
+  const { configurationQuery, currentData } = useResolvedGenomeTracks(genomeId);
   const settings = useAppSelector(
     (state) =>
       state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
   );
   const { currentData: configuration, isError, refetch } = configurationQuery;
+  const trackList = currentData?.find(
+    ({ track_category_id }) => track_category_id === 'transcriptomic'
+  )?.track_list;
   const ready = hasTrackSettingsForCategories(currentData, settings);
 
   return (
@@ -63,11 +64,11 @@ export default function TranscriptomicConfiguration({
           <TextButton onClick={() => refetch()}>Retry</TextButton>
         </div>
       )}
-      {configuration && selectionIds ? (
+      {configuration && trackList ? (
         <ConfigurationForm
           genomeId={genomeId}
           configuration={configuration}
-          selectionIds={selectionIds}
+          trackIds={trackList.map(({ track_id }) => track_id)}
           ready={ready && !isError}
         />
       ) : (
@@ -88,16 +89,16 @@ export default function TranscriptomicConfiguration({
 export function ConfigurationForm({
   genomeId,
   configuration,
-  selectionIds,
+  trackIds,
   ready
 }: {
   genomeId: string;
   configuration: Configuration;
-  selectionIds: string[];
+  trackIds: string[];
   ready: boolean;
 }) {
   const dispatch = useAppDispatch();
-  const [draft, setDraft] = useState(selectionIds);
+  const [draft, setDraft] = useState(trackIds);
   const [filters, setFilters] = useState<TranscriptomicFilters>({});
   const hasFilters = Object.values(filters).some((values) => values.length > 0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -108,24 +109,18 @@ export function ConfigurationForm({
     filters
   );
   const selected = new Set(draft);
-  const selectedTracks = resolveTranscriptomicTracks(
-    configuration.selections,
-    draft
-  );
+  const selectedTrackIds = configuration.selections
+    .map(({ track_products: [product] }) => product.track_id)
+    .filter((trackId) => selected.has(trackId));
   const visibleTrackIds = hasFilters
-    ? new Set(
-        matching.flatMap(({ track_products }) =>
-          track_products.map(({ track_id }) => track_id)
-        )
-      )
+    ? new Set(matching.map(({ track_products: [product] }) => product.track_id))
     : null;
   const totalTrackCount = configuration.track_count;
   const hiddenCount = visibleTrackIds
     ? totalTrackCount - visibleTrackIds.size
     : 0;
   const hiddenSelectedCount = visibleTrackIds
-    ? selectedTracks.filter(({ track_id }) => !visibleTrackIds.has(track_id))
-        .length
+    ? selectedTrackIds.filter((trackId) => !visibleTrackIds.has(trackId)).length
     : 0;
   const groups = groupTranscriptomicSelectionHierarchy(
     matching,
@@ -142,15 +137,13 @@ export function ConfigurationForm({
     setPending(true);
     setError(false);
     try {
-      const applied = await dispatch(
-        applyTranscriptomicSelections({
+      await dispatch(
+        applyConfiguredTracks({
           genomeId,
-          selectionIds: draft,
-          // Keep the full catalogue so the state manager can disable removed runs.
-          selections: configuration.selections
+          categoryId: 'transcriptomic',
+          trackIds: selectedTrackIds
         })
       ).unwrap();
-      setDraft(applied.selectionIds);
       dispatch(changeDrawerViewForGenome({ genomeId, drawerView: null }));
     } catch {
       setError(true);
@@ -168,7 +161,7 @@ export function ConfigurationForm({
             {pending ? 'Applying…' : 'Apply'}
           </PrimaryButton>
           <p role="status" className={styles.status}>
-            {selectedTracks.length} of {totalTrackCount} total{' '}
+            {selectedTrackIds.length} of {totalTrackCount} total{' '}
             {totalTrackCount === 1 ? 'track' : 'tracks'} selected
             {hiddenCount > 0 && (
               <>
@@ -353,7 +346,7 @@ function SelectionGroups({
         group.level.toLowerCase() === 'tissue'
           ? undefined
           : {
-              ids: group.selectionIds,
+              ids: group.trackIds,
               selected,
               disabled: pending,
               onChange
@@ -363,6 +356,7 @@ function SelectionGroups({
       {group.selections.length > 0 && (
         <div className={styles.selections}>
           {group.selections.map((selection) => {
+            const trackId = selection.track_products[0].track_id;
             const level = selection.metadata['Track level'];
             const runCount = selection.run_count;
             const details =
@@ -372,16 +366,14 @@ function SelectionGroups({
 
             return (
               <ConfigurationOption
-                key={selection.selection_id}
+                key={trackId}
                 details={details}
                 metadata={selection.metadata}
                 runAccessions={selection.run_accessions}
                 label={selection.display_label}
-                checked={selected.has(selection.selection_id)}
+                checked={selected.has(trackId)}
                 disabled={pending}
-                onChange={(checked) =>
-                  onChange([selection.selection_id], checked)
-                }
+                onChange={(checked) => onChange([trackId], checked)}
               />
             );
           })}

@@ -24,8 +24,6 @@ import * as trackSettingsStorageService from 'src/content/app/genome-browser/ser
 
 import { getAllTrackSettingsForGenome } from './trackSettingsSelectors';
 
-import { applyTranscriptomicSelections } from '../transcriptomic/transcriptomicSlice';
-
 import { TrackType } from './trackSettingsConstants';
 import { TrackId } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
 
@@ -91,6 +89,7 @@ export type FocusVariantTrack = {
 export type RegularTrack = {
   id: string;
   trackType: TrackType.REGULAR;
+  configuredCategoryId?: string;
   settings: RegularTrackSettings;
 };
 
@@ -122,6 +121,21 @@ export const defaultTrackSettingsForGenome: TrackSettingsForGenome = {
   settingsForIndividualTracks: {}
 };
 
+export const applyConfiguredTracks = createAsyncThunk(
+  'genome-browser-track-settings/apply-configured-tracks',
+  async (
+    params: Parameters<
+      typeof trackSettingsStorageService.saveConfiguredTracks
+    >[0]
+  ) => {
+    return {
+      genomeId: params.genomeId,
+      trackSettings:
+        await trackSettingsStorageService.saveConfiguredTracks(params)
+    };
+  }
+);
+
 export const updateTrackSettingsAndSave = createAsyncThunk(
   'genome-browser-track-settings/update-track-settings-and-save',
   async (
@@ -143,23 +157,18 @@ export const updateTrackSettingsAndSave = createAsyncThunk(
       return; // shouldn't happen
     }
 
-    const newTrackSettingsForGenome = structuredClone(
-      allTrackSettingsForGenome
-    );
-
-    const trackMap = newTrackSettingsForGenome.settingsForIndividualTracks;
-
-    for (const [, track] of Object.entries(trackMap)) {
-      if (setting in track.settings) {
-        track.settings[setting as keyof typeof track.settings] = isEnabled;
-
-        await trackSettingsStorageService.updateTrackSettings(genomeId, track);
-      }
+    const tracks = Object.values(
+      allTrackSettingsForGenome.settingsForIndividualTracks
+    ).filter((track) => setting in track.settings);
+    for (const track of tracks) {
+      await trackSettingsStorageService.updateTrackSettings(genomeId, track, {
+        [setting]: isEnabled
+      });
     }
 
     return {
-      genomeId,
-      settingsForGenome: newTrackSettingsForGenome
+      ...params,
+      trackIds: tracks.map(({ id }) => id)
     };
   }
 );
@@ -187,19 +196,12 @@ export const updateTrackVisibilityAndSave = createAsyncThunk(
       return; // shouldn't happen
     }
 
-    const newTrackSettings = structuredClone(trackSettings);
-    (newTrackSettings.settings as { isVisible: boolean }).isVisible = isVisible;
-
     await trackSettingsStorageService.updateTrackSettings(
       genomeId,
-      newTrackSettings
+      trackSettings,
+      { isVisible }
     );
-
-    return {
-      genomeId,
-      trackId,
-      trackSettings: newTrackSettings
-    };
+    return params;
   }
 );
 
@@ -233,7 +235,6 @@ const trackSettingsSlice = createSlice({
     ) {
       const { genomeId, trackSettings } = action.payload;
       state[genomeId] = {
-        ...defaultTrackSettingsForGenome,
         settingsForIndividualTracks: {
           ...state[genomeId]?.settingsForIndividualTracks,
           ...trackSettings
@@ -260,27 +261,32 @@ const trackSettingsSlice = createSlice({
     }
   },
   extraReducers: (builder) => {
-    builder.addCase(
-      applyTranscriptomicSelections.fulfilled,
-      (state, { payload }) => {
-        const { genomeId, settings } = payload;
-        state[genomeId] ??= { settingsForIndividualTracks: {} };
-        Object.assign(state[genomeId].settingsForIndividualTracks, settings);
-      }
-    );
+    builder.addCase(applyConfiguredTracks.fulfilled, (state, { payload }) => {
+      const { genomeId, trackSettings } = payload;
+      state[genomeId] ??= { settingsForIndividualTracks: {} };
+      Object.assign(state[genomeId].settingsForIndividualTracks, trackSettings);
+    });
     builder.addCase(updateTrackSettingsAndSave.fulfilled, (state, action) => {
       if (!action.payload) {
         return;
       }
-      const { genomeId, settingsForGenome } = action.payload;
-      state[genomeId] = settingsForGenome;
+      const { genomeId, trackIds, setting, isEnabled } = action.payload;
+      for (const trackId of trackIds) {
+        const track = state[genomeId]?.settingsForIndividualTracks[trackId];
+        if (track) {
+          track.settings[setting as keyof typeof track.settings] = isEnabled;
+        }
+      }
     });
     builder.addCase(updateTrackVisibilityAndSave.fulfilled, (state, action) => {
       if (!action.payload) {
         return;
       }
-      const { genomeId, trackId, trackSettings } = action.payload;
-      state[genomeId].settingsForIndividualTracks[trackId] = trackSettings;
+      const { genomeId, trackId, isVisible } = action.payload;
+      const track = state[genomeId]?.settingsForIndividualTracks[trackId];
+      if (track) {
+        (track.settings as { isVisible: boolean }).isVisible = isVisible;
+      }
     });
   }
 });

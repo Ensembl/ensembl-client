@@ -14,51 +14,47 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo } from 'react';
-import { useAppDispatch, useAppSelector } from 'src/store';
+import { useMemo } from 'react';
+import { useAppSelector } from 'src/store';
 import {
   useGenomeTracksQuery,
   useTranscriptomicConfigurationQuery
 } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
-import { restoreTranscriptomicSelections } from 'src/content/app/genome-browser/state/transcriptomic/transcriptomicSlice';
-import browserStorageService from 'src/content/app/genome-browser/services/browserStorageService';
 import { resolveTranscriptomicTracks } from 'src/content/app/genome-browser/helpers/transcriptomic';
+import { TrackType } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 
 // All consumers share RTK Query's cached configuration and the applied membership.
 export default function useResolvedGenomeTracks(genomeId: string) {
-  const dispatch = useAppDispatch();
   const { currentData: categories } = useGenomeTracksQuery(genomeId, {
     skip: !genomeId
   });
   const hasTranscriptomic = !!categories?.some(
     (category) => category.track_category_id === 'transcriptomic'
   );
-  const selectionIds = useAppSelector(
-    (state) => state.browser.transcriptomic[genomeId]
+  const trackSettings = useAppSelector(
+    (state) =>
+      state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
   );
   const configurationQuery = useTranscriptomicConfigurationQuery(genomeId, {
     skip: !hasTranscriptomic
   });
   const configuration = configurationQuery.currentData;
 
-  useEffect(() => {
-    if (hasTranscriptomic && !selectionIds) {
-      dispatch(
-        restoreTranscriptomicSelections({
-          genomeId,
-          selectionIds:
-            browserStorageService.getTranscriptomicSelections()[genomeId] ?? []
-        })
-      );
-    }
-  }, [dispatch, genomeId, hasTranscriptomic, selectionIds]);
-
   const currentData = useMemo(() => {
-    if (
-      !categories ||
-      (hasTranscriptomic &&
-        (!selectionIds || (selectionIds.length > 0 && !configuration)))
-    ) {
+    if (!categories || !hasTranscriptomic) {
+      return categories;
+    }
+    if (!trackSettings) {
+      return undefined;
+    }
+    const trackIds = Object.values(trackSettings)
+      .filter(
+        (track) =>
+          track.trackType === TrackType.REGULAR &&
+          track.configuredCategoryId === 'transcriptomic'
+      )
+      .map(({ id }) => id);
+    if (trackIds.length && !configuration) {
       return undefined;
     }
     return categories.map((category) =>
@@ -67,12 +63,12 @@ export default function useResolvedGenomeTracks(genomeId: string) {
             ...category,
             track_list: resolveTranscriptomicTracks(
               configuration?.selections ?? [],
-              selectionIds ?? []
+              trackIds
             )
           }
         : category
     );
-  }, [categories, hasTranscriptomic, selectionIds, configuration]);
+  }, [categories, hasTranscriptomic, trackSettings, configuration]);
 
-  return { currentData, categories, configurationQuery, selectionIds };
+  return { currentData, categories, configurationQuery };
 }

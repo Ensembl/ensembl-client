@@ -30,12 +30,12 @@ import { GenomeBrowserIdsContext } from 'src/content/app/genome-browser/contexts
 import useGenomeBrowserTracks from 'src/content/app/genome-browser/hooks/useGenomeBrowserTracks';
 import { closeDrawer } from 'src/content/app/genome-browser/state/drawer/drawerSlice';
 import { setActiveGenomeId } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
-import browserStorageService from 'src/content/app/genome-browser/services/browserStorageService';
 import IndexedDB from 'src/services/indexeddb-service';
 import { GB_TRACK_SETTINGS_STORE_NAME } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageConstants';
 import {
   getTrackSettingsForGenome,
-  saveTrackSettingsForGenome
+  saveConfiguredTracks,
+  updateTrackSettings
 } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
 import { buildDefaultRegularTrack } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 import {
@@ -51,6 +51,7 @@ import {
 
 import TrackPanelList from 'src/content/app/genome-browser/components/track-panel/components/track-panel-list/TrackPanelList';
 import Drawer from 'src/content/app/genome-browser/components/drawer/Drawer';
+import type { TranscriptomicSelection } from 'src/content/app/genome-browser/state/types/transcriptomic';
 
 const { tracksApiUrl, browser, toggleTrack, toggleTrackSetting } = vi.hoisted(
   () => ({
@@ -76,7 +77,7 @@ const otherGenomeRun = {
   track_products: [
     { ...brainRun.track_products[0], track_id: otherGenomeTrackId }
   ]
-};
+} satisfies TranscriptomicSelection;
 const configurations = new Map([
   [genomeId, createTranscriptomicConfiguration()],
   [
@@ -154,13 +155,17 @@ function BrowserHarness() {
     </GenomeBrowserIdsContext.Provider>
   );
 }
-async function renderBrowser({
-  selectionIds
-}: { selectionIds?: string[] } = {}) {
-  if (selectionIds) {
-    browserStorageService.updateTranscriptomicSelections({
-      [genomeId]: selectionIds
-    });
+const saveTracks = (genomeId: string, trackIds: string[]) =>
+  saveConfiguredTracks({ genomeId, categoryId: 'transcriptomic', trackIds });
+
+const getConfiguredTrackIds = async (genomeId: string) =>
+  (await getTrackSettingsForGenome(genomeId))
+    .filter((track) => track.configuredCategoryId === 'transcriptomic')
+    .map(({ trackId }) => trackId);
+
+async function renderBrowser({ trackIds }: { trackIds?: string[] } = {}) {
+  if (trackIds) {
+    await saveTracks(genomeId, trackIds);
   }
   const store = configureStore({
     reducer: createRootReducer(),
@@ -204,6 +209,7 @@ const expectTrackSwitch = async (trackId: string, isEnabled: boolean) => {
 };
 const trackA = liverRunA.track_products[0].track_id;
 const trackB = liverRunB.track_products[0].track_id;
+const brainTrackId = brainRun.track_products[0].track_id;
 
 beforeAll(() => worker.start({ onUnhandledRequest: 'error', quiet: true }));
 afterAll(() => worker.stop());
@@ -248,7 +254,7 @@ describe('transcriptomic browser integration', () => {
 
   it('collapses applied root groups independently and keeps Configure available', async () => {
     await renderBrowser({
-      selectionIds: [liverRunA.selection_id, brainRun.selection_id]
+      trackIds: [trackA, brainTrackId]
     });
     const rows = page.getByRole('complementary');
     const liver = rows.getByRole('region', {
@@ -281,7 +287,7 @@ describe('transcriptomic browser integration', () => {
   it.each([liverRunA, liverRunB])(
     'shows description and source for $display_label',
     async (selection) => {
-      await renderBrowser({ selectionIds: [selection.selection_id] });
+      await renderBrowser({ trackIds: [selection.track_products[0].track_id] });
       await page
         .getByRole('complementary')
         .getByRole('button', { name: 'More information' })
@@ -303,10 +309,10 @@ describe('transcriptomic browser integration', () => {
 
   it('changes individual visibility without removing membership, and re-enables on Apply', async () => {
     await renderBrowser({
-      selectionIds: [liverRunA.selection_id, brainRun.selection_id]
+      trackIds: [trackA, brainTrackId]
     });
     await expectTrackSwitch(trackA, true);
-    await expectTrackSwitch(brainRun.track_products[0].track_id, true);
+    await expectTrackSwitch(brainTrackId, true);
     toggleTrack.mockClear();
     const rows = page.getByRole('complementary');
     await rows
@@ -315,7 +321,7 @@ describe('transcriptomic browser integration', () => {
       .click();
     await expectTrackSwitch(trackA, false);
     expect(toggleTrack).not.toHaveBeenCalledWith({
-      trackId: brainRun.track_products[0].track_id,
+      trackId: brainTrackId,
       isEnabled: false
     });
     await expect
@@ -333,7 +339,7 @@ describe('transcriptomic browser integration', () => {
   ])(
     'applies tracks selected outside the current $filter filter',
     async ({ filter, value }) => {
-      await renderBrowser({ selectionIds: [liverRunA.selection_id] });
+      await renderBrowser({ trackIds: [trackA] });
       await expectTrackSwitch(trackA, true);
       await configure();
       toggleTrack.mockClear();
@@ -351,9 +357,7 @@ describe('transcriptomic browser integration', () => {
       expect(toggleTrack).not.toHaveBeenCalled();
       await apply();
       await expectTrackSwitch(trackB, true);
-      expect(
-        browserStorageService.getTranscriptomicSelections()[genomeId]
-      ).toEqual([liverRunA.selection_id, liverRunB.selection_id]);
+      expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA, trackB]);
       const rows = page.getByRole('complementary');
       await expect
         .element(rows.getByText(trackLabels.liverRunB, { exact: true }))
@@ -369,7 +373,7 @@ describe('transcriptomic browser integration', () => {
   );
 
   it('discards draft selections, filters and expansion when the drawer closes', async () => {
-    await renderBrowser({ selectionIds: [liverRunB.selection_id] });
+    await renderBrowser({ trackIds: [trackB] });
     await configure();
     await tissueToggle('Liver').click();
     await page
@@ -395,15 +399,11 @@ describe('transcriptomic browser integration', () => {
   });
 
   it('restores independently saved visibility after reload', async () => {
-    const hidden = buildDefaultRegularTrack(trackA);
-    hidden.settings.isVisible = false;
-    await saveTrackSettingsForGenome(genomeId, [
-      hidden,
-      buildDefaultRegularTrack(trackB)
-    ]);
-    const { screen } = await renderBrowser({
-      selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
+    await saveTracks(genomeId, [trackA, trackB]);
+    await updateTrackSettings(genomeId, buildDefaultRegularTrack(trackA), {
+      isVisible: false
     });
+    const { screen } = await renderBrowser();
     await expectTrackSwitch(trackB, true);
     await screen.unmount();
     toggleTrack.mockClear();
@@ -420,13 +420,15 @@ describe('transcriptomic browser integration', () => {
           .getByText(trackLabels.liverRunA, { exact: true })
       )
       .toBeVisible();
+    await configure();
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('2 of 4 total tracks selected');
   });
 
   it('switches between two configured genomes without mixing catalogues or membership', async () => {
-    browserStorageService.updateTranscriptomicSelections({
-      [genomeId]: [liverRunA.selection_id],
-      [otherGenomeId]: [otherGenomeRun.selection_id]
-    });
+    await saveTracks(genomeId, [trackA]);
+    await saveTracks(otherGenomeId, [otherGenomeTrackId]);
     const { store } = await renderBrowser();
     await expectTrackSwitch(trackA, true);
     toggleTrack.mockClear();
@@ -451,10 +453,10 @@ describe('transcriptomic browser integration', () => {
     await expect
       .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
       .toBeVisible();
-    expect(browserStorageService.getTranscriptomicSelections()).toEqual({
-      [genomeId]: [liverRunA.selection_id],
-      [otherGenomeId]: [otherGenomeRun.selection_id]
-    });
+    expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA]);
+    expect(await getConfiguredTrackIds(otherGenomeId)).toEqual([
+      otherGenomeTrackId
+    ]);
     expect(configurationRequest.mock.calls).toEqual([
       [genomeId],
       [otherGenomeId]
@@ -463,7 +465,7 @@ describe('transcriptomic browser integration', () => {
 
   it('switches off all configured tracks on empty Apply and restores an empty list', async () => {
     const { screen } = await renderBrowser({
-      selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
+      trackIds: [trackA, trackB]
     });
     await expectTrackSwitch(trackA, true);
     await expectTrackSwitch(trackB, true);
@@ -484,17 +486,12 @@ describe('transcriptomic browser integration', () => {
       trackId: trackA,
       isEnabled: true
     });
-    expect(
-      browserStorageService.getTranscriptomicSelections()[genomeId]
-    ).toEqual([]);
+    expect(await getConfiguredTrackIds(genomeId)).toEqual([]);
   });
 
   it('keeps the draft after a rejected Apply and restores previous membership and visibility on reload', async () => {
-    await saveTrackSettingsForGenome(genomeId, [
-      buildDefaultRegularTrack(trackA)
-    ]);
     const { screen } = await renderBrowser({
-      selectionIds: [liverRunA.selection_id]
+      trackIds: [trackA]
     });
     await expectTrackSwitch(trackA, true);
     const savedSettings = await getTrackSettingsForGenome(genomeId);
@@ -505,12 +502,9 @@ describe('transcriptomic browser integration', () => {
       .click();
     await tissueToggle('Liver').click();
     await sampleCheckbox(sampleIds.liverOne).click();
-    vi.spyOn(
-      browserStorageService,
-      'updateTranscriptomicSelections'
-    ).mockImplementationOnce(() => {
-      throw new Error('Storage unavailable');
-    });
+    vi.spyOn(IndexedDB, 'getDB').mockRejectedValueOnce(
+      new Error('Storage unavailable')
+    );
     toggleTrack.mockClear();
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect
@@ -535,9 +529,7 @@ describe('transcriptomic browser integration', () => {
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent('1 of 4 total tracks selected');
-    expect(
-      browserStorageService.getTranscriptomicSelections()[genomeId]
-    ).toEqual([liverRunA.selection_id]);
+    expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA]);
   });
 
   it('disables Apply on configuration failure and offers retry', async () => {

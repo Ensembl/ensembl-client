@@ -24,28 +24,26 @@ import type { GenomicTrack } from 'src/content/app/genome-browser/state/types/tr
 
 export const resolveTranscriptomicTracks = (
   selections: TranscriptomicSelection[],
-  selectedIds: string[]
+  trackIds: string[]
 ): GenomicTrack[] => {
-  const selected = new Set(selectedIds);
-  const tracks = new Map<string, GenomicTrack>();
-  for (const selection of selections) {
-    if (!selected.has(selection.selection_id)) continue;
-    for (const product of selection.track_products) {
-      const { track_id } = product;
-      if (tracks.has(track_id)) continue;
-      tracks.set(track_id, {
+  const selected = new Set(trackIds);
+  return selections
+    .filter(({ track_products: [product] }) => selected.has(product.track_id))
+    .map(
+      (
+        { display_label, track_products: [{ track_id, description, sources }] },
+        index
+      ) => ({
         track_id,
-        label: selection.display_label,
+        label: display_label,
         type: 'regular',
         additional_info: '',
-        description: product.description,
-        sources: product.sources,
+        description,
+        sources,
         on_by_default: true,
-        display_order: tracks.size
-      });
-    }
-  }
-  return [...tracks.values()];
+        display_order: index
+      })
+    );
 };
 
 export const groupTranscriptomicTracks = (
@@ -103,9 +101,7 @@ export const getTranscriptomicFilterOptions = (
         const value = selection.metadata[name]?.toLowerCase();
         if (value === undefined) continue;
         const trackIds = counts.get(value) ?? new Set<string>();
-        selection.track_products.forEach(({ track_id }) =>
-          trackIds.add(track_id)
-        );
+        trackIds.add(selection.track_products[0].track_id);
         counts.set(value, trackIds);
       }
       const selected = new Set(
@@ -150,7 +146,6 @@ export type TranscriptomicSelectionGroup = {
   level: string;
   label: string;
   selections: TranscriptomicSelection[];
-  selectionIds: string[];
   trackIds: string[];
   children: TranscriptomicSelectionGroup[];
 };
@@ -173,13 +168,13 @@ export const groupTranscriptomicSelectionHierarchy = (
         return selection ? [selection] : [];
       });
       const children = visit(node.children, nodePath);
-      const selectionIds = [
+      const trackIds = [
         ...new Set([
-          ...direct.map((selection) => selection.selection_id),
-          ...children.flatMap((child) => child.selectionIds)
+          ...direct.map((selection) => selection.track_products[0].track_id),
+          ...children.flatMap((child) => child.trackIds)
         ])
       ];
-      if (!selectionIds.length) return [];
+      if (!trackIds.length) return [];
       return [
         {
           key: JSON.stringify(nodePath),
@@ -189,15 +184,7 @@ export const groupTranscriptomicSelectionHierarchy = (
             node.value ||
             `Unspecified ${node.level.replaceAll('_', ' ')}`,
           selections: direct,
-          selectionIds,
-          trackIds: [
-            ...new Set([
-              ...direct.flatMap((selection) =>
-                selection.track_products.map(({ track_id }) => track_id)
-              ),
-              ...children.flatMap((child) => child.trackIds)
-            ])
-          ],
+          trackIds,
           children
         }
       ];

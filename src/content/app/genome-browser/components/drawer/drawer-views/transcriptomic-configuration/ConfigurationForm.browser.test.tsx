@@ -19,10 +19,8 @@ import { page, userEvent } from 'vitest/browser';
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { ConfigurationForm } from './TranscriptomicConfiguration';
-import transcriptomic, {
-  restoreTranscriptomicSelections
-} from 'src/content/app/genome-browser/state/transcriptomic/transcriptomicSlice';
 import trackSettings from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
+import { saveConfiguredTracks } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
 import {
   sampleIds,
   trackLabels,
@@ -40,40 +38,38 @@ vi.mock(
   import('src/content/app/genome-browser/services/track-settings/trackSettingsStorageService'),
   async (importOriginal) => ({
     ...(await importOriginal()),
-    updateTrackSettingsForGenome: vi.fn().mockResolvedValue(undefined)
+    saveConfiguredTracks: vi.fn().mockResolvedValue({})
   })
 );
 
 async function renderForm({
   configuration = createTranscriptomicConfiguration(),
-  selectionIds = [],
+  trackIds = [],
   ready = true,
   height,
   width
 }: {
   configuration?: TranscriptomicConfiguration;
-  selectionIds?: string[];
+  trackIds?: string[];
   ready?: boolean;
   height?: number;
   width?: number;
 } = {}) {
   const store = configureStore({
-    reducer: { browser: combineReducers({ transcriptomic, trackSettings }) }
+    reducer: { browser: combineReducers({ trackSettings }) }
   });
-  store.dispatch(restoreTranscriptomicSelections({ genomeId, selectionIds }));
-  const screen = await render(
+  await render(
     <Provider store={store}>
       <div className={styles.panel} style={{ height, width }}>
         <ConfigurationForm
           genomeId={genomeId}
           configuration={configuration}
-          selectionIds={selectionIds}
+          trackIds={trackIds}
           ready={ready}
         />
       </div>
     </Provider>
   );
-  return { screen, store };
 }
 const maleFilter = () =>
   page
@@ -82,7 +78,10 @@ const maleFilter = () =>
 const apply = () =>
   page.getByRole('button', { name: 'Apply', exact: true }).click();
 
-beforeEach(() => localStorage.clear());
+const trackA = liverRunA.track_products[0].track_id;
+const trackB = liverRunB.track_products[0].track_id;
+
+beforeEach(() => vi.clearAllMocks());
 
 describe('<ConfigurationForm />', () => {
   it('shows labelled metadata for a run on hover', async () => {
@@ -228,7 +227,7 @@ describe('<ConfigurationForm />', () => {
 
   it('shows all track types with no checks and narrows to checked types', async () => {
     await renderForm({
-      selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
+      trackIds: [trackA, trackB]
     });
     const types = page.getByRole('region', {
       name: 'Track type filter',
@@ -476,7 +475,7 @@ describe('<ConfigurationForm />', () => {
 
   it('changes only visible selections when toggling a filtered group', async () => {
     await renderForm({
-      selectionIds: [liverRunA.selection_id, liverRunB.selection_id]
+      trackIds: [trackA, trackB]
     });
     const clearFilters = page.getByRole('button', { name: 'Clear filters' });
     const liver = page.getByRole('button', { name: 'Liver', exact: true });
@@ -519,8 +518,7 @@ describe('<ConfigurationForm />', () => {
   });
 
   it('clears draft selections without changing filters or applied state', async () => {
-    const selectionIds = [liverRunA.selection_id];
-    const { store } = await renderForm({ selectionIds });
+    await renderForm({ trackIds: [trackA] });
     await maleFilter().click();
     await page.getByRole('button', { name: 'Clear selections' }).click();
     await expect.element(maleFilter()).toBeChecked();
@@ -529,13 +527,13 @@ describe('<ConfigurationForm />', () => {
       .toHaveTextContent(
         '0 of 4 total tracks selected · Filters hide 3 tracks'
       );
-    expect(store.getState().browser.transcriptomic[genomeId]).toEqual(
-      selectionIds
-    );
+    expect(saveConfiguredTracks).not.toHaveBeenCalled();
     await apply();
-    await expect
-      .poll(() => store.getState().browser.transcriptomic[genomeId])
-      .toEqual([]);
+    expect(saveConfiguredTracks).toHaveBeenCalledExactlyOnceWith({
+      genomeId,
+      categoryId: 'transcriptomic',
+      trackIds: []
+    });
   });
 
   it('opens core filter groups and collapses extra filter groups by default', async () => {
@@ -638,7 +636,7 @@ describe('<ConfigurationForm />', () => {
   });
 
   it('reveals matches in collapsed groups and restores expansion after searching', async () => {
-    await renderForm({ selectionIds: [liverRunB.selection_id] });
+    await renderForm({ trackIds: [trackB] });
     await maleFilter().click();
     const filters = page.getByRole('region', { name: 'Selection filters' });
     const search = filters.getByRole('searchbox', {
@@ -752,9 +750,7 @@ describe('<ConfigurationForm />', () => {
   });
 
   it('keeps zero-result filters removable and applies hidden selections', async () => {
-    const { store } = await renderForm({
-      selectionIds: [liverRunA.selection_id]
-    });
+    await renderForm({ trackIds: [trackA] });
     await maleFilter().click();
     const unknown = page
       .getByRole('region', { name: 'Sex filter', exact: true })
@@ -786,9 +782,11 @@ describe('<ConfigurationForm />', () => {
       )
       .toBeVisible();
     await apply();
-    await expect
-      .poll(() => store.getState().browser.transcriptomic[genomeId])
-      .toEqual([liverRunA.selection_id]);
+    expect(saveConfiguredTracks).toHaveBeenCalledExactlyOnceWith({
+      genomeId,
+      categoryId: 'transcriptomic',
+      trackIds: [trackA]
+    });
     // A checked value with no matches can still be unchecked to recover results.
     await maleFilter().click();
     await expect

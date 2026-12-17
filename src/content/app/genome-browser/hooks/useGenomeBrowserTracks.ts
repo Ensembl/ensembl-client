@@ -62,7 +62,7 @@ import type { FocusObject } from 'src/shared/types/focus-object/focusObjectTypes
 
 const useGenomeBrowserTracks = () => {
   const genomeId = useAppSelector(getBrowserActiveGenomeId);
-  const { currentData: trackCategories } = useResolvedGenomeTracks(
+  const { currentData: trackCategories, categories } = useResolvedGenomeTracks(
     genomeId ?? ''
   );
   const focusObject = useAppSelector(getBrowserActiveFocusObject); // should we think about what to do if there is no focus object
@@ -84,9 +84,9 @@ const useGenomeBrowserTracks = () => {
     // skip the effect if track categories have not yet been fetched
     // or if they have already been set
     if (
-      !trackCategories ||
+      !categories ||
       !genomeId ||
-      hasTrackSettingsForCategories(trackCategories, trackSettingsForGenome)
+      hasTrackSettingsForCategories(categories, trackSettingsForGenome)
     ) {
       return;
     }
@@ -95,7 +95,7 @@ const useGenomeBrowserTracks = () => {
     initialiseTrackSettingsForGenome({
       genomeId,
       dispatch,
-      trackCategories,
+      trackCategories: categories,
       focusObject,
       existingSettings: trackSettingsForGenome,
       isCancelled: () => cancelled
@@ -103,13 +103,7 @@ const useGenomeBrowserTracks = () => {
     return () => {
       cancelled = true;
     };
-  }, [
-    trackCategories,
-    focusObject,
-    genomeId,
-    trackSettingsForGenome,
-    dispatch
-  ]);
+  }, [categories, focusObject, genomeId, trackSettingsForGenome, dispatch]);
 
   // make sure to tell genome browser to hide tracks that a given genome doesn't have
   useEffect(() => {
@@ -168,15 +162,17 @@ const initialiseTrackSettingsForGenome = async (params: {
   const trackSettingsForGenome = prepareTrackSettings(params);
   const restoredTrackSettings = await restoreTrackSettingsForGenome(genomeId);
 
-  for (const trackId in trackSettingsForGenome) {
-    const storedTrackData = restoredTrackSettings.find(
-      (item) => trackId === item.trackId
-    );
-    if (storedTrackData) {
-      trackSettingsForGenome[trackId].settings = {
-        ...trackSettingsForGenome[trackId].settings,
-        ...storedTrackData.settings
-      };
+  for (const {
+    trackId,
+    configuredCategoryId,
+    settings
+  } of restoredTrackSettings) {
+    const track = configuredCategoryId
+      ? { ...buildDefaultRegularTrack(trackId), configuredCategoryId }
+      : trackSettingsForGenome[trackId];
+    if (track) {
+      track.settings = { ...track.settings, ...settings };
+      trackSettingsForGenome[trackId] = track;
     }
   }
 

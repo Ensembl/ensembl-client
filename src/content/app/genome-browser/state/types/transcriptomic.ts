@@ -24,7 +24,7 @@ export type TranscriptomicSelection = {
   run_accessions?: string[];
   data_type: string;
   metadata: Record<string, string | null>;
-  track_products: TranscriptomicTrackProduct[];
+  track_products: [TranscriptomicTrackProduct];
 };
 
 export type TranscriptomicTrackProduct = {
