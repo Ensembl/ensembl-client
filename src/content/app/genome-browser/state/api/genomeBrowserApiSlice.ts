@@ -48,9 +48,16 @@ type GeneQueryParams = { genomeId: string; geneId: string };
 type TranscriptQueryParams = { genomeId: string; transcriptId: string };
 type RegionQueryParams = { genomeId: string; regionName: string };
 type VariantQueryParams = { genomeId: string; variantId: string };
-type TrackCategoryConfigurationQueryParams = {
+
+type TrackCategoryConfigurationById = {
+  transcriptomic: TranscriptomicConfiguration;
+};
+type ConfigurableTrackCategoryId = keyof TrackCategoryConfigurationById;
+type TrackCategoryConfigurationQueryParams<
+  CategoryId extends ConfigurableTrackCategoryId = ConfigurableTrackCategoryId
+> = {
   genomeId: string;
-  categoryId: 'transcriptomic';
+  categoryId: CategoryId;
 };
 
 type TrackPanelGeneWithPaginatedTranscripts = Omit<
@@ -135,7 +142,7 @@ type GenomeTrackCategoriesResponse = {
 const genomeBrowserRestApiSlice = restApiSlice.injectEndpoints({
   endpoints: (builder) => ({
     trackCategoryConfiguration: builder.query<
-      TranscriptomicConfiguration,
+      TrackCategoryConfigurationById[ConfigurableTrackCategoryId],
       TrackCategoryConfigurationQueryParams
     >({
       query: ({ genomeId, categoryId }) => ({
@@ -167,5 +174,24 @@ export const {
   useGbVariantQuery
 } = genomeBrowserApiSlice;
 
-export const { useGenomeTracksQuery, useTrackCategoryConfigurationQuery } =
-  genomeBrowserRestApiSlice;
+export const { useGenomeTracksQuery } = genomeBrowserRestApiSlice;
+
+export const useTrackCategoryConfigurationQuery = <
+  CategoryId extends ConfigurableTrackCategoryId
+>(
+  params: TrackCategoryConfigurationQueryParams<CategoryId>,
+  options?: { skip?: boolean }
+) => {
+  const { currentData, ...query } =
+    genomeBrowserRestApiSlice.useTrackCategoryConfigurationQuery(
+      params,
+      options
+    );
+
+  return {
+    ...query,
+    // currentData uses the cache entry for the requested genome and category.
+    currentData: currentData as
+      TrackCategoryConfigurationById[CategoryId] | undefined
+  };
+};
