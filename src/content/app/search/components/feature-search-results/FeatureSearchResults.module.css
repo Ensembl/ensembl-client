@@ -56,9 +56,15 @@
   vertical-align: middle;
 }
 
-.resultsTable .tableHeaderForButton,
-.resultsTable .tableCellForButton {
-  padding-left: 0;
+.resultsTable .tableCellForButton > a {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.resultsTable .tableHeaderForButton + .tableHeaderForButton,
+.resultsTable .tableCellForButton + .tableCellForButton {
+  padding-left: 6px;
 }
 
 .speciesName [data-part="common-name"],
