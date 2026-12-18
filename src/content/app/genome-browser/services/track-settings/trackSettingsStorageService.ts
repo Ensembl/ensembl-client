@@ -155,7 +155,7 @@ export const saveConfiguredTracks = async ({
     'readwrite'
   );
   const tracks = transaction.store;
-  // A failed request can reject the transaction while awaiting another request.
+  // Avoid an unhandled rejection if the transaction aborts before we await it.
   const done = transaction.done;
   void done.catch(() => {});
 
@@ -194,7 +194,7 @@ export const saveConfiguredTracks = async ({
     try {
       transaction.abort();
     } catch {
-      // A failed IndexedDB request may already have aborted the transaction.
+      // IndexedDB may have already aborted the transaction.
     }
     await done.catch(() => {});
     throw error;

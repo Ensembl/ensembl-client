@@ -65,7 +65,7 @@ const useGenomeBrowserTracks = () => {
   const { currentData: trackCategories, categories } = useResolvedGenomeTracks(
     genomeId ?? ''
   );
-  const focusObject = useAppSelector(getBrowserActiveFocusObject); // should we think about what to do if there is no focus object
+  const focusObject = useAppSelector(getBrowserActiveFocusObject);
   const trackSettingsForGenome =
     useAppSelector(getAllTrackSettings)?.settingsForIndividualTracks;
   const visibleTrackIds = useAppSelector(getDisplayedTrackIds); // get list of ids of tracks currently rendered in genome browser
@@ -185,7 +185,6 @@ const initialiseTrackSettingsForGenome = async (params: {
   );
 };
 
-// NOTE: this function should probably be responsible for reading stored track data? But remember that this is an asynchronous operation
 const prepareTrackSettings = ({
   trackCategories,
   focusObject
@@ -223,19 +222,9 @@ const prepareTrackSettings = ({
   return defaultTrackSettings;
 };
 
-/**
- * Below function is a somewhat hacky guard against a race condition that occurs when reading focus track settings
- * as opposed to other (genomic) track settings. It seems that focus track settings get read earlier —
- * probably because the useFocusTrack hook above is executed before the useGenomicTracks —
- * which results in incorrectly setting the visibility of genomic tracks to false.
- *
- * Thus, what the function below is doing is making sure that the track settings object has settings
- * for genomic tracks, and therefore is good to be used for sending a message to the genome browser
- * about track visibility.
- *
- * This hack is probably good for now; but the race condition suggests that there is an underlying
- * problem with event coordination, and that we should probably look into refactoring.
- */
+// Wait for genomic track settings before hiding tracks from the previous genome.
+// Check the first genomic track so focus settings alone can't trigger cleanup.
+// Passing the check doesn’t guarantee the full list is ready.
 const hasGenomicTrackSettings = (
   trackSettings: TrackSettingsPerTrack,
   trackCategories: GenomeTrackCategory[]

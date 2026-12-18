@@ -103,8 +103,7 @@ const useGenomicTracks = (
   }, [trackSettingsForGenome, genomeBrowser, toggleTrackSetting]);
 };
 
-// Create a list of tracks to enable in the genome browser.
-// Assume that all tracks should be enabled by default
+// Use the Track API default when a track has no visibility setting.
 const prepareTrackIdsList = ({
   trackGroups,
   trackSettings,

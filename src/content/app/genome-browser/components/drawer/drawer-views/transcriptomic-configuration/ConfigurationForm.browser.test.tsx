@@ -714,7 +714,7 @@ describe('<ConfigurationForm />', () => {
     await expect.element(unknown).not.toBeInTheDocument();
     expect(cohort.getByRole('checkbox').all()).toHaveLength(3);
     await maleFilter().click();
-    // Other groups narrow, but alternatives within sex remain selectable.
+    // The Female checkbox stays available when Male is checked.
     await expect.element(female).toBeVisible();
     await expect.element(female).toHaveAccessibleDescription('2');
     await expect
@@ -787,7 +787,7 @@ describe('<ConfigurationForm />', () => {
       categoryId: 'transcriptomic',
       trackIds: [trackA]
     });
-    // A checked value with no matches can still be unchecked to recover results.
+    // Unchecking Male brings back the matching tracks.
     await maleFilter().click();
     await expect
       .element(page.getByRole('status'))

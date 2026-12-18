@@ -43,10 +43,10 @@ export type TranscriptomicConfiguration = {
 };
 
 export type TranscriptomicHierarchyNode = {
-  // Group identities describe the UI; selectable tracks use track_products UUIDs.
   level: string;
   value: string | null;
   display_label: string | null;
+  // IDs of the entries in the configuration's selections array for this group.
   selection_ids: string[];
   children: TranscriptomicHierarchyNode[];
 };

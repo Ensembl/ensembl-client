@@ -190,7 +190,8 @@ export const useTrackCategoryConfigurationQuery = <
 
   return {
     ...query,
-    // currentData uses the cache entry for the requested genome and category.
+    // currentData comes from this request's genome and category, so it has
+    // the response type for that category.
     currentData: currentData as
       TrackCategoryConfigurationById[CategoryId] | undefined
   };

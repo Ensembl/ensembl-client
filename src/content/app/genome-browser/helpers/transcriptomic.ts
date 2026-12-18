@@ -88,7 +88,8 @@ export const getTranscriptomicFilterOptions = (
   const options: TranscriptomicConfiguration['filters'] = {};
   for (const [category, fields] of Object.entries(configuration.filters)) {
     for (const [name, values] of Object.entries(fields)) {
-      // Ignore this field's choices so users can add alternatives within it.
+      // Use the other filters to count matches so users can still choose
+      // several values in this group.
       const matching = filterTranscriptomicSelections(
         configuration.selections,
         {
@@ -117,7 +118,7 @@ export const getTranscriptomicFilterOptions = (
           value,
           count: counts.get(value.toLowerCase())?.size ?? 0
         }))
-        // Keep checked values available for removal, even if no runs match.
+        // Show checked values with zero matches so users can clear them.
         .filter(
           ({ value, count }) => count > 0 || selected.has(value.toLowerCase())
         );

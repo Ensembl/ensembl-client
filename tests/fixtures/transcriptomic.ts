@@ -19,8 +19,8 @@ import type {
   TranscriptomicSelection
 } from 'src/content/app/genome-browser/state/types/transcriptomic';
 
-// Small synthetic catalogue with different hierarchy depths and all four products.
-// A/B share a sample; A/C share a filter value. Selection IDs differ from UUIDs.
+// Example tracks with shared samples and filter values. Selection IDs differ
+// from track UUIDs so tests can tell which one the client uses.
 export const genomeId = 'test-genome';
 export const otherGenomeId = 'other-genome';
 export const sampleIds = {
@@ -136,7 +136,7 @@ export const createTranscriptomicConfiguration =
     genome_id: genomeId,
     track_count: 4,
     selections: structuredClone([liverRunA, liverRunB, liverRunC, brainRun]),
-    // API order deliberately differs from flat selection order.
+    // The hierarchy puts Brain first so tests can check the sidebar group order.
     selection_hierarchy: [
       {
         level: 'tissue',

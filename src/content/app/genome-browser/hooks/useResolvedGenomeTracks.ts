@@ -23,7 +23,8 @@ import {
 import { resolveTranscriptomicTracks } from 'src/content/app/genome-browser/helpers/transcriptomic';
 import { TrackType } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 
-// All consumers share RTK Query's cached configuration and the applied membership.
+// Add the tracks selected in the transcriptomic drawer to the Track API track
+// list. The cached transcriptomic configuration supplies their names and details.
 export default function useResolvedGenomeTracks(genomeId: string) {
   const categoryId = 'transcriptomic';
   const { currentData: categories } = useGenomeTracksQuery(genomeId, {
