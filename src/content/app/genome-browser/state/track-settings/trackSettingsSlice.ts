@@ -126,13 +126,14 @@ export const applyConfiguredTracks = createAsyncThunk(
   async (
     params: Parameters<
       typeof trackSettingsStorageService.saveConfiguredTracks
-    >[0]
+    >[0],
+    { dispatch }
   ) => {
-    return {
-      genomeId: params.genomeId,
-      trackSettings:
-        await trackSettingsStorageService.saveConfiguredTracks(params)
-    };
+    const trackSettings =
+      await trackSettingsStorageService.saveConfiguredTracks(params);
+    dispatch(
+      mergeTrackSettingsForGenome({ genomeId: params.genomeId, trackSettings })
+    );
   }
 );
 
@@ -226,7 +227,7 @@ const trackSettingsSlice = createSlice({
   name: 'genome-track-settings',
   initialState,
   reducers: {
-    setInitialTrackSettingsForGenome(
+    mergeTrackSettingsForGenome(
       state,
       action: PayloadAction<{
         genomeId: string;
@@ -261,11 +262,6 @@ const trackSettingsSlice = createSlice({
     }
   },
   extraReducers: (builder) => {
-    builder.addCase(applyConfiguredTracks.fulfilled, (state, { payload }) => {
-      const { genomeId, trackSettings } = payload;
-      state[genomeId] ??= { settingsForIndividualTracks: {} };
-      Object.assign(state[genomeId].settingsForIndividualTracks, trackSettings);
-    });
     builder.addCase(updateTrackSettingsAndSave.fulfilled, (state, action) => {
       if (!action.payload) {
         return;
@@ -292,7 +288,7 @@ const trackSettingsSlice = createSlice({
 });
 
 export const {
-  setInitialTrackSettingsForGenome,
+  mergeTrackSettingsForGenome,
   deleteTrackSettingsForGenome,
   addSettingsForTrack
 } = trackSettingsSlice.actions;

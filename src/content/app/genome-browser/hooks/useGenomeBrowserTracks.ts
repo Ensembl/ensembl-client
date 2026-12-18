@@ -37,7 +37,7 @@ import { getDisplayedTrackIds } from 'src/content/app/genome-browser/state/displ
 import { getSelectedTrackPanelTab } from 'src/content/app/genome-browser/state/track-panel/trackPanelSelectors';
 
 import {
-  setInitialTrackSettingsForGenome,
+  mergeTrackSettingsForGenome,
   type TrackSettingsPerTrack
 } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
 import {
@@ -178,7 +178,7 @@ const initialiseTrackSettingsForGenome = async (params: {
 
   if (params.isCancelled()) return;
   dispatch(
-    setInitialTrackSettingsForGenome({
+    mergeTrackSettingsForGenome({
       genomeId,
       trackSettings: { ...trackSettingsForGenome, ...params.existingSettings }
     })
