@@ -34,6 +34,7 @@ const SequenceViewerLaunchbarButton = () => {
       description="Sequence viewer"
       icon={SequenceViewerIcon}
       enabled={true}
+      isNewApp={true}
     />
   );
 };

@@ -34,6 +34,7 @@ export type LaunchbarButtonProps = {
   enabled?: boolean;
   isActive?: boolean;
   isClickableWhenActive?: boolean;
+  isNewApp?: boolean;
 };
 
 const LaunchbarButton = (props: LaunchbarButtonProps) => {
@@ -51,6 +52,7 @@ const LaunchbarButton = (props: LaunchbarButtonProps) => {
       {...props}
       enabled={isButtonEnabled}
       isActive={isActive}
+      isNewApp={!!props.isNewApp}
     />
   );
 
@@ -85,6 +87,9 @@ const LaunchbarButtonContent = memo(
     return (
       <>
         <div ref={hoverRef} className={elementClasses}>
+          { props.isNewApp && (
+            <NewBadge />
+          ) }
           <Icon />
         </div>
         {props.description && isHovered && (
@@ -96,5 +101,13 @@ const LaunchbarButtonContent = memo(
     );
   }
 );
+
+const NewBadge = () => {
+  return (
+    <div className={styles.newBadge}>
+      New
+    </div>
+  );
+};
 
 export default LaunchbarButton;
