@@ -25,7 +25,10 @@ import { TrackType } from 'src/content/app/genome-browser/state/track-settings/t
 
 // Add the tracks selected in the transcriptomic drawer to the Track API track
 // list. The cached transcriptomic configuration supplies their names and details.
-export default function useResolvedGenomeTracks(genomeId: string) {
+export default function useResolvedGenomeTracks(
+  genomeId: string,
+  { loadConfiguration = false } = {}
+) {
   const categoryId = 'transcriptomic';
   const { currentData: categories } = useGenomeTracksQuery(genomeId, {
     skip: !genomeId
@@ -37,9 +40,20 @@ export default function useResolvedGenomeTracks(genomeId: string) {
     (state) =>
       state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
   );
+  const trackIds = useMemo(
+    () =>
+      Object.values(trackSettings ?? {})
+        .filter(
+          (track) =>
+            track.trackType === TrackType.REGULAR &&
+            track.configuredCategoryId === categoryId
+        )
+        .map(({ id }) => id),
+    [trackSettings]
+  );
   const configurationQuery = useTrackCategoryConfigurationQuery(
     { genomeId, categoryId },
-    { skip: !hasTranscriptomic }
+    { skip: !hasTranscriptomic || (!loadConfiguration && !trackIds.length) }
   );
   const configuration = configurationQuery.currentData;
 
@@ -50,28 +64,21 @@ export default function useResolvedGenomeTracks(genomeId: string) {
     if (!trackSettings) {
       return undefined;
     }
-    const trackIds = Object.values(trackSettings)
-      .filter(
-        (track) =>
-          track.trackType === TrackType.REGULAR &&
-          track.configuredCategoryId === categoryId
-      )
-      .map(({ id }) => id);
-    if (trackIds.length && !configuration) {
-      return undefined;
+    if (!configuration || !trackIds.length) {
+      return categories;
     }
     return categories.map((category) =>
       category.track_category_id === categoryId
         ? {
             ...category,
             track_list: resolveTranscriptomicTracks(
-              configuration?.selections ?? [],
+              configuration.selections,
               trackIds
             )
           }
         : category
     );
-  }, [categories, hasTranscriptomic, trackSettings, configuration]);
+  }, [categories, hasTranscriptomic, trackSettings, configuration, trackIds]);
 
   return { currentData, categories, configurationQuery };
 }

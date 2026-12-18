@@ -218,9 +218,11 @@ afterEach(() => {
 });
 
 describe('transcriptomic browser integration', () => {
-  it('applies visible and hidden selections from one cached configuration', async () => {
+  it('loads the configuration on Configure and reuses it when applying selections', async () => {
     await renderBrowser();
     await switched(referenceTrack.track_id, true);
+    expect(configurationRequest).not.toHaveBeenCalled();
+
     await configure();
     await expandLiver();
     await selectSample();
@@ -385,11 +387,12 @@ describe('transcriptomic browser integration', () => {
     expect(toggleTrack).not.toHaveBeenCalled();
   });
 
-  it('disables Apply after a configuration error and offers retry', async () => {
+  it('loads ordinary tracks when configuration fails and restores saved tracks on retry', async () => {
     worker.use(
       http.get(configurationUrl, () => new HttpResponse(null, { status: 404 }))
     );
-    await renderBrowser();
+    await renderBrowser([trackA]);
+    await switched(referenceTrack.track_id, true);
     await configure();
     await expect
       .element(page.getByRole('alert'))
@@ -404,5 +407,6 @@ describe('transcriptomic browser integration', () => {
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
 
     await expect.element(applyButton).toBeEnabled();
+    await switched(trackA, true);
   });
 });

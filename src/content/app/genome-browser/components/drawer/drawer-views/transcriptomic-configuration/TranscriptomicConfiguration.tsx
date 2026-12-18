@@ -45,7 +45,12 @@ export default function TranscriptomicConfiguration({
 }: {
   genomeId: string;
 }) {
-  const { configurationQuery, currentData } = useResolvedGenomeTracks(genomeId);
+  const { configurationQuery, currentData } = useResolvedGenomeTracks(
+    genomeId,
+    {
+      loadConfiguration: true
+    }
+  );
   const settings = useAppSelector(
     (state) =>
       state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
