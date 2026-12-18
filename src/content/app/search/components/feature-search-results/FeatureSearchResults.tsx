@@ -86,8 +86,8 @@ export const FeatureSearchResults = (props: {
   );
 
   return (
-    <div className={styles.resultsWrapper}>
-      <Table stickyHeader={true} className={styles.resultsTable}>
+    <div className={styles.tableScrollContainer}>
+      <Table className={styles.resultsTable}>
         <thead>
           <tr>
             <th>
@@ -103,8 +103,12 @@ export const FeatureSearchResults = (props: {
             <th>
               <span className={styles.capitalized}>{featureType}</span>
             </th>
-            <th className={styles.tableHeaderForButton}>Genome Browser</th>
-            <th className={styles.tableHeaderForButton}>Feature explorer</th>
+            <th className={styles.tableHeaderForButton}>
+              <span>Genome Browser</span>
+            </th>
+            <th className={styles.tableHeaderForButton}>
+              <span>Feature explorer</span>
+            </th>
           </tr>
         </thead>
         <tbody>

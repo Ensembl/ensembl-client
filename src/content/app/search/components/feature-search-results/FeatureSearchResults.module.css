@@ -18,15 +18,12 @@
   font-weight: var(--font-weight-bold);
 }
 
-.resultsWrapper {
-  height: 100%;
-  width: 800px;
-  max-width: 100%;
-  overflow-y: auto;
+.tableScrollContainer {
+  overflow-x: auto;
 }
 
 .resultsTable {
-  width: 100%;
+  width: max-content;
 
   --table-background: var(--color-light-grey);
 }
@@ -47,6 +44,12 @@
 
 .resultsTable .tableHeaderForButton {
   text-align: center;
+}
+
+.tableHeaderForButton > span {
+  display: block;
+  width: min-content;
+  margin-inline: auto;
 }
 
 .resultsTable .tableCellForButton {
