@@ -42,11 +42,16 @@ import { transformGeneInResponse } from 'src/shared/helpers/coreApiHelpers';
 
 import type { GenomeTrackCategory } from 'src/content/app/genome-browser/state/types/tracks';
 import type { TrackPanelGene } from '../types/track-panel-gene';
+import type { TranscriptomicConfiguration } from '../types/transcriptomic';
 
 type GeneQueryParams = { genomeId: string; geneId: string };
 type TranscriptQueryParams = { genomeId: string; transcriptId: string };
 type RegionQueryParams = { genomeId: string; regionName: string };
 type VariantQueryParams = { genomeId: string; variantId: string };
+type TrackCategoryConfigurationQueryParams = {
+  genomeId: string;
+  categoryId: 'transcriptomic';
+};
 
 type TrackPanelGeneWithPaginatedTranscripts = Omit<
   TrackPanelGene,
@@ -123,20 +128,18 @@ const genomeBrowserApiSlice = graphqlApiSlice.injectEndpoints({
   })
 });
 
-import type { TranscriptomicConfiguration } from '../types/transcriptomic';
-
 type GenomeTrackCategoriesResponse = {
   track_categories: GenomeTrackCategory[];
 };
 
 const genomeBrowserRestApiSlice = restApiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    transcriptomicConfiguration: builder.query<
+    trackCategoryConfiguration: builder.query<
       TranscriptomicConfiguration,
-      string
+      TrackCategoryConfigurationQueryParams
     >({
-      query: (genomeId) => ({
-        url: `${config.tracksApiBaseUrl}/configuration/${genomeId}/transcriptomic`
+      query: ({ genomeId, categoryId }) => ({
+        url: `${config.tracksApiBaseUrl}/configuration/${genomeId}/${categoryId}`
       })
     }),
     genomeTracks: builder.query<GenomeTrackCategory[], string>({
@@ -164,5 +167,5 @@ export const {
   useGbVariantQuery
 } = genomeBrowserApiSlice;
 
-export const { useGenomeTracksQuery, useTranscriptomicConfigurationQuery } =
+export const { useGenomeTracksQuery, useTrackCategoryConfigurationQuery } =
   genomeBrowserRestApiSlice;

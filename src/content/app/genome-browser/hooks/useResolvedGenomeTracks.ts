@@ -18,26 +18,28 @@ import { useMemo } from 'react';
 import { useAppSelector } from 'src/store';
 import {
   useGenomeTracksQuery,
-  useTranscriptomicConfigurationQuery
+  useTrackCategoryConfigurationQuery
 } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
 import { resolveTranscriptomicTracks } from 'src/content/app/genome-browser/helpers/transcriptomic';
 import { TrackType } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 
 // All consumers share RTK Query's cached configuration and the applied membership.
 export default function useResolvedGenomeTracks(genomeId: string) {
+  const categoryId = 'transcriptomic';
   const { currentData: categories } = useGenomeTracksQuery(genomeId, {
     skip: !genomeId
   });
   const hasTranscriptomic = !!categories?.some(
-    (category) => category.track_category_id === 'transcriptomic'
+    (category) => category.track_category_id === categoryId
   );
   const trackSettings = useAppSelector(
     (state) =>
       state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
   );
-  const configurationQuery = useTranscriptomicConfigurationQuery(genomeId, {
-    skip: !hasTranscriptomic
-  });
+  const configurationQuery = useTrackCategoryConfigurationQuery(
+    { genomeId, categoryId },
+    { skip: !hasTranscriptomic }
+  );
   const configuration = configurationQuery.currentData;
 
   const currentData = useMemo(() => {
@@ -51,14 +53,14 @@ export default function useResolvedGenomeTracks(genomeId: string) {
       .filter(
         (track) =>
           track.trackType === TrackType.REGULAR &&
-          track.configuredCategoryId === 'transcriptomic'
+          track.configuredCategoryId === categoryId
       )
       .map(({ id }) => id);
     if (trackIds.length && !configuration) {
       return undefined;
     }
     return categories.map((category) =>
-      category.track_category_id === 'transcriptomic'
+      category.track_category_id === categoryId
         ? {
             ...category,
             track_list: resolveTranscriptomicTracks(
