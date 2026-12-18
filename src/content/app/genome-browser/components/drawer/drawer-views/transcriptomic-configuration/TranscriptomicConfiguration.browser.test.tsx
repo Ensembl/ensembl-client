@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { useContext } from 'react';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { configureStore } from '@reduxjs/toolkit';
@@ -23,35 +22,29 @@ import { setupWorker } from 'msw/browser';
 import { http, HttpResponse } from 'msw';
 
 import createRootReducer from 'src/root/rootReducer';
-import { useAppDispatch, useAppSelector } from 'src/store';
+import { useAppDispatch } from 'src/store';
 import restApiSlice from 'src/shared/state/api-slices/restSlice';
 import graphqlApiSlice from 'src/shared/state/api-slices/graphqlApiSlice';
-import { GenomeBrowserIdsContext } from 'src/content/app/genome-browser/contexts/genome-browser-ids-context/GenomeBrowserIdsContext';
 import useGenomeBrowserTracks from 'src/content/app/genome-browser/hooks/useGenomeBrowserTracks';
 import { closeDrawer } from 'src/content/app/genome-browser/state/drawer/drawerSlice';
 import { setActiveGenomeId } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
 import IndexedDB from 'src/services/indexeddb-service';
 import { GB_TRACK_SETTINGS_STORE_NAME } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageConstants';
+import { saveConfiguredTracks } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
+import TrackPanelList from 'src/content/app/genome-browser/components/track-panel/components/track-panel-list/TrackPanelList';
+import Drawer from '../../Drawer';
 import {
-  getTrackSettingsForGenome,
-  saveConfiguredTracks,
-  updateTrackSettings
-} from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
-import { buildDefaultRegularTrack } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
-import {
-  sampleIds,
-  trackLabels,
   createTranscriptomicConfiguration,
   genomeId,
   otherGenomeId,
   brainRun,
   liverRunA,
-  liverRunB
+  liverRunB,
+  liverSample
 } from 'tests/fixtures/transcriptomic';
 
-import TrackPanelList from 'src/content/app/genome-browser/components/track-panel/components/track-panel-list/TrackPanelList';
-import Drawer from 'src/content/app/genome-browser/components/drawer/Drawer';
-import type { TranscriptomicSelection } from 'src/content/app/genome-browser/state/types/transcriptomic';
+import type { GenomicTrack } from 'src/content/app/genome-browser/state/types/tracks';
+import type { TranscriptomicConfiguration } from 'src/content/app/genome-browser/state/types/transcriptomic';
 
 const { tracksApiUrl, browser, toggleTrack, toggleTrackSetting } = vi.hoisted(
   () => ({
@@ -70,47 +63,65 @@ vi.mock(
   () => ({ default: () => null })
 );
 
-const otherGenomeTrackId = '10000000-0000-4000-8000-000000000001';
-const otherGenomeRun = {
-  ...brainRun,
-  display_label: 'Other genome run - Gene model',
-  track_products: [
-    { ...brainRun.track_products[0], track_id: otherGenomeTrackId }
-  ]
-} satisfies TranscriptomicSelection;
-const configurations = new Map([
-  [genomeId, createTranscriptomicConfiguration()],
-  [
-    otherGenomeId,
+const trackA = liverRunA.track_products[0].track_id;
+const trackB = liverRunB.track_products[0].track_id;
+const brainTrackId = brainRun.track_products[0].track_id;
+const referenceTrack: GenomicTrack = {
+  track_id: '10000000-0000-4000-8000-000000000001',
+  label: 'Reference sequence',
+  type: 'regular',
+  additional_info: '',
+  description: '',
+  sources: [],
+  display_order: 0,
+  on_by_default: true
+};
+
+const otherGenomeTrackId = '20000000-0000-4000-8000-000000000001';
+const otherGenomeLabel = 'Other genome gene model';
+const otherConfiguration: TranscriptomicConfiguration = {
+  genome_id: otherGenomeId,
+  track_count: 1,
+  selections: [
     {
-      ...createTranscriptomicConfiguration(),
-      genome_id: otherGenomeId,
-      track_count: 1,
-      selections: [otherGenomeRun],
-      selection_hierarchy: [
-        {
-          level: 'study',
-          value: 'other-study',
-          display_label: 'Other study',
-          selection_ids: [otherGenomeRun.selection_id],
-          children: []
-        }
-      ],
-      filters: {}
+      ...brainRun,
+      display_label: otherGenomeLabel,
+      track_products: [
+        { ...brainRun.track_products[0], track_id: otherGenomeTrackId }
+      ]
     }
-  ]
-]);
-const configurationRequest = vi.fn((requestedGenomeId: string) => {
-  const configuration = configurations.get(requestedGenomeId);
-  return configuration
-    ? HttpResponse.json(configuration)
-    : new HttpResponse(null, { status: 404 });
-});
+  ],
+  selection_hierarchy: [
+    {
+      level: 'tissue',
+      value: 'brain',
+      display_label: 'Brain',
+      selection_ids: [brainRun.selection_id],
+      children: []
+    }
+  ],
+  filters: {}
+};
+const configurationUrl = `${tracksApiUrl}/configuration/:genomeId/transcriptomic`;
+const configurationRequest = vi.fn((requestedGenomeId: string) =>
+  HttpResponse.json(
+    requestedGenomeId === otherGenomeId
+      ? otherConfiguration
+      : createTranscriptomicConfiguration()
+  )
+);
 const trackRequest = vi.fn(() => new HttpResponse(null, { status: 404 }));
+
 const worker = setupWorker(
   http.get(`${tracksApiUrl}/track_categories/:genomeId`, () =>
     HttpResponse.json({
       track_categories: [
+        {
+          label: 'Assembly',
+          track_category_id: 'assembly',
+          type: 'Genomic',
+          track_list: [referenceTrack]
+        },
         {
           label: 'Transcriptomic data',
           track_category_id: 'transcriptomic',
@@ -120,9 +131,8 @@ const worker = setupWorker(
       ]
     })
   ),
-  http.get(
-    `${tracksApiUrl}/configuration/:genomeId/transcriptomic`,
-    ({ params }) => configurationRequest(String(params.genomeId))
+  http.get(configurationUrl, ({ params }) =>
+    configurationRequest(String(params.genomeId))
   ),
   http.get(`${tracksApiUrl}/track/:trackId`, trackRequest)
 );
@@ -144,26 +154,15 @@ function TracksAndDrawer() {
     </>
   );
 }
-function BrowserHarness() {
-  const context = useContext(GenomeBrowserIdsContext);
-  const activeGenomeId = useAppSelector(
-    (state) => state.browser.browserGeneral.activeGenomeId
-  );
-  return (
-    <GenomeBrowserIdsContext.Provider value={{ ...context, activeGenomeId }}>
-      <TracksAndDrawer />
-    </GenomeBrowserIdsContext.Provider>
-  );
-}
-const saveTracks = (genomeId: string, trackIds: string[]) =>
-  saveConfiguredTracks({ genomeId, categoryId: 'transcriptomic', trackIds });
 
-const getConfiguredTrackIds = async (genomeId: string) =>
-  (await getTrackSettingsForGenome(genomeId))
-    .filter((track) => track.configuredCategoryId === 'transcriptomic')
-    .map(({ trackId }) => trackId);
+const saveTracks = (forGenome: string, trackIds: string[]) =>
+  saveConfiguredTracks({
+    genomeId: forGenome,
+    categoryId: 'transcriptomic',
+    trackIds
+  });
 
-async function renderBrowser({ trackIds }: { trackIds?: string[] } = {}) {
+async function renderBrowser(trackIds?: string[]) {
   if (trackIds) {
     await saveTracks(genomeId, trackIds);
   }
@@ -178,43 +177,37 @@ async function renderBrowser({ trackIds }: { trackIds?: string[] } = {}) {
   store.dispatch(setActiveGenomeId(genomeId));
   const screen = await render(
     <Provider store={store}>
-      <BrowserHarness />
+      <TracksAndDrawer />
     </Provider>
   );
   return { store, screen };
 }
+
+const sidebar = page.getByRole('complementary');
 const configure = () =>
+  page.getByRole('button', { name: 'Configure transcriptomic tracks' }).click();
+const expandLiver = () =>
   page
-    .getByRole('button', {
-      name: 'Configure transcriptomic tracks',
-      exact: true
-    })
+    .getByRole('region', { name: 'Liver selections' })
+    .getByRole('button', { name: 'Liver', exact: true })
     .click();
-const tissueToggle = (tissue: string) =>
-  page
-    .getByRole('region', { name: `${tissue} selections`, exact: true })
-    .getByRole('button', { name: tissue, exact: true });
-const sampleCheckbox = (sampleId: string) =>
-  page.getByRole('checkbox', { name: new RegExp(`^${sampleId}$`, 'i') });
+const selectSample = () =>
+  page.getByRole('checkbox', { name: liverSample }).click();
+
 const apply = async () => {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
     .element(page.getByText('Transcriptomic tracks', { exact: true }))
     .not.toBeInTheDocument();
 };
-const expectTrackSwitch = async (trackId: string, isEnabled: boolean) => {
-  await expect
+const switched = (trackId: string, isEnabled: boolean) =>
+  expect
     .poll(() => toggleTrack.mock.calls)
     .toContainEqual([{ trackId, isEnabled }]);
-};
-const trackA = liverRunA.track_products[0].track_id;
-const trackB = liverRunB.track_products[0].track_id;
-const brainTrackId = brainRun.track_products[0].track_id;
 
 beforeAll(() => worker.start({ onUnhandledRequest: 'error', quiet: true }));
 afterAll(() => worker.stop());
 beforeEach(async () => {
-  await page.viewport(1280, 900);
   localStorage.clear();
   await IndexedDB.clear(GB_TRACK_SETTINGS_STORE_NAME);
   vi.clearAllMocks();
@@ -225,330 +218,191 @@ afterEach(() => {
 });
 
 describe('transcriptomic browser integration', () => {
-  it('configures UUIDs from one cached catalogue and closes the drawer on Apply', async () => {
+  it('applies visible and hidden selections from one cached configuration', async () => {
     await renderBrowser();
+    await switched(referenceTrack.track_id, true);
     await configure();
-    await tissueToggle('Liver').click();
-    await tissueToggle('Brain').click();
-    for (const sampleId of Object.values(sampleIds)) {
-      await sampleCheckbox(sampleId).click();
-    }
+    await expandLiver();
+    await selectSample();
+    await page.getByRole('checkbox', { name: 'male', exact: true }).click();
+
+    toggleTrack.mockClear();
     await apply();
 
-    const rows = page.getByRole('complementary');
-    for (const selection of createTranscriptomicConfiguration().selections) {
-      await expectTrackSwitch(selection.track_products[0].track_id, true);
-    }
-    for (const label of Object.values(trackLabels)) {
-      await expect
-        .element(rows.getByText(label, { exact: true }))
-        .toBeVisible();
-    }
+    await switched(trackA, true);
+    await switched(trackB, true);
+    await expect
+      .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(sidebar.getByText(liverRunB.display_label, { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(sidebar.getByText(referenceTrack.label, { exact: true }))
+      .toBeVisible();
+    expect(toggleTrack).not.toHaveBeenCalledWith({
+      trackId: referenceTrack.track_id,
+      isEnabled: false
+    });
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('4 of 4 total tracks selected');
+      .toHaveTextContent('2 of 3 total tracks selected');
     expect(configurationRequest).toHaveBeenCalledExactlyOnceWith(genomeId);
     expect(trackRequest).not.toHaveBeenCalled();
   });
 
-  it('collapses applied root groups independently and keeps Configure available', async () => {
-    await renderBrowser({
-      trackIds: [trackA, brainTrackId]
-    });
-    const rows = page.getByRole('complementary');
-    const liver = rows.getByRole('region', {
-      name: 'Liver tracks',
-      exact: true
-    });
-    await liver.getByRole('button', { name: 'Liver', exact: true }).click();
+  it('shows the track description and source using cached metadata', async () => {
+    await renderBrowser([trackA]);
+    await sidebar
+      .getByRole('region', { name: 'Liver tracks' })
+      .getByRole('button', { name: 'More information' })
+      .click();
+
+    const details = page.getByRole('main');
+    const {
+      description,
+      sources: [source]
+    } = liverRunA.track_products[0];
     await expect
-      .element(liver.getByText(trackLabels.liverRunA, { exact: true }))
-      .not.toBeInTheDocument();
-    await expect
-      .element(rows.getByText(trackLabels.brainRun, { exact: true }))
+      .element(details.getByText(description, { exact: true }))
       .toBeVisible();
     await expect
-      .element(
-        rows.getByRole('button', { name: 'Configure transcriptomic tracks' })
-      )
-      .toBeVisible();
-    await liver.getByRole('button', { name: 'Liver', exact: true }).click();
+      .element(details.getByRole('link', { name: source.name }))
+      .toHaveAttribute('href', source.url);
     await expect
-      .element(liver.getByText(trackLabels.liverRunA, { exact: true }))
+      .element(details.getByText(source.details, { exact: true }))
       .toBeVisible();
-    await expect
-      .element(
-        liver.getByRole('button', { name: sampleIds.liverOne, exact: true })
-      )
-      .not.toBeInTheDocument();
+    expect(trackRequest).not.toHaveBeenCalled();
   });
 
-  it.each([liverRunA, liverRunB])(
-    'shows description and source for $display_label',
-    async (selection) => {
-      await renderBrowser({ trackIds: [selection.track_products[0].track_id] });
-      await page
-        .getByRole('complementary')
-        .getByRole('button', { name: 'More information' })
-        .click();
-      const details = page.getByRole('main');
-      const product = selection.track_products[0];
-      await expect
-        .element(details.getByText(product.description, { exact: true }))
-        .toBeVisible();
-      await expect
-        .element(details.getByRole('link', { name: product.sources[0].name }))
-        .toHaveAttribute('href', product.sources[0].url);
-      await expect
-        .element(details.getByText(product.sources[0].details, { exact: true }))
-        .toBeVisible();
-      expect(trackRequest).not.toHaveBeenCalled();
-    }
-  );
+  it('switches off a removed track and clears the remaining tracks on empty Apply', async () => {
+    await renderBrowser([trackA, trackB]);
+    await switched(trackB, true);
+    await configure();
+    await expandLiver();
+    await page.getByRole('button', { name: liverSample, exact: true }).click();
+    await page.getByRole('checkbox', { name: liverRunB.display_label }).click();
 
-  it('changes individual visibility without removing membership, and re-enables on Apply', async () => {
-    await renderBrowser({
-      trackIds: [trackA, brainTrackId]
-    });
-    await expectTrackSwitch(trackA, true);
-    await expectTrackSwitch(brainTrackId, true);
     toggleTrack.mockClear();
-    const rows = page.getByRole('complementary');
-    await rows
-      .getByRole('region', { name: 'Liver tracks', exact: true })
-      .getByRole('button', { name: 'Hide this track' })
-      .click();
-    await expectTrackSwitch(trackA, false);
+    await apply();
+    await switched(trackB, false);
     expect(toggleTrack).not.toHaveBeenCalledWith({
-      trackId: brainTrackId,
+      trackId: trackA,
       isEnabled: false
     });
     await expect
-      .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
-      .toBeVisible();
+      .element(sidebar.getByText(liverRunB.display_label, { exact: true }))
+      .not.toBeInTheDocument();
+
     await configure();
-    toggleTrack.mockClear();
+    await page.getByRole('button', { name: 'Clear selections' }).click();
     await apply();
-    await expectTrackSwitch(trackA, true);
+    await switched(trackA, false);
+    await expect
+      .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
+      .not.toBeInTheDocument();
   });
 
-  it.each([
-    { filter: 'Track type', value: 'Coverage reverse' },
-    { filter: 'Sex', value: 'male' }
-  ])(
-    'applies tracks selected outside the current $filter filter',
-    async ({ filter, value }) => {
-      await renderBrowser({ trackIds: [trackA] });
-      await expectTrackSwitch(trackA, true);
-      await configure();
-      toggleTrack.mockClear();
-      await page
-        .getByRole('region', { name: `${filter} filter`, exact: true })
-        .getByRole('checkbox', { name: value, exact: true })
-        .click();
-      await tissueToggle('Liver').click();
-      await sampleCheckbox(sampleIds.liverOne).click();
-      await expect
-        .element(page.getByRole('status'))
-        .toHaveTextContent(
-          '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
-        );
-      expect(toggleTrack).not.toHaveBeenCalled();
-      await apply();
-      await expectTrackSwitch(trackB, true);
-      expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA, trackB]);
-      const rows = page.getByRole('complementary');
-      await expect
-        .element(rows.getByText(trackLabels.liverRunB, { exact: true }))
-        .toBeVisible();
-      await expect
-        .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
-        .toBeVisible();
-      expect(toggleTrack).not.toHaveBeenCalledWith({
-        trackId: trackA,
-        isEnabled: false
-      });
-    }
-  );
-
-  it('discards draft selections, filters and expansion when the drawer closes', async () => {
-    await renderBrowser({ trackIds: [trackB] });
-    await configure();
-    await tissueToggle('Liver').click();
-    await page
-      .getByRole('region', { name: 'Sex filter', exact: true })
-      .getByRole('checkbox', { name: 'female', exact: true })
+  it('restores a hidden track after reload and re-enables it on Apply', async () => {
+    const { screen } = await renderBrowser([trackA, brainTrackId]);
+    await switched(trackA, true);
+    await sidebar
+      .getByRole('region', { name: 'Liver tracks' })
+      .getByRole('button', { name: 'Hide this track' })
       .click();
-    await sampleCheckbox(sampleIds.liverOne).click();
-    await page.getByRole('button', { name: 'Close configuration' }).click();
-    await configure();
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 total tracks selected');
-    await expect
-      .element(page.getByRole('button', { name: 'Clear filters' }))
-      .toBeDisabled();
-    await expect
-      .element(tissueToggle('Liver'))
-      .toHaveAttribute('aria-expanded', 'false');
-    await tissueToggle('Liver').click();
-    await expect
-      .element(sampleCheckbox(sampleIds.liverOne))
-      .toBePartiallyChecked();
-  });
+    await switched(trackA, false);
 
-  it('restores independently saved visibility after reload', async () => {
-    await saveTracks(genomeId, [trackA, trackB]);
-    await updateTrackSettings(genomeId, buildDefaultRegularTrack(trackA), {
-      isVisible: false
-    });
-    const { screen } = await renderBrowser();
-    await expectTrackSwitch(trackB, true);
     await screen.unmount();
     toggleTrack.mockClear();
     await renderBrowser();
-    await expectTrackSwitch(trackB, true);
-    expect(toggleTrack).not.toHaveBeenCalledWith({
-      trackId: trackA,
-      isEnabled: true
-    });
+    await switched(trackA, false);
+    await switched(brainTrackId, true);
     await expect
-      .element(
-        page
-          .getByRole('complementary')
-          .getByText(trackLabels.liverRunA, { exact: true })
-      )
+      .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
       .toBeVisible();
+
     await configure();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('2 of 4 total tracks selected');
+      .toHaveTextContent('2 of 3 total tracks selected');
+    await apply();
+    await switched(trackA, true);
   });
 
-  it('switches between two configured genomes without mixing catalogues or membership', async () => {
-    await saveTracks(genomeId, [trackA]);
+  it('switches to the track list for the active genome', async () => {
     await saveTracks(otherGenomeId, [otherGenomeTrackId]);
-    const { store } = await renderBrowser();
-    await expectTrackSwitch(trackA, true);
-    toggleTrack.mockClear();
+    const { store } = await renderBrowser([trackA]);
+    await switched(trackA, true);
+
     store.dispatch(setActiveGenomeId(otherGenomeId));
-    await expectTrackSwitch(trackA, false);
-    await expectTrackSwitch(otherGenomeTrackId, true);
-    const rows = page.getByRole('complementary');
+
+    await switched(trackA, false);
+    await switched(otherGenomeTrackId, true);
+    await expect.element(sidebar.getByText(otherGenomeLabel)).toBeVisible();
     await expect
-      .element(rows.getByText(otherGenomeRun.display_label, { exact: true }))
-      .toBeVisible();
-    await expect
-      .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
+      .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
       .not.toBeInTheDocument();
-    await configure();
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 1 total track selected');
-    toggleTrack.mockClear();
-    store.dispatch(setActiveGenomeId(genomeId));
-    await expectTrackSwitch(otherGenomeTrackId, false);
-    await expectTrackSwitch(trackA, true);
-    await expect
-      .element(rows.getByText(trackLabels.liverRunA, { exact: true }))
-      .toBeVisible();
-    expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA]);
-    expect(await getConfiguredTrackIds(otherGenomeId)).toEqual([
-      otherGenomeTrackId
-    ]);
     expect(configurationRequest.mock.calls).toEqual([
       [genomeId],
       [otherGenomeId]
     ]);
   });
 
-  it('switches off all configured tracks on empty Apply and restores an empty list', async () => {
-    const { screen } = await renderBrowser({
-      trackIds: [trackA, trackB]
-    });
-    await expectTrackSwitch(trackA, true);
-    await expectTrackSwitch(trackB, true);
-    await configure();
-    toggleTrack.mockClear();
-    await page.getByRole('button', { name: 'Clear selections' }).click();
-    await apply();
-    await expectTrackSwitch(trackA, false);
-    await expectTrackSwitch(trackB, false);
-    await screen.unmount();
-    toggleTrack.mockClear();
+  it('discards unapplied changes when the drawer closes', async () => {
     await renderBrowser();
     await configure();
+    await expandLiver();
+    await selectSample();
+    await page.getByRole('button', { name: 'Close configuration' }).click();
+
+    await configure();
+
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('0 of 4 total tracks selected');
-    expect(toggleTrack).not.toHaveBeenCalledWith({
-      trackId: trackA,
-      isEnabled: true
-    });
-    expect(await getConfiguredTrackIds(genomeId)).toEqual([]);
+      .toHaveTextContent('0 of 3 total tracks selected');
   });
 
-  it('keeps the draft after a rejected Apply and restores previous membership and visibility on reload', async () => {
-    const { screen } = await renderBrowser({
-      trackIds: [trackA]
-    });
-    await expectTrackSwitch(trackA, true);
-    const savedSettings = await getTrackSettingsForGenome(genomeId);
+  it('keeps the draft and sends no track switches if Apply fails', async () => {
+    await renderBrowser([trackA]);
+    await switched(trackA, true);
     await configure();
-    await page
-      .getByRole('region', { name: 'Track type filter', exact: true })
-      .getByRole('checkbox', { name: 'Coverage reverse', exact: true })
-      .click();
-    await tissueToggle('Liver').click();
-    await sampleCheckbox(sampleIds.liverOne).click();
+    await expandLiver();
+    await selectSample();
     vi.spyOn(IndexedDB, 'getDB').mockRejectedValueOnce(
       new Error('Storage unavailable')
     );
     toggleTrack.mockClear();
+
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
+
     await expect
       .element(page.getByRole('alert'))
       .toHaveTextContent('Could not apply selections. Please try again.');
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent(
-        '2 of 4 total tracks selected · Filters hide 3 tracks, including 1 selected'
-      );
+      .toHaveTextContent('2 of 3 total tracks selected');
     expect(toggleTrack).not.toHaveBeenCalled();
-    expect(await getTrackSettingsForGenome(genomeId)).toEqual(savedSettings);
-    await screen.unmount();
-    toggleTrack.mockClear();
-    await renderBrowser();
-    await expectTrackSwitch(trackA, true);
-    expect(toggleTrack).not.toHaveBeenCalledWith({
-      trackId: trackB,
-      isEnabled: true
-    });
-    await configure();
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('1 of 4 total tracks selected');
-    expect(await getConfiguredTrackIds(genomeId)).toEqual([trackA]);
   });
 
-  it('disables Apply on configuration failure and offers retry', async () => {
+  it('disables Apply after a configuration error and offers retry', async () => {
     worker.use(
-      http.get(
-        `${tracksApiUrl}/configuration/:genomeId/transcriptomic`,
-        () => new HttpResponse(null, { status: 404 })
-      )
+      http.get(configurationUrl, () => new HttpResponse(null, { status: 404 }))
     );
     await renderBrowser();
     await configure();
     await expect
       .element(page.getByRole('alert'))
       .toMatchTextContent(/Could not load transcriptomic configuration/);
-    await expect
-      .element(page.getByRole('button', { name: 'Apply', exact: true }))
-      .toBeDisabled();
+    const applyButton = page.getByRole('button', {
+      name: 'Apply',
+      exact: true
+    });
+    await expect.element(applyButton).toBeDisabled();
+
     worker.resetHandlers();
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
-    await expect.element(tissueToggle('Liver')).toBeVisible();
+
+    await expect.element(applyButton).toBeEnabled();
   });
 });

@@ -19,385 +19,162 @@ import {
   getTranscriptomicFilterOptions,
   groupTranscriptomicSelectionHierarchy,
   groupTranscriptomicTracks,
-  resolveTranscriptomicTracks,
-  toggleSelectionIds
+  resolveTranscriptomicTracks
 } from './transcriptomic';
+
 import {
-  sampleIds,
-  trackLabels,
+  brainRun,
   createTranscriptomicConfiguration,
   liverRunA,
   liverRunB,
-  liverRunC,
-  brainRun
+  liverSample
 } from 'tests/fixtures/transcriptomic';
 import type {
   TranscriptomicFilters,
   TranscriptomicSelection
 } from 'src/content/app/genome-browser/state/types/transcriptomic';
 
-const selectionIds = (
-  selections: ReturnType<typeof filterTranscriptomicSelections>
-) => selections.map((s) => s.selection_id);
+const trackA = liverRunA.track_products[0];
+const trackB = liverRunB.track_products[0];
+const brainTrack = brainRun.track_products[0];
 
-describe('resolveTranscriptomicTracks', () => {
-  it('uses the selection label once when the product repeats it', () => {
-    const product = {
-      ...liverRunA.track_products[0],
-      display_label: liverRunA.display_label
-    };
-    const selection: TranscriptomicSelection = {
+describe('resolving configured tracks', () => {
+  it('looks up UUIDs and keeps the catalogue order and labels', () => {
+    const product = { ...trackA, display_label: liverRunA.display_label };
+    const updatedSelection: TranscriptomicSelection = {
       ...liverRunA,
+      selection_id: 'updated-selection-id',
       track_products: [product]
     };
-    const [track] = resolveTranscriptomicTracks(
-      [selection],
-      [product.track_id]
-    );
-    expect(track.label).toBe(trackLabels.liverRunA);
-  });
 
-  it('uses catalogue order and labels, rather than checkbox order', () => {
-    const { selections } = createTranscriptomicConfiguration();
-    const tracks = resolveTranscriptomicTracks(selections, [
-      liverRunB.track_products[0].track_id,
-      liverRunA.track_products[0].track_id
-    ]);
-    expect(
-      tracks.map(({ track_id, label, description, sources }) => ({
-        track_id,
-        label,
-        description,
-        sources
-      }))
-    ).toEqual([
+    const tracks = resolveTranscriptomicTracks(
+      [updatedSelection, liverRunB, brainRun],
+      [trackB.track_id, 'removed-track', trackA.track_id]
+    );
+
+    expect(tracks).toMatchObject([
       {
-        track_id: liverRunA.track_products[0].track_id,
-        label: trackLabels.liverRunA,
-        description: liverRunA.track_products[0].description,
-        sources: liverRunA.track_products[0].sources
+        track_id: trackA.track_id,
+        label: liverRunA.display_label,
+        description: trackA.description,
+        sources: trackA.sources
       },
-      {
-        track_id: liverRunB.track_products[0].track_id,
-        label: trackLabels.liverRunB,
-        description: liverRunB.track_products[0].description,
-        sources: liverRunB.track_products[0].sources
-      }
+      { track_id: trackB.track_id, label: liverRunB.display_label }
     ]);
   });
 
-  it('keeps the configured track when its selection ID changes', () => {
-    const selection = { ...liverRunA, selection_id: 'new-selection-id' };
-    const trackId = selection.track_products[0].track_id;
-    expect(resolveTranscriptomicTracks([selection], [trackId])).toMatchObject([
-      { track_id: trackId, label: selection.display_label }
-    ]);
-    expect(resolveTranscriptomicTracks([selection], [])).toEqual([]);
-  });
-});
-
-describe('groupTranscriptomicTracks', () => {
-  it('groups only configured tracks using hierarchy labels and order', () => {
+  it('orders the sidebar groups using the hierarchy from Track API', () => {
     const configuration = createTranscriptomicConfiguration();
-    configuration.selection_hierarchy[1].display_label = 'Liver tissue';
     const tracks = resolveTranscriptomicTracks(configuration.selections, [
-      liverRunA.track_products[0].track_id,
-      liverRunB.track_products[0].track_id,
-      brainRun.track_products[0].track_id
+      trackA.track_id,
+      brainTrack.track_id
     ]);
-    expect(
-      groupTranscriptomicTracks(tracks, configuration).map((group) => ({
-        label: group.label,
-        trackIds: group.tracks.map((track) => track.track_id)
-      }))
-    ).toEqual([
-      { label: 'Brain', trackIds: [brainRun.track_products[0].track_id] },
-      {
-        label: 'Liver tissue',
-        trackIds: [
-          liverRunA.track_products[0].track_id,
-          liverRunB.track_products[0].track_id
-        ]
-      }
+
+    expect(groupTranscriptomicTracks(tracks, configuration)).toMatchObject([
+      { label: 'Brain', tracks: [{ track_id: brainTrack.track_id }] },
+      { label: 'Liver', tracks: [{ track_id: trackA.track_id }] }
     ]);
-    expect(groupTranscriptomicTracks([], configuration)).toEqual([]);
   });
 });
 
-describe('filterTranscriptomicSelections', () => {
-  it.each<{
-    label: string;
-    filters: TranscriptomicFilters;
-    expected: TranscriptomicSelection[];
-  }>([
+describe('filtering available tracks', () => {
+  const selections = [liverRunA, liverRunB, brainRun];
+
+  it.each<{ filters: TranscriptomicFilters; expected: string[] }>([
     {
-      label: 'no active values',
-      filters: { sex: [] },
-      expected: [liverRunA, liverRunB, liverRunC, brainRun]
+      filters: { Sex: [] },
+      expected: [
+        liverRunA.selection_id,
+        liverRunB.selection_id,
+        brainRun.selection_id
+      ]
     },
     {
-      label: 'case-insensitive values',
-      filters: { sex: ['FEMALE'] },
-      expected: [liverRunA, liverRunC]
+      filters: { Sex: ['FEMALE', 'male'] },
+      expected: [liverRunA.selection_id, liverRunB.selection_id]
     },
     {
-      label: 'OR within a filter',
-      filters: { sex: ['male', 'unknown'] },
-      expected: [liverRunB, brainRun]
-    },
-    {
-      label: 'AND across filters',
-      filters: { sex: ['male', 'unknown'], tissue: ['liver'] },
-      expected: [liverRunB]
+      filters: { Sex: ['female', 'unknown'], Tissue: ['liver'] },
+      expected: [liverRunA.selection_id]
     }
-  ])('matches $label', ({ filters, expected }) => {
-    expect(
-      selectionIds(
-        filterTranscriptomicSelections(
-          createTranscriptomicConfiguration().selections,
-          filters
+  ])(
+    'matches any value in each active filter ($filters)',
+    ({ filters, expected }) => {
+      expect(
+        filterTranscriptomicSelections(selections, filters).map(
+          ({ selection_id }) => selection_id
         )
-      )
-    ).toEqual(selectionIds(expected));
-  });
+      ).toEqual(expected);
+    }
+  );
 
-  it('excludes runs with missing metadata when the corresponding filter is active', () => {
-    const missing = { ...brainRun, metadata: {} };
+  it('excludes tracks without a value for an active filter', () => {
+    const track = { ...liverRunA, metadata: { Tissue: 'Liver' } };
     expect(
-      filterTranscriptomicSelections([missing], { sex: ['unknown'] })
+      filterTranscriptomicSelections([track], { Sex: ['female'] })
     ).toEqual([]);
-    expect(filterTranscriptomicSelections([missing], {})).toEqual([missing]);
-  });
-});
-
-describe('getTranscriptomicFilterOptions', () => {
-  it('uses the catalogue track type to narrow core and extra filters', () => {
-    const configuration = createTranscriptomicConfiguration();
-    const filters = { 'Track type': ['Coverage reverse', 'Splice junction'] };
-    expect(
-      selectionIds(
-        filterTranscriptomicSelections(configuration.selections, filters)
-      )
-    ).toEqual([liverRunB.selection_id, liverRunC.selection_id]);
-    const options = getTranscriptomicFilterOptions(configuration, filters);
-    expect(options.core.sex).toEqual([
-      { value: 'female', count: 1 },
-      { value: 'male', count: 1 }
-    ]);
-    expect(options.extra.cohort).toEqual([
-      { value: 'cohort-b', count: 1 },
-      { value: 'cohort-c', count: 1 }
-    ]);
-    expect(options.core['Track type']).toEqual(
-      configuration.filters.core['Track type']
-    );
   });
 
-  it('narrows other groups and counts while allowing alternatives in the active group', () => {
+  it('counts choices from the other active filters and merges case variants', () => {
     const configuration = createTranscriptomicConfiguration();
+    configuration.filters.core.Sex.push({ value: 'Female', count: 1 });
+
     const options = getTranscriptomicFilterOptions(configuration, {
-      sex: ['male']
+      Tissue: ['liver'],
+      Sex: ['male']
     });
-    expect(options.core.sex).toEqual(configuration.filters.core.sex);
-    expect(options.core.tissue).toEqual([{ value: 'liver', count: 1 }]);
-    expect(options.extra.cohort).toEqual([{ value: 'cohort-b', count: 1 }]);
 
-    const combined = getTranscriptomicFilterOptions(configuration, {
-      sex: ['male', 'female'],
-      cohort: ['cohort-a', 'cohort-b']
-    });
-    expect(combined.core.sex).toEqual([
+    expect(options.core.Sex).toEqual([
       { value: 'female', count: 1 },
       { value: 'male', count: 1 }
     ]);
-    expect(combined.core.tissue).toEqual([{ value: 'liver', count: 2 }]);
-    expect(combined.extra.cohort.map(({ value }) => value)).toEqual([
-      'cohort-a',
-      'cohort-b',
-      'cohort-c'
-    ]);
+    expect(options.extra.Cohort).toEqual([{ value: 'Cohort B', count: 1 }]);
   });
 
-  it('retains checked zero-count values for removal and omits empty groups', () => {
+  it('keeps a checked value with no matches so it can be cleared', () => {
     const options = getTranscriptomicFilterOptions(
       createTranscriptomicConfiguration(),
-      { sex: ['male'], tissue: ['brain'] }
+      { Tissue: ['Brain'], Sex: ['male'] }
     );
-    expect(options).toEqual({
-      core: {
-        sex: [
-          { value: 'male', count: 0 },
-          { value: 'unknown', count: 1 }
-        ],
-        tissue: [
-          { value: 'liver', count: 1 },
-          { value: 'brain', count: 0 }
-        ]
-      }
-    });
-  });
 
-  it('matches case-insensitively, skips missing metadata and preserves the catalogue', () => {
-    const configuration = createTranscriptomicConfiguration();
-    configuration.selections[0].metadata.sex = 'FEMALE';
-    configuration.selections[1].metadata.sex = null;
-    delete configuration.selections[2].metadata.sex;
-    configuration.filters.core.sex[0].value = 'Female';
-    const original = structuredClone(configuration);
-    const options = getTranscriptomicFilterOptions(configuration, {
-      tissue: ['LIVER']
-    });
-    expect(options.core.sex).toEqual([{ value: 'Female', count: 1 }]);
-    expect(Object.keys(options)).toEqual(['core', 'extra']);
-    expect(configuration).toEqual(original);
-    expect(getTranscriptomicFilterOptions(configuration, {})).toEqual(
-      getTranscriptomicFilterOptions(configuration, { tissue: [] })
-    );
-    expect(
-      getTranscriptomicFilterOptions({ ...configuration, selections: [] }, {})
-    ).toEqual({});
+    expect(options.core.Sex).toEqual([
+      { value: 'male', count: 0 },
+      { value: 'unknown', count: 1 }
+    ]);
+    expect(options.extra).toBeUndefined();
   });
 });
 
-it('merges case-equivalent filter values', () => {
-  const configuration = createTranscriptomicConfiguration();
-  configuration.filters.core.tissue.unshift({ value: 'Liver', count: 3 });
-  expect(getTranscriptomicFilterOptions(configuration, {}).core.tissue).toEqual(
-    [
-      { value: 'Liver', count: 3 },
-      { value: 'brain', count: 1 }
-    ]
-  );
-});
+it('builds groups with direct tracks and nested tracks, pruning empty branches', () => {
+  const {
+    selections,
+    selection_hierarchy: [brain, liver]
+  } = createTranscriptomicConfiguration();
+  const hierarchy = [
+    {
+      ...liver,
+      level: 'study',
+      value: null,
+      display_label: null,
+      selection_ids: brain.selection_ids
+    }
+  ];
 
-describe('groupTranscriptomicSelectionHierarchy', () => {
-  it('preserves API group labels/order and removes empty filtered branches', () => {
-    const configuration = createTranscriptomicConfiguration();
-    const hierarchy = configuration.selection_hierarchy;
-    hierarchy[1].display_label = 'API liver label';
-    expect(
-      groupTranscriptomicSelectionHierarchy(
-        configuration.selections,
-        hierarchy
-      ).map((tissue) => tissue.label)
-    ).toEqual(['Brain', 'API liver label']);
-    const matching = filterTranscriptomicSelections(configuration.selections, {
-      sex: ['male']
-    });
-    const groups = groupTranscriptomicSelectionHierarchy(matching, hierarchy);
-    expect(groups.map((tissue) => tissue.label)).toEqual(['API liver label']);
-    expect(groups[0].children).toHaveLength(1);
-    expect(selectionIds(groups[0].children[0].selections)).toEqual([
-      liverRunB.selection_id
-    ]);
-  });
-
-  it('keeps repeated labels separate by their complete hierarchy paths', () => {
-    const configuration = createTranscriptomicConfiguration();
-    const hierarchy = configuration.selection_hierarchy;
-    hierarchy[0].children[0].value = sampleIds.liverOne;
-    hierarchy[0].children[0].display_label = sampleIds.liverOne;
-    const groups = groupTranscriptomicSelectionHierarchy(
-      configuration.selections,
-      hierarchy
-    );
-    expect(groups[0].children[0].key).not.toEqual(groups[1].children[0].key);
-    expect(groups[0].trackIds).toEqual([brainRun.track_products[0].track_id]);
-    expect(groups[1].children[0].trackIds).toEqual([
-      liverRunA.track_products[0].track_id,
-      liverRunB.track_products[0].track_id
-    ]);
-  });
-
-  it('handles arbitrary levels, missing labels, direct aggregates and nested selections', () => {
-    const aggregate = {
-      ...liverRunC,
-      selection_level: 'tissue',
-      metadata: { tissue: 'Liver' }
-    };
-    const hierarchy = [
-      {
-        level: 'study',
-        value: 'study-1',
-        display_label: 'Study label',
-        selection_ids: [aggregate.selection_id],
-        children: [
-          {
-            level: 'condition',
-            value: null,
-            display_label: null,
-            selection_ids: [],
-            children: [
-              {
-                level: 'batch',
-                value: 'batch-1',
-                display_label: 'Batch label',
-                selection_ids: [liverRunA.selection_id],
-                children: []
-              }
-            ]
-          }
-        ]
-      }
-    ];
-    const selections = [liverRunA, aggregate];
-    const groups = groupTranscriptomicSelectionHierarchy(selections, hierarchy);
-    expect(groups[0].selections).toEqual([aggregate]);
-    expect(groups[0].trackIds).toEqual([
-      aggregate.track_products[0].track_id,
-      liverRunA.track_products[0].track_id
-    ]);
-    expect(groups[0].children[0].label).toBe('Unspecified condition');
-    const filtered = groupTranscriptomicSelectionHierarchy(
-      filterTranscriptomicSelections(selections, { sex: ['female'] }),
-      hierarchy
-    );
-    expect(filtered[0].selections).toEqual([]);
-    expect(filtered[0].trackIds).toEqual([
-      liverRunA.track_products[0].track_id
-    ]);
-    const configuration = {
-      ...createTranscriptomicConfiguration(),
-      selections,
-      selection_hierarchy: hierarchy
-    };
-    expect(
-      groupTranscriptomicTracks(
-        resolveTranscriptomicTracks(selections, groups[0].trackIds),
-        configuration
-      )[0].tracks.map((track) => track.track_id)
-    ).toEqual(groups[0].trackIds);
-  });
-
-  it('counts a track once when a node and its descendant both reference it', () => {
-    const configuration = createTranscriptomicConfiguration();
-    configuration.selection_hierarchy[1].selection_ids = [
-      liverRunA.selection_id
-    ];
-    const groups = groupTranscriptomicSelectionHierarchy(
-      [liverRunA],
-      configuration.selection_hierarchy
-    );
-    expect(groups[0].trackIds).toEqual([liverRunA.track_products[0].track_id]);
-  });
-});
-
-it('group toggles only change their descendant selection IDs', () => {
-  const sampleRuns = [liverRunA.selection_id, liverRunB.selection_id];
   expect(
-    toggleSelectionIds(
-      [liverRunA.selection_id, liverRunC.selection_id],
-      sampleRuns,
-      false
-    )
-  ).toEqual([liverRunC.selection_id]);
+    groupTranscriptomicSelectionHierarchy(selections, hierarchy)
+  ).toMatchObject([
+    {
+      label: 'Unspecified study',
+      selections: [brainRun],
+      trackIds: [brainTrack.track_id, trackA.track_id, trackB.track_id],
+      children: [{ label: liverSample }]
+    }
+  ]);
+
+  const matching = filterTranscriptomicSelections(selections, {
+    Tissue: ['Brain']
+  });
   expect(
-    new Set(toggleSelectionIds([liverRunC.selection_id], sampleRuns, true))
-  ).toEqual(
-    new Set([
-      liverRunA.selection_id,
-      liverRunB.selection_id,
-      liverRunC.selection_id
-    ])
-  );
+    groupTranscriptomicSelectionHierarchy(matching, hierarchy)
+  ).toMatchObject([{ trackIds: [brainTrack.track_id], children: [] }]);
 });

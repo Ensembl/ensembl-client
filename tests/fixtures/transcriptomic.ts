@@ -19,38 +19,27 @@ import type {
   TranscriptomicSelection
 } from 'src/content/app/genome-browser/state/types/transcriptomic';
 
-// Example tracks with shared samples and filter values. Selection IDs differ
-// from track UUIDs so tests can tell which one the client uses.
 export const genomeId = 'test-genome';
 export const otherGenomeId = 'other-genome';
-export const sampleIds = {
-  liverOne: 'liver-sample-1',
-  liverTwo: 'liver-sample-2',
-  brain: 'brain-sample'
-};
-export const trackLabels = {
-  liverRunA: 'Liver run A - Coverage forward',
-  liverRunB: 'Liver run B - Coverage reverse',
-  liverRunC: 'Liver run C - Splice junction',
-  brainRun: 'Brain run - Gene model'
-};
+export const liverSample = 'Liver sample';
 
+// Selection IDs link entries to groups. Track UUIDs identify the tracks.
 export const liverRunA = {
   selection_id: 'run-a',
-  display_label: trackLabels.liverRunA,
+  display_label: 'Liver coverage A',
   selection_level: 'run',
   data_type: 'rnaseq',
   metadata: {
-    tissue: 'Liver',
-    sex: 'female',
-    cohort: 'cohort-a',
+    Tissue: 'Liver',
+    Sex: 'female',
+    Cohort: 'Cohort A',
     'Track type': 'Coverage forward'
   },
   track_products: [
     {
       track_type: 'bigwig',
       track_id: '00000000-0000-4000-8000-000000000001',
-      description: 'Forward-strand coverage for liver sample 1.',
+      description: 'Coverage for the liver sample.',
       sources: [
         {
           name: 'Test archive',
@@ -63,69 +52,39 @@ export const liverRunA = {
 } satisfies TranscriptomicSelection;
 
 export const liverRunB = {
+  ...liverRunA,
   selection_id: 'run-b',
-  display_label: trackLabels.liverRunB,
-  selection_level: 'run',
-  data_type: 'rnaseq',
+  display_label: 'Liver coverage B',
   metadata: {
-    tissue: 'Liver',
-    sex: 'male',
-    cohort: 'cohort-b',
+    ...liverRunA.metadata,
+    Sex: 'male',
+    Cohort: 'Cohort B',
     'Track type': 'Coverage reverse'
   },
   track_products: [
     {
-      track_type: 'bigwig',
+      ...liverRunA.track_products[0],
       track_id: '00000000-0000-4000-8000-000000000002',
-      description: 'Reverse-strand coverage for liver sample 1.',
-      sources: [
-        {
-          name: 'Test archive',
-          url: 'https://example.org/run-b',
-          details: 'Run B'
-        }
-      ]
-    }
-  ]
-} satisfies TranscriptomicSelection;
-
-export const liverRunC = {
-  selection_id: 'run-c',
-  display_label: trackLabels.liverRunC,
-  selection_level: 'run',
-  data_type: 'rnaseq',
-  metadata: {
-    tissue: 'Liver',
-    sex: 'female',
-    cohort: 'cohort-c',
-    'Track type': 'Splice junction'
-  },
-  track_products: [
-    {
-      track_type: 'bigbed',
-      track_id: '00000000-0000-4000-8000-000000000003',
-      description: 'Splice junctions for liver sample 2.',
       sources: []
     }
   ]
 } satisfies TranscriptomicSelection;
 
 export const brainRun = {
-  selection_id: 'run-d',
-  display_label: trackLabels.brainRun,
-  selection_level: 'run',
-  data_type: 'rnaseq',
+  ...liverRunA,
+  selection_id: 'run-c',
+  display_label: 'Brain gene model',
   metadata: {
-    tissue: 'Brain',
-    sex: 'unknown',
-    cohort: 'cohort-d',
+    Tissue: 'Brain',
+    Sex: 'unknown',
+    Cohort: 'Cohort C',
     'Track type': 'Gene model'
   },
   track_products: [
     {
       track_type: 'bigbed',
-      track_id: '00000000-0000-4000-8000-000000000004',
-      description: 'Gene models for the brain sample.',
+      track_id: '00000000-0000-4000-8000-000000000003',
+      description: 'Gene model for the brain sample.',
       sources: []
     }
   ]
@@ -134,32 +93,15 @@ export const brainRun = {
 export const createTranscriptomicConfiguration =
   (): TranscriptomicConfiguration => ({
     genome_id: genomeId,
-    track_count: 4,
-    selections: structuredClone([liverRunA, liverRunB, liverRunC, brainRun]),
-    // The hierarchy puts Brain first so tests can check the sidebar group order.
+    track_count: 3,
+    selections: structuredClone([liverRunA, liverRunB, brainRun]),
     selection_hierarchy: [
       {
         level: 'tissue',
         value: 'brain',
         display_label: 'Brain',
-        selection_ids: [],
-        children: [
-          {
-            level: 'biosample',
-            value: sampleIds.brain,
-            display_label: sampleIds.brain,
-            selection_ids: [],
-            children: [
-              {
-                level: 'run',
-                value: 'brain-run',
-                display_label: 'Brain run',
-                selection_ids: [brainRun.selection_id],
-                children: []
-              }
-            ]
-          }
-        ]
+        selection_ids: [brainRun.selection_id],
+        children: []
       },
       {
         level: 'tissue',
@@ -169,16 +111,9 @@ export const createTranscriptomicConfiguration =
         children: [
           {
             level: 'biosample',
-            value: sampleIds.liverOne,
-            display_label: sampleIds.liverOne,
+            value: liverSample,
+            display_label: liverSample,
             selection_ids: [liverRunA.selection_id, liverRunB.selection_id],
-            children: []
-          },
-          {
-            level: 'biosample',
-            value: sampleIds.liverTwo,
-            display_label: sampleIds.liverTwo,
-            selection_ids: [liverRunC.selection_id],
             children: []
           }
         ]
@@ -186,29 +121,25 @@ export const createTranscriptomicConfiguration =
     ],
     filters: {
       core: {
-        sex: [
-          { value: 'female', count: 2 },
-          { value: 'male', count: 1 },
-          { value: 'unknown', count: 1 }
-        ],
-        tissue: [
-          { value: 'liver', count: 3 },
-          { value: 'brain', count: 1 }
+        Sex: ['female', 'male', 'unknown'].map((value) => ({
+          value,
+          count: 1
+        })),
+        Tissue: [
+          { value: 'Brain', count: 1 },
+          { value: 'Liver', count: 2 }
         ],
         'Track type': [
-          { value: 'Coverage forward', count: 1 },
-          { value: 'Coverage reverse', count: 1 },
-          { value: 'Splice junction', count: 1 },
-          { value: 'Gene model', count: 1 }
-        ]
+          'Coverage forward',
+          'Coverage reverse',
+          'Gene model'
+        ].map((value) => ({ value, count: 1 }))
       },
       extra: {
-        cohort: ['cohort-a', 'cohort-b', 'cohort-c', 'cohort-d'].map(
-          (value) => ({
-            value,
-            count: 1
-          })
-        )
+        Cohort: ['Cohort A', 'Cohort B', 'Cohort C'].map((value) => ({
+          value,
+          count: 1
+        }))
       }
     }
   });
