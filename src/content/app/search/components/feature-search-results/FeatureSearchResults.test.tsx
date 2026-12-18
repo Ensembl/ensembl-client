@@ -110,7 +110,7 @@ describe('<FeatureSearchResults />', () => {
     renderComponent(geneResults);
 
     expect(
-      screen.getByRole('columnheader', { name: 'Genome Browser' })
+      screen.getByRole('columnheader', { name: 'Genome browser' })
     ).toBeTruthy();
     expect(
       screen.getByRole('columnheader', { name: 'Feature explorer' })

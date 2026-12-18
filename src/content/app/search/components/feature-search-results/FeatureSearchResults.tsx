@@ -24,7 +24,8 @@ import { Table } from 'src/shared/components/table';
 import SpeciesName from 'src/shared/components/species-name/SpeciesName';
 import {
   GenomeBrowserIcon,
-  EntityViewerIcon
+  EntityViewerIcon,
+  SequenceViewerIcon
 } from 'src/shared/components/app-icon';
 
 import type {
@@ -86,8 +87,8 @@ export const FeatureSearchResults = (props: {
   );
 
   return (
-    <div className={styles.resultsWrapper}>
-      <Table stickyHeader={true} className={styles.resultsTable}>
+    <div className={styles.tableScrollContainer}>
+      <Table className={styles.resultsTable}>
         <thead>
           <tr>
             <th>
@@ -103,8 +104,17 @@ export const FeatureSearchResults = (props: {
             <th>
               <span className={styles.capitalized}>{featureType}</span>
             </th>
-            <th className={styles.tableHeaderForButton}>Genome Browser</th>
-            <th className={styles.tableHeaderForButton}>Feature explorer</th>
+            <th className={styles.tableHeaderForButton}>
+              <span>Genome browser</span>
+            </th>
+            <th className={styles.tableHeaderForButton}>
+              <span>Feature explorer</span>
+            </th>
+            {['gene', 'transcript'].includes(featureType) && (
+              <th className={styles.tableHeaderForButton}>
+                <span>Sequence viewer</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -175,6 +185,16 @@ const FeatureSearchTableRows = (props: {
                 appName="entityViewer"
               />
             </td>
+            {['gene', 'transcript'].includes(featureType) && (
+              <td className={styles.tableCellForButton}>
+                <FeatureSearchActionButton
+                  featureType={featureType}
+                  match={match}
+                  species={speciesInfo}
+                  appName="sequenceViewer"
+                />
+              </td>
+            )}
           </tr>
         );
       })}
@@ -259,7 +279,7 @@ const FeatureSearchActionButton = (props: {
   featureType: FeatureSearchMode;
   match: SearchMatch;
   species: CommittedItem;
-  appName: 'genomeBrowser' | 'entityViewer';
+  appName: 'genomeBrowser' | 'entityViewer' | 'sequenceViewer';
 }) => {
   const { featureType, match, species, appName } = props;
   const links = getFeatureSearchLinks(featureType, match, species);
@@ -274,6 +294,12 @@ const FeatureSearchActionButton = (props: {
     return (
       <Link to={links.entityViewer.url} aria-label="view in feature explorer">
         <EntityViewerIcon className={styles.appIcon} />
+      </Link>
+    );
+  } else if (appName === 'sequenceViewer' && links.sequenceViewer) {
+    return (
+      <Link to={links.sequenceViewer.url} aria-label="view in feature explorer">
+        <SequenceViewerIcon className={styles.appIcon} />
       </Link>
     );
   }
@@ -332,6 +358,15 @@ const getFeatureSearchLinks = (
             objectId: geneMatch.unversioned_stable_id
           })
         })
+      },
+      sequenceViewer: {
+        url: urlFor.sequenceViewer({
+          genomeId: genomeIdForUrl,
+          focusObject: buildFocusIdForUrl({
+            type: 'gene',
+            objectId: geneMatch.unversioned_stable_id
+          })
+        })
       }
     };
   }
@@ -351,6 +386,15 @@ const getFeatureSearchLinks = (
       url: urlFor.entityViewer({
         genomeId: genomeIdForUrl,
         entityId: buildFocusIdForUrl({
+          type: 'transcript',
+          objectId: transcriptMatch.unversioned_stable_id
+        })
+      })
+    },
+    sequenceViewer: {
+      url: urlFor.sequenceViewer({
+        genomeId: genomeIdForUrl,
+        focusObject: buildFocusIdForUrl({
           type: 'transcript',
           objectId: transcriptMatch.unversioned_stable_id
         })

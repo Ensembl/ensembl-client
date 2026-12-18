@@ -18,15 +18,12 @@
   font-weight: var(--font-weight-bold);
 }
 
-.resultsWrapper {
-  height: 100%;
-  width: 800px;
-  max-width: 100%;
-  overflow-y: auto;
+.tableScrollContainer {
+  overflow-x: auto;
 }
 
 .resultsTable {
-  width: 100%;
+  width: max-content;
 
   --table-background: var(--color-light-grey);
 }
@@ -49,13 +46,25 @@
   text-align: center;
 }
 
+.tableHeaderForButton > span {
+  display: block;
+  width: min-content;
+  margin-inline: auto;
+}
+
 .resultsTable .tableCellForButton {
   vertical-align: middle;
 }
 
-.resultsTable .tableHeaderForButton,
-.resultsTable .tableCellForButton {
-  padding-left: 0;
+.resultsTable .tableCellForButton > a {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.resultsTable .tableHeaderForButton + .tableHeaderForButton,
+.resultsTable .tableCellForButton + .tableCellForButton {
+  padding-left: 6px;
 }
 
 .speciesName [data-part="common-name"],

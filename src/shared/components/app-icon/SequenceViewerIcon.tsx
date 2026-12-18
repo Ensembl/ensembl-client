@@ -21,8 +21,12 @@ import SVGIcon from 'static/icons/icon_launchbar_sequence_viewer.svg';
 
 import styles from './AppIcon.module.css';
 
-const SequenceViewerIcon = () => {
-  const elementClasses = classNames(styles.appIcon, styles.sequenceViewer);
+const SequenceViewerIcon = (props: { className?: string }) => {
+  const elementClasses = classNames(
+    styles.appIcon,
+    styles.sequenceViewer,
+    props.className
+  );
 
   return (
     <div className={elementClasses}>
