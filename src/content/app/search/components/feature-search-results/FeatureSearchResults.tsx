@@ -296,9 +296,9 @@ const FeatureSearchActionButton = (props: {
         <EntityViewerIcon className={styles.appIcon} />
       </Link>
     );
-  } else if (appName === 'sequenceViewer') {
+  } else if (appName === 'sequenceViewer' && links.sequenceViewer) {
     return (
-      <Link to={links.entityViewer.url} aria-label="view in feature explorer">
+      <Link to={links.sequenceViewer.url} aria-label="view in feature explorer">
         <SequenceViewerIcon className={styles.appIcon} />
       </Link>
     );
