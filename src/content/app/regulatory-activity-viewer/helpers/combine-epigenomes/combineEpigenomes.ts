@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
+
 import type { Epigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 
 export const getCombinedEpigenomes = ({
@@ -52,15 +54,12 @@ const createCombinedEpigenomeKey = (
   epigenome: Epigenome,
   distinguishingDimensions: string[]
 ) => {
-  const keyPartFromDimensions = distinguishingDimensions.reduce(
-    (acc, dimension) => {
-      return `${acc}-${epigenome[dimension]}`;
-    },
-    ''
-  );
-
-  const key = `${epigenome.term}${keyPartFromDimensions}`;
-  return key;
+  const dimensions = ['term', ...distinguishingDimensions];
+  const dimensionValues = dimensions.map((dimension) => {
+    const value = epigenome[dimension];
+    return value === undefined ? null : getEpigenomeDimensionValues(value);
+  });
+  return JSON.stringify(dimensionValues);
 };
 
 const createCombinedEpigenome = ({
@@ -74,7 +73,7 @@ const createCombinedEpigenome = ({
 }) => {
   const combinedEpigenome: Epigenome = { id: epigenome.id };
 
-  for (const key of Object.keys(epigenome) as Array<keyof Epigenome>) {
+  for (const key of Object.keys(epigenome)) {
     if (combiningDimensions.includes(key)) {
       continue;
     } else if (key === 'id') {
@@ -83,7 +82,7 @@ const createCombinedEpigenome = ({
         ? `${existingCombinedEpigenome.id}, ${epigenome.id}`
         : epigenome.id;
     } else {
-      combinedEpigenome[key] = epigenome[key] as any; // shut up typescript
+      combinedEpigenome[key] = epigenome[key];
     }
   }
 

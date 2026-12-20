@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
+
 import type { Epigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 
 export const filterEpigenomes = (params: {
@@ -44,7 +46,7 @@ export const filterEpigenomes = (params: {
 export const filterEpigenomesWithDimensionExcluded = (params: {
   epigenomes: Epigenome[];
   selectionCriteria: Record<string, Set<string>>;
-  dimensionToExclude: string;
+  dimensionToExclude: string | null;
 }) => {
   const { dimensionToExclude, selectionCriteria, epigenomes } = params;
   const selectedMetadataDimensions = Object.keys(selectionCriteria).filter(
@@ -74,25 +76,12 @@ const applyFilters = (params: {
   // to the results of the previous pass
 
   let finalFilteredEpigenomes = epigenomes;
-  let currentFilteredEpigenomes: Epigenome[] = [];
-
   for (const dimension of selectedMetadataDimensions) {
-    for (const epigenome of finalFilteredEpigenomes) {
-      const metadata = epigenome[dimension as keyof typeof epigenome];
-      if (typeof metadata === 'string') {
-        if (selectionCriteria[dimension].has(metadata)) {
-          currentFilteredEpigenomes.push(epigenome);
-        }
-      } else if (Array.isArray(metadata)) {
-        for (const item of metadata) {
-          if (selectionCriteria[dimension].has(item)) {
-            currentFilteredEpigenomes.push(epigenome);
-          }
-        }
-      }
-    }
-    finalFilteredEpigenomes = currentFilteredEpigenomes;
-    currentFilteredEpigenomes = [];
+    const selectedValues = selectionCriteria[dimension];
+    finalFilteredEpigenomes = finalFilteredEpigenomes.filter((epigenome) => {
+      const values = getEpigenomeDimensionValues(epigenome[dimension]);
+      return values.some((value) => selectedValues.has(value));
+    });
   }
 
   return finalFilteredEpigenomes;

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+import {
+  getEpigenomeDimensionValues,
+  getEpigenomeMetadataValue
+} from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
+import { filterEpigenomesWithDimensionExcluded } from 'src/content/app/regulatory-activity-viewer/helpers/filter-epigenomes/filterEpigenomes';
+
 import type { Epigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 import type { EpigenomeMetadataDimensions } from 'src/content/app/regulatory-activity-viewer/types/epigenomeMetadataDimensions';
 import type { EpigenomeSelectionCriteria } from 'src/content/app/regulatory-activity-viewer/state/epigenome-selection/epigenomeSelectionSelectors';
@@ -36,8 +42,12 @@ type Counts = {
  */
 
 const getEpigenomeCounts = (params: Params) => {
-  const epigenomes = hasAppliedFilters(params.selectionCriteria)
-    ? filterEpigenomes(params)
+  const { activeMetadataDimension, selectionCriteria } = params;
+  const epigenomes = hasAppliedFilters(selectionCriteria)
+    ? filterEpigenomesWithDimensionExcluded({
+        ...params,
+        dimensionToExclude: activeMetadataDimension
+      })
     : params.epigenomes;
   const counts: Counts = {};
 
@@ -45,22 +55,15 @@ const getEpigenomeCounts = (params: Params) => {
     return counts;
   }
 
-  // out of the fields that an epigenome may have, the 'id' field is unique per epigenome,
-  // and makes no sense to count
-  const epigenomeCountableFields = Object.keys(epigenomes[0]).filter(
-    (fieldName) => fieldName !== 'id'
-  );
-
   for (const epigenome of epigenomes) {
-    for (const field of epigenomeCountableFields) {
+    for (const [field, dimensionValue] of Object.entries(epigenome)) {
+      if (field === 'id') {
+        continue;
+      }
       if (!counts[field]) {
         counts[field] = {};
       }
-      const valueForField = epigenome[field as keyof Epigenome];
-      // Since epigenome field values can be either strings or arrays of strings,
-      // turn all values into arrays of strings
-      const values =
-        typeof valueForField === 'string' ? [valueForField] : valueForField;
+      const values = getEpigenomeDimensionValues(dimensionValue);
 
       for (const value of values) {
         if (!counts[field][value]) {
@@ -94,21 +97,14 @@ export const getMetadataItems = (params: {
   const counts: Record<string, number> = {};
 
   // Filter out epigenomes applying to them filters from the dimension other than the current one
-  const filteredEpigenomes = filterEpigenomes({
+  const filteredEpigenomes = filterEpigenomesWithDimensionExcluded({
     selectionCriteria,
     epigenomes: params.epigenomes,
-    activeMetadataDimension: dimensionName
+    dimensionToExclude: dimensionName
   });
 
   for (const epigenome of filteredEpigenomes) {
-    let metadata = epigenome[dimensionName as keyof typeof epigenome];
-    if (!metadata) {
-      continue;
-    } else if (typeof metadata === 'string') {
-      metadata = [metadata];
-    }
-
-    for (const item of metadata) {
+    for (const item of getEpigenomeDimensionValues(epigenome[dimensionName])) {
       const count = counts[item];
       if (!count) {
         counts[item] = 1;
@@ -119,58 +115,17 @@ export const getMetadataItems = (params: {
   }
 
   const metadataItems = params.metadataItems.values.filter((item) => {
-    if (typeof item === 'string') {
-      return counts[item] || selectionCriteria[dimensionName]?.has(item);
-    } else {
-      return (
-        'value' in item &&
-        (counts[item.value] ||
-          selectionCriteria[dimensionName]?.has(item.value))
-      );
-    }
+    const value = getEpigenomeMetadataValue(item);
+    return counts[value] || selectionCriteria[dimensionName]?.has(value);
   });
 
   return {
     metadataItems: {
-      name: params.metadataItems.name,
+      ...params.metadataItems,
       values: metadataItems
     } as EpigenomeMetadataDimensions[keyof EpigenomeMetadataDimensions],
     counts
   };
-};
-
-const filterEpigenomes = (params: Params) => {
-  const { activeMetadataDimension, selectionCriteria, epigenomes } = params;
-  const selectedMetadataDimensions = Object.keys(selectionCriteria).filter(
-    (dimension) => dimension !== activeMetadataDimension
-  );
-  if (!selectedMetadataDimensions.length) {
-    return epigenomes;
-  }
-
-  let filteredEpigenomes: typeof epigenomes = epigenomes;
-  let currentFilteredEpigenomes = [];
-
-  for (const dimension of selectedMetadataDimensions) {
-    for (const epigenome of filteredEpigenomes) {
-      const metadata = epigenome[dimension as keyof typeof epigenome];
-      if (typeof metadata === 'string') {
-        if (selectionCriteria[dimension].has(metadata)) {
-          currentFilteredEpigenomes.push(epigenome);
-        }
-      } else if (Array.isArray(metadata)) {
-        for (const item of metadata) {
-          if (selectionCriteria[dimension].has(item)) {
-            currentFilteredEpigenomes.push(epigenome);
-          }
-        }
-      }
-    }
-    filteredEpigenomes = currentFilteredEpigenomes;
-    currentFilteredEpigenomes = [];
-  }
-
-  return filteredEpigenomes;
 };
 
 export default getEpigenomeCounts;
