@@ -14,10 +14,17 @@
  * limitations under the License.
  */
 
-// One thing that is certain about an epigenome is that it has an id.
-// The rest is up for grabs.
-export type Epigenome = Record<string, string | string[]> & {
+import type { EpigenomeMetadataDimensions } from './epigenomeMetadataDimensions';
+
+export type EpigenomeMetadataEntry =
+  EpigenomeMetadataDimensions[string]['values'][number];
+
+export type EpigenomeDimensionValue =
+  EpigenomeMetadataEntry | EpigenomeMetadataEntry[];
+
+export type Epigenome = {
   id: string;
+  [dimension: string]: EpigenomeDimensionValue | undefined;
 };
 
 export type LabelledEpigenome = Epigenome & {

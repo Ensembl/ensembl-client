@@ -19,13 +19,14 @@ import { useAppSelector } from 'src/store';
 
 import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
 import { getEpigenomeCombiningDimensions } from 'src/content/app/regulatory-activity-viewer/state/epigenome-selection/epigenomeSelectionSelectors';
-
-import { Table, ColumnHead } from 'src/shared/components/table/';
 import { getEpigenomeLabels } from './epigenomes-sorter/EpigenomeLabels';
 
+import { Table, ColumnHead } from 'src/shared/components/table';
+
 import type { EpigenomeMetadataDimensionsResponse } from 'src/content/app/regulatory-activity-viewer/types/epigenomeMetadataDimensions';
-import type { Epigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
+import type { EpigenomeDimensionValue } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 
 import styles from './SelectedEpigenomes.module.css';
 
@@ -94,9 +95,7 @@ const SelectedEpigenomes = (props: Props) => {
                     ) && (
                       <td key={tableColumn.dimensionName}>
                         {displayEpigenomeValue(
-                          epigenome[
-                            tableColumn.dimensionName as keyof typeof epigenome
-                          ]
+                          epigenome[tableColumn.dimensionName]
                         )}
                       </td>
                     )
@@ -122,15 +121,8 @@ const isDimensionCollapsed = (
   return collapsedDimensions.includes(dimensionName);
 };
 
-export const displayEpigenomeValue = (value?: Epigenome[keyof Epigenome]) => {
-  if (Array.isArray(value)) {
-    return value.join(', ');
-  } else if (typeof value === 'string') {
-    return value;
-  } else {
-    return '-';
-  }
-};
+export const displayEpigenomeValue = (value?: EpigenomeDimensionValue) =>
+  value === undefined ? '-' : getEpigenomeDimensionValues(value).join(', ');
 
 const EpigenomeLabels = ({
   data,

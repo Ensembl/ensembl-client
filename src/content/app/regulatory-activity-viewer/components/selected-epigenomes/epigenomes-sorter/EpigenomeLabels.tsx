@@ -17,13 +17,13 @@
 import { interpolateLab, quantize } from 'd3';
 
 import useHover from 'src/shared/hooks/useHover';
-import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext'
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext';
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
 import { stringifyDimensionValue } from './sortEpigenomes';
 
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
-import type { TrackPositionsPayload as EpigenomeActivityTrackPositions } from '@ensembl/ensembl-regulation/epigenome-activity';
 import type { LabelledEpigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 import type { EpigenomeMetadataDimensions } from 'src/content/app/regulatory-activity-viewer/types/epigenomeMetadataDimensions';
 
@@ -51,19 +51,40 @@ const EpigenomeLabels = (props: Props) => {
     epigenomes,
     sortingDimensions
   });
+  const labelsById = new Map(
+    epigenomes.map((epigenome, index) => [
+      epigenome.id,
+      { epigenome, data: epigenomeLabelsData[index] }
+    ])
+  );
 
   return (
     <div className={styles.container}>
-      {!!trackPositions.length && epigenomeLabelsData.map((labelData, index) => (
-        <EpigenomeLabel
-          key={index}
-          epigenome={epigenomes[index]}
-          data={labelData}
-          trackPosition={trackPositions[index]}
-          displayDimensions={displayDimensions}
-          allDimensions={allDimensions}
-        />
-      ))}
+      {trackPositions.map(({ id, height }) => {
+        const epigenomeId = id.join(', ');
+        const label = labelsById.get(epigenomeId);
+
+        // A selection change can leave positions from the previous set of tracks.
+        // Keep the space for those tracks so the remaining labels stay aligned.
+        if (!label) {
+          return <div key={epigenomeId} style={{ height }} aria-hidden />;
+        }
+
+        return (
+          <div
+            key={epigenomeId}
+            className={styles.epigenomeLabel}
+            style={{ height }}
+          >
+            <EpigenomeTextLabel
+              epigenome={label.epigenome}
+              displayDimensions={displayDimensions}
+              allDimensions={allDimensions}
+            />
+            <EpigenomeColorLabel data={label.data} />
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -107,46 +128,8 @@ export const getEpigenomeLabels = ({
   // It is much more practical to transform it into an array that is as long
   // as the list of epigenomes instead.
 
-  const result: typeof labelData = [];
-  const dataColumn = labelData[0];
-
-  for (let i = 0; i < dataColumn.length; i++) {
-    const dataForDimensions: (typeof labelData)[number] = [];
-
-    for (const dataPerDimension of labelData) {
-      dataForDimensions.push(dataPerDimension[i]);
-    }
-
-    result.push(dataForDimensions);
-  }
-
-  return result;
-};
-
-const EpigenomeLabel = ({
-  data,
-  epigenome,
-  displayDimensions,
-  allDimensions,
-  trackPosition
-}: {
-  data: ReturnType<typeof getEpigenomeLabels>[number];
-  epigenome: LabelledEpigenome;
-  displayDimensions: string[];
-  allDimensions: EpigenomeMetadataDimensions;
-  trackPosition: EpigenomeActivityTrackPositions[number];
-}) => {
-  const { height } = trackPosition;
-
-  return (
-    <div className={styles.epigenomeLabel} style={{ height: `${height}px`} }>
-      <EpigenomeTextLabel
-        epigenome={epigenome}
-        displayDimensions={displayDimensions}
-        allDimensions={allDimensions}
-      />
-      <EpigenomeColorLabel data={data} />
-    </div>
+  return epigenomes.map((_, index) =>
+    labelData.map((dataPerDimension) => dataPerDimension[index])
   );
 };
 
@@ -189,13 +172,11 @@ const LabelPopupContents = ({
 }) => {
   const lines = displayDimensions
     .map((dimension) => {
-      if (dimension in epigenome) {
-        const line = Array.isArray(epigenome[dimension])
-          ? epigenome[dimension].join(', ')
-          : epigenome[dimension];
+      const value = epigenome[dimension];
+      if (value !== undefined) {
         return {
           label: allDimensions[dimension].name,
-          value: line
+          text: getEpigenomeDimensionValues(value).join(', ')
         };
       }
     })
@@ -206,7 +187,7 @@ const LabelPopupContents = ({
       {lines.map((line) => (
         <p key={line.label}>
           <span className={styles.dimensionName}>{line.label}:</span>
-          <span>{line.value}</span>
+          <span>{line.text}</span>
         </p>
       ))}
     </div>
