@@ -29,7 +29,7 @@ type NavButtonsProps = DetailedHTMLProps<
   isZoomOutDisabled?: boolean;
 };
 
-type LocationInCallback = {
+export type LocationInCallback = {
   start: number;
   end: number;
 };
