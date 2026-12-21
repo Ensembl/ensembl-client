@@ -22,6 +22,7 @@ import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-
 import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
 import { stringifyDimensionValue } from './sortEpigenomes';
 
+import ExternalLink from 'src/shared/components/external-link/ExternalLink';
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
 import type { LabelledEpigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
@@ -150,7 +151,11 @@ const EpigenomeTextLabel = ({
 
   return (
     <div className={styles.epigenomeTextLabel}>
-      <span ref={elementRef}>{epigenome.label}</span>
+      <span ref={elementRef}>
+        <ExternalLink to={epigenome.url} className={styles.epigenomeLink}>
+          {epigenome.label}
+        </ExternalLink>
+      </span>
 
       {isHovered && (
         <Tooltip anchor={anchor} autoAdjust={true}>

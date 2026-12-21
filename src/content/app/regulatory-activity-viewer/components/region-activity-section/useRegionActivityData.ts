@@ -26,6 +26,8 @@ import { setLegendItems } from 'src/content/app/regulatory-activity-viewer/state
 const useRegionActivityData = () => {
   const { genomeId, assemblyAccessionId, location } = useActivityViewerIds();
   const {
+    isLoading: areEpigenomesLoading,
+    isError: isEpigenomesError,
     filteredCombinedEpigenomes,
     sortedCombinedEpigenomes,
     epigenomeSortingDimensions,
@@ -39,6 +41,7 @@ const useRegionActivityData = () => {
 
   const {
     isFetching: isEpigenomeActivityDataLoading,
+    isError: isEpigenomeActivityDataError,
     currentData: epigenomeActivityData
   } = useEpigenomesActivityQuery(
     {
@@ -111,10 +114,11 @@ const useRegionActivityData = () => {
     setLastView(currentView);
   }
 
+  const isPending = isEpigenomeActivityDataLoading || areEpigenomesLoading;
   return {
-    view:
-      currentView ?? (isEpigenomeActivityDataLoading ? lastView : undefined),
-    isPending: isEpigenomeActivityDataLoading
+    view: currentView ?? (isPending ? lastView : undefined),
+    isPending,
+    isError: isEpigenomeActivityDataError || isEpigenomesError
   };
 };
 

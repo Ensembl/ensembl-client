@@ -15,8 +15,11 @@
 
 .epigenomeTextLabel {
   font-size: 11px;
-  font-weight: var(--font-weight-light);
   line-height: 1;
+}
+
+.epigenomeLink {
+  font-size: inherit;
 }
 
 .epigenomeColorLabel {
@@ -34,12 +37,16 @@
   display: flex;
   flex-direction: column;
   row-gap: 0.3em;
-  padding-left: var(--label-popup-content-padding-left); /* to create hanging indent effect */
+  padding-left: var(
+    --label-popup-content-padding-left
+  ); /* to create hanging indent effect */
 }
 
 .labelPopupContent p {
   margin: 0;
-  text-indent: calc(-1 * var(--label-popup-content-padding-left)); /* to create hanging indent effect */
+  text-indent: calc(
+    -1 * var(--label-popup-content-padding-left)
+  ); /* to create hanging indent effect */
   line-height: 1.2;
 }
 

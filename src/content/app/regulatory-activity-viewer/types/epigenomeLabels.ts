@@ -29,6 +29,7 @@
 export type EpigenomeLabel = {
   epigenome_ids: string[]; // ids of one or more base epigenomes used to generate data for this given epigenome
   label: string;
+  url: string;
 };
 
 export type EpigenomeLabelsRequest = {

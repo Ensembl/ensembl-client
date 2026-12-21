@@ -29,4 +29,5 @@ export type Epigenome = {
 
 export type LabelledEpigenome = Epigenome & {
   label: string;
+  url: string;
 };

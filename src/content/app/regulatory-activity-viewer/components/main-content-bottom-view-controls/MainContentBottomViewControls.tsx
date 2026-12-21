@@ -39,7 +39,7 @@ import styles from './MainContentBottomViewControls.module.css';
 
 const MainContentBottomViewControls = () => {
   const { genomeId, location } = useActivityViewerIds();
-  const { sortedCombinedEpigenomes } = useEpigenomes();
+  const { filteredCombinedEpigenomes } = useEpigenomes();
 
   if (!genomeId) {
     return null;
@@ -60,7 +60,7 @@ const MainContentBottomViewControls = () => {
         </div>
       </div>
       <div className={styles.rightColumn}>
-        <EpigenomesCount epigenomes={sortedCombinedEpigenomes || []} />
+        <EpigenomesCount epigenomes={filteredCombinedEpigenomes ?? []} />
       </div>
     </div>
   );
