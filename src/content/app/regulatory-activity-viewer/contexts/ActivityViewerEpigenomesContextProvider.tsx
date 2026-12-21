@@ -124,7 +124,7 @@ const useEpigenomesData = () => {
   ]);
 
   const {
-    isLoading: areEpigenomeLabelsLoading,
+    isFetching: areEpigenomeLabelsFetching,
     isError: isEpigenomeLabelsError,
     currentData: epigenomeLabels
   } = useEpigenomeLabelsQuery(
@@ -138,12 +138,24 @@ const useEpigenomesData = () => {
     }
   );
 
-  const combinedEpigenomesWithLabels = useMemo(() => {
-    return combinedEpigenomes.map((epigenome, index) => ({
-      ...epigenome,
-      label: epigenomeLabels?.[index].label ?? ''
-    })) as LabelledEpigenome[];
-  }, [epigenomeLabels, combinedEpigenomes]);
+  const hasIncompleteEpigenomeLabels =
+    epigenomeLabels !== undefined &&
+    epigenomeLabels.length !== combinedEpigenomes.length;
+
+  const combinedEpigenomesWithLabels = useMemo(():
+    LabelledEpigenome[] | null => {
+    if (!combinedEpigenomes.length) {
+      return [];
+    }
+    if (!epigenomeLabels || hasIncompleteEpigenomeLabels) {
+      return null;
+    }
+
+    return combinedEpigenomes.map((epigenome, index) => {
+      const { label, url } = epigenomeLabels[index];
+      return { ...epigenome, label, url };
+    });
+  }, [epigenomeLabels, combinedEpigenomes, hasIncompleteEpigenomeLabels]);
 
   const epigenomeSortableDimensions = useMemo(
     () =>
@@ -163,24 +175,27 @@ const useEpigenomesData = () => {
   // use up to three first dimensions for sorting
   const dimensionsForSorting = epigenomeSortableDimensions.slice(0, 3);
 
-  const sortedEpigenomes = sortEpigenomes({
-    epigenomes: combinedEpigenomesWithLabels,
-    sortingDimensions: dimensionsForSorting
-  });
+  const sortedEpigenomes =
+    combinedEpigenomesWithLabels &&
+    sortEpigenomes({
+      epigenomes: combinedEpigenomesWithLabels,
+      sortingDimensions: dimensionsForSorting
+    });
 
   return {
     isLoading:
       areBaseEpigenomesLoading ||
       areMetadataDimensionsLoading ||
-      areEpigenomeLabelsLoading,
+      (areEpigenomeLabelsFetching && !epigenomeLabels),
     isError:
       isBaseEpigenomesError ||
       isEpigenomeMetadataError ||
-      isEpigenomeLabelsError,
+      isEpigenomeLabelsError ||
+      hasIncompleteEpigenomeLabels,
     baseEpigenomes: baseEpigenomes ?? null,
     epigenomeMetadataDimensionsResponse:
       epigenomeMetadataDimensionsResponse ?? null,
-    filteredCombinedEpigenomes: combinedEpigenomes,
+    filteredCombinedEpigenomes: baseEpigenomes ? combinedEpigenomes : null,
     sortedCombinedEpigenomes: sortedEpigenomes,
     epigenomeSortingDimensions: dimensionsForSorting,
     allEpigenomeSortableDimensions: epigenomeSortableDimensions,

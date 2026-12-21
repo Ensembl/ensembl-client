@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useCallback, useState } from 'react';
 import { interpolateLab, quantize } from 'd3';
 
 import useHover from 'src/shared/hooks/useHover';
@@ -22,6 +23,7 @@ import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-
 import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
 import { stringifyDimensionValue } from './sortEpigenomes';
 
+import ExternalLink from 'src/shared/components/external-link/ExternalLink';
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
 import type { LabelledEpigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
@@ -143,13 +145,32 @@ const EpigenomeTextLabel = ({
   allDimensions: EpigenomeMetadataDimensions;
 }) => {
   const [hoverRef, isHovered] = useHover<HTMLSpanElement>();
+  const [tooltipAnchor, setTooltipAnchor] = useState<HTMLSpanElement | null>(
+    null
+  );
+  const setLabelAnchor = useCallback(
+    (element: HTMLSpanElement) => {
+      hoverRef.current = element;
+      setTooltipAnchor(element);
+
+      return () => {
+        hoverRef.current = null;
+        setTooltipAnchor(null);
+      };
+    },
+    [hoverRef]
+  );
 
   return (
     <div className={styles.epigenomeTextLabel}>
-      <span ref={hoverRef}>{epigenome.label}</span>
+      <span ref={setLabelAnchor}>
+        <ExternalLink to={epigenome.url} className={styles.epigenomeLink}>
+          {epigenome.label}
+        </ExternalLink>
+      </span>
 
       {isHovered && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={tooltipAnchor} autoAdjust={true}>
           <LabelPopupContents
             epigenome={epigenome}
             displayDimensions={displayDimensions}

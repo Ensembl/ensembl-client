@@ -58,7 +58,7 @@ const RegionActivitySectionWrapper = () => {
 };
 
 const RegionActivitySection = () => {
-  const { view, isPending } = useRegionActivityData();
+  const { view, isPending, isError } = useRegionActivityData();
 
   const componentClasses = classNames(styles.section, styles.grid);
 
@@ -75,16 +75,20 @@ const RegionActivitySection = () => {
         )}
       </div>
       <div className={styles.middleColumn}>
-        {view ? (
+        {view && (
           <EpigenomesActivityImageContainer
             data={view.data}
             start={view.location.start}
             end={view.location.end}
             isPending={isPending}
           />
-        ) : (
-          <ActivityViewerMiddleColumnLoader />
         )}
+        {!view &&
+          (isError ? (
+            <p>Unable to load epigenome activity.</p>
+          ) : (
+            <ActivityViewerMiddleColumnLoader />
+          ))}
       </div>
       <div className={classNames(styles.rightColumn)}>
         {<GeneExpressionLevels />}
