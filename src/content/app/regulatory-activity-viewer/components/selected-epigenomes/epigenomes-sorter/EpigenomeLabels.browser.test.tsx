@@ -20,7 +20,8 @@ import { RegionActivitySectionContext } from 'src/content/app/regulatory-activit
 
 import EpigenomeLabels from './EpigenomeLabels';
 
-it('displays wrapped scalar and array metadata in the hover tooltip', async () => {
+it('links to the epigenome and displays its metadata on hover', async () => {
+  const url = 'https://example.org/epigenome';
   const biologicalGroup = { value: 'pluripotent cells and models' };
   const organs = [{ value: 'intestine' }, { value: 'small intestine' }];
   const defaultSet = { type: 'exclude' as const, values: [] };
@@ -37,6 +38,7 @@ it('displays wrapped scalar and array metadata in the hover tooltip', async () =
           {
             id: 'one',
             label: 'Sample',
+            url,
             biological_group: biologicalGroup,
             organs
           }
@@ -61,7 +63,10 @@ it('displays wrapped scalar and array metadata in the hover tooltip', async () =
     </RegionActivitySectionContext>
   );
 
-  await screen.getByText('Sample').hover();
+  const link = screen.getByRole('link', { name: 'Sample' });
+  await expect.element(link).toHaveAttribute('href', url);
+  await expect.element(link).toHaveAttribute('target', '_blank');
+  await link.hover();
   await expect
     .element(screen.getByText('pluripotent cells and models'))
     .toBeVisible();

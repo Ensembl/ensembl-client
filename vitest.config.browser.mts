@@ -17,12 +17,17 @@
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import viteReactPlugin from '@vitejs/plugin-react';
-import { playwright } from '@vitest/browser-playwright'
+import svgr from 'vite-plugin-svgr';
+import { playwright } from '@vitest/browser-playwright';
 
 const dirname = import.meta.dirname;
 
 export default defineConfig({
-  plugins: [viteReactPlugin()],
+  plugins: [
+    viteReactPlugin(),
+    // Match webpack's SVG component imports and let Vite handle ?url imports.
+    svgr({ include: '**/*.svg' })
+  ],
   publicDir: path.resolve(dirname, './tests/public'), // this directory contains service worker file for msw
   test: {
     globals: true,
@@ -31,12 +36,10 @@ export default defineConfig({
       provider: playwright(),
       enabled: true,
       // at least one instance is required
-      instances: [
-        { browser: 'chromium' },
-      ],
+      instances: [{ browser: 'chromium' }]
     },
     include: ['src/**/*.browser.test.ts(x)?'],
-    setupFiles: ['./tests/setup.ts', './tests/setup-browser.ts'],
+    setupFiles: ['./tests/setup.ts', './tests/setup-browser.ts']
   },
   resolve: {
     alias: [
