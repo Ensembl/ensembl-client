@@ -34,7 +34,7 @@ import useRegionOverviewData, {
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/useRegionOverviewData';
 
 import RegionOverviewImage from './region-overview-image/RegionOverviewImage';
-import RegionOverviewZoomButtons from './region-overview-zoom-buttons/RegionOverviewZoomButtons';
+import RegionOverviewNavButtons from './region-overview-nav-buttons/RegionOverviewNavButtons';
 
 import type { GenePopupMessage } from 'src/content/app/regulatory-activity-viewer/components/activity-viewer-popup/activityViewerPopupMessageTypes';
 import type {
@@ -179,7 +179,7 @@ const RegionOverview = () => {
       </div>
       <div className={styles.topMiddleColumn}>
         {location && regionLength && (
-          <RegionOverviewZoomButtons
+          <RegionOverviewNavButtons
             genomeId={activeGenomeId}
             location={location}
             regionLength={regionLength}
