@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useAppDispatch } from 'src/store';
 
@@ -25,8 +25,12 @@ import { setLegendItems } from 'src/content/app/regulatory-activity-viewer/state
 
 const useRegionActivityData = () => {
   const { genomeId, assemblyAccessionId, location } = useActivityViewerIds();
-  const { filteredCombinedEpigenomes, sortedCombinedEpigenomes } =
-    useEpigenomes();
+  const {
+    filteredCombinedEpigenomes,
+    sortedCombinedEpigenomes,
+    epigenomeSortingDimensions,
+    epigenomeMetadataDimensionsResponse
+  } = useEpigenomes();
   const dispatch = useAppDispatch();
 
   const epigenomeIds = filteredCombinedEpigenomes?.map(
@@ -66,8 +70,8 @@ const useRegionActivityData = () => {
     dispatch(setLegendItems({ genomeId, legendItems }));
   }, [dispatch, genomeId, epigenomeActivityData]);
 
-  const data = useMemo(() => {
-    if (!epigenomeActivityData || !sortedCombinedEpigenomes) {
+  const currentView = useMemo(() => {
+    if (!epigenomeActivityData || !sortedCombinedEpigenomes || !location) {
       return undefined;
     }
 
@@ -78,23 +82,39 @@ const useRegionActivityData = () => {
       ])
     );
 
+    const groups = sortedCombinedEpigenomes.map(
+      ({ id }) =>
+        // Keep a row for each label, even when its activity group is missing.
+        groupsById.get(id) ?? {
+          epigenome_ids: id.split(', '),
+          tracks: []
+        }
+    );
+
     return {
-      ...epigenomeActivityData,
-      groups: sortedCombinedEpigenomes.map(
-        ({ id }) =>
-          // Keep a row for each label, even when its activity group is missing.
-          groupsById.get(id) ?? {
-            epigenome_ids: id.split(', '),
-            tracks: []
-          }
-      )
+      data: { ...epigenomeActivityData, groups },
+      location,
+      epigenomes: sortedCombinedEpigenomes,
+      sortingDimensions: epigenomeSortingDimensions ?? [],
+      metadata: epigenomeMetadataDimensionsResponse
     };
-  }, [epigenomeActivityData, sortedCombinedEpigenomes]);
+  }, [
+    epigenomeActivityData,
+    sortedCombinedEpigenomes,
+    location,
+    epigenomeSortingDimensions,
+    epigenomeMetadataDimensionsResponse
+  ]);
+
+  const [lastView, setLastView] = useState(currentView);
+  if (currentView && currentView !== lastView) {
+    setLastView(currentView);
+  }
 
   return {
-    data,
-    location,
-    isLoading: isEpigenomeActivityDataLoading
+    view:
+      currentView ?? (isEpigenomeActivityDataLoading ? lastView : undefined),
+    isPending: isEpigenomeActivityDataLoading
   };
 };
 
