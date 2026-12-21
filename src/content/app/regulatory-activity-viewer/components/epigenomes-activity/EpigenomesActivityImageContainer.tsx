@@ -36,16 +36,20 @@ const EpigenomesActivityImageContainer = (
 
   return (
     <div className={styles.container}>
-      {isPending && <Loader />}
       {!isPending && <EpigenomesTable />}
       <EpigenomeActivityImage {...otherProps} />
+      {isPending && <Loader />}
     </div>
   );
 };
 
 const Loader = () => {
   return (
-    <div className={styles.loaderContainer}>
+    <div
+      className={styles.loaderContainer}
+      role="status"
+      aria-label="Loading region activity"
+    >
       <CircleLoader />
     </div>
   );
