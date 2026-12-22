@@ -16,7 +16,6 @@
 
 import { memo } from 'react';
 
-import { TRACK_HEIGHT } from 'src/content/app/regulatory-activity-viewer/components/epigenomes-activity/epigenomeActivityImageConstants';
 import {
   GENE_EXPRESSION_INDICATOR_HEIGHT,
   GENE_EXPRESSION_INDICATOR_WIDTH,
@@ -28,6 +27,7 @@ import {
 
 import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext';
 import { useEpigenomesGeneActivityQuery } from 'src/content/app/regulatory-activity-viewer/state/api/activityViewerApiSlice';
 
 import type { EpigenomeGeneActivity } from 'src/content/app/regulatory-activity-viewer/types/epigenomeGeneActivity';
@@ -40,6 +40,7 @@ import type { EpigenomeGeneActivity } from 'src/content/app/regulatory-activity-
 const GeneExpressionLevels = () => {
   const { sortedCombinedEpigenomes } = useEpigenomes();
   const { assemblyAccessionId, focusGeneId } = useActivityViewerIds();
+  const { trackPositions } = useRegionActivityTracksContext();
 
   const epigenomeIds = sortedCombinedEpigenomes?.map(
     (epigenome) => epigenome.id
@@ -56,11 +57,18 @@ const GeneExpressionLevels = () => {
     }
   );
 
-  if (!data) {
+  const lastTrack = trackPositions.at(-1);
+  if (!data || !lastTrack) {
     return null;
   }
 
-  const totalHeight = data.gene_activity.length * TRACK_HEIGHT;
+  const totalHeight = lastTrack.y + lastTrack.height;
+  const expressionById = new Map(
+    data.gene_activity.map(({ epigenome_ids, value }) => [
+      epigenome_ids.join(', '),
+      value
+    ])
+  );
 
   return (
     <svg
@@ -73,10 +81,14 @@ const GeneExpressionLevels = () => {
       width={TOTAL_WIDTH}
     >
       <Heading medianValue={data.median} />
-      {data.gene_activity.map(({ epigenome_ids, value }, index) => {
-        const id = epigenome_ids.join(', '); // FIXME: this should be a common function for generating combined epigenome id out of multiple base epigenome ids
+      {trackPositions.map(({ id, y }) => {
+        const epigenomeId = id.join(', '); // FIXME: this should be a common function for generating combined epigenome id out of multiple base epigenome ids
         return (
-          <GeneExpressionIndicator key={id} value={value} trackIndex={index} />
+          <GeneExpressionIndicator
+            key={epigenomeId}
+            value={expressionById.get(epigenomeId) ?? null}
+            trackOffsetTop={y}
+          />
         );
       })}
       <MedianLine value={data.median} height={totalHeight} />
@@ -87,10 +99,10 @@ const GeneExpressionLevels = () => {
 // the value passed with props is between 0 and 1
 const GeneExpressionIndicator = ({
   value,
-  trackIndex
+  trackOffsetTop
 }: {
   value: EpigenomeGeneActivity['value'];
-  trackIndex: number;
+  trackOffsetTop: number;
 }) => {
   if (!value) {
     return null;
@@ -100,7 +112,6 @@ const GeneExpressionIndicator = ({
   const lightRectX = darkRectWidth;
   const lightRectWidth = GENE_EXPRESSION_INDICATOR_WIDTH - darkRectWidth;
 
-  const trackOffsetTop = trackIndex * TRACK_HEIGHT;
   const indicatorOffsetTop = INDICATOR_OFFSET_TOP;
 
   const labelX = GENE_EXPRESSION_INDICATOR_WIDTH + DISTANCE_TO_LABEL;
