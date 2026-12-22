@@ -91,7 +91,7 @@ const RegionActivitySection = () => {
           ))}
       </div>
       <div className={classNames(styles.rightColumn)}>
-        {<GeneExpressionLevels />}
+        {view && <GeneExpressionLevels />}
       </div>
     </div>
   );

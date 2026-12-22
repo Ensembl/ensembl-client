@@ -2,7 +2,7 @@
   --header-height: 30px;
   --table-background: transparent;
   position: absolute;
-  top: calc(40px + (-1 * var(--header-height)));
+  top: calc(var(--activity-track-padding) - var(--header-height));
   animation: animate-table-entry 0.3s ease-in-out;
   overflow: auto;
 }
@@ -25,8 +25,18 @@
   }
 }
 
-.table thead {
+.table thead tr {
+  height: var(--header-height);
   white-space: nowrap;
+}
+
+.table tbody tr {
+  border: 0;
+}
+
+.table td {
+  padding-block: 0;
+  box-shadow: inset 0 -1px var(--table-row-border-color, var(--color-grey));
 }
 
 .tableCellContent {
@@ -47,6 +57,7 @@
 .colorLabel {
   display: inline-block;
   height: 24px;
+  max-height: 100%;
   width: 3px;
 }
 

@@ -16,8 +16,7 @@
 
 import { useState, useEffect } from 'react';
 
-import { TRACK_HEIGHT } from 'src/content/app/regulatory-activity-viewer/components/epigenomes-activity/epigenomeActivityImageConstants';
-
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext';
 import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
 
 import { tableVisibility$, updateTableState } from './epigenomesTableState';
@@ -107,8 +106,10 @@ const EpigenomesTable = ({
     epigenomeMetadataDimensionsResponse,
     epigenomeCombiningDimensions
   } = useEpigenomes();
+  const { trackPositions } = useRegionActivityTracksContext();
 
   if (
+    !trackPositions.length ||
     !sortedCombinedEpigenomes ||
     !epigenomeMetadataDimensionsResponse ||
     !epigenomeSortingDimensions?.length
@@ -122,11 +123,13 @@ const EpigenomesTable = ({
       epigenomeMetadataDimensionsResponse.ui_spec.table_layout,
     metadataDimensions: epigenomeMetadataDimensionsResponse.dimensions,
     getShortList: displayType === 'partial'
-  });
-
-  const isCombiningDimension = (dimension: string) => {
-    return epigenomeCombiningDimensions.includes(dimension);
-  };
+  })
+    .map((column, colorIndex) => ({ ...column, colorIndex }))
+    .filter(
+      ({ dimensionName }) =>
+        !epigenomeCombiningDimensions.includes(dimensionName)
+    );
+  const isPartial = displayType === 'partial';
 
   // FIXME: consider collapsed dimensions
 
@@ -134,22 +137,21 @@ const EpigenomesTable = ({
     epigenomes: sortedCombinedEpigenomes,
     sortingDimensions: epigenomeSortingDimensions
   });
+  const epigenomesById = new Map(
+    sortedCombinedEpigenomes.map((epigenome, index) => [
+      epigenome.id,
+      { epigenome, colors: colorLabels[index] }
+    ])
+  );
 
   return (
     <Table className={styles.table}>
       <thead>
         <tr>
-          {tableColumns.map((tableColumn) => {
-            if (isCombiningDimension(tableColumn.dimensionName)) {
-              return null;
-            }
-            return (
-              <ColumnHead key={tableColumn.dimensionName}>
-                {tableColumn.columnHeading}
-              </ColumnHead>
-            );
-          })}
-          {displayType === 'partial' && (
+          {tableColumns.map(({ dimensionName, columnHeading }) => (
+            <ColumnHead key={dimensionName}>{columnHeading}</ColumnHead>
+          ))}
+          {isPartial && (
             <ColumnHead>
               <TextButton onClick={showFullTable}>Show more</TextButton>
             </ColumnHead>
@@ -157,36 +159,28 @@ const EpigenomesTable = ({
         </tr>
       </thead>
       <tbody>
-        {sortedCombinedEpigenomes.map((epigenome, rowIndex) => (
-          <tr key={epigenome.id}>
-            {tableColumns.map((tableColumn, columnIndex) => {
-              if (isCombiningDimension(tableColumn.dimensionName)) {
-                return null;
-              }
+        {trackPositions.map(({ id, height }) => {
+          const epigenomeId = id.join(', ');
+          const row = epigenomesById.get(epigenomeId);
 
-              return (
-                <td key={tableColumn.dimensionName}>
-                  <div
-                    className={styles.tableCellContent}
-                    style={{
-                      height: `calc(${TRACK_HEIGHT}px - 18px - 1px)` // track height minus vertical cell padding, minus table border height
-                    }}
-                  >
-                    <ColorLabel
-                      color={colorLabels[rowIndex]?.[columnIndex]?.color}
-                    />
-                    <span>
-                      {displayEpigenomeValue(
-                        epigenome[tableColumn.dimensionName]
-                      )}
-                    </span>
-                  </div>
+          return (
+            <tr key={epigenomeId} style={{ height }}>
+              {tableColumns.map(({ dimensionName, colorIndex }) => (
+                <td key={dimensionName}>
+                  {row && (
+                    <div className={styles.tableCellContent} style={{ height }}>
+                      <ColorLabel color={row.colors?.[colorIndex]?.color} />
+                      <span>
+                        {displayEpigenomeValue(row.epigenome[dimensionName])}
+                      </span>
+                    </div>
+                  )}
                 </td>
-              );
-            })}
-            {displayType === 'partial' && <td />}
-          </tr>
-        ))}
+              ))}
+              {isPartial && <td />}
+            </tr>
+          );
+        })}
       </tbody>
     </Table>
   );

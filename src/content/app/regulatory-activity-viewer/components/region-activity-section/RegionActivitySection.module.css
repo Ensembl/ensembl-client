@@ -6,6 +6,9 @@
 }
 
 .grid {
+  --activity-track-padding: 40px;
+  --activity-frame-border-width: 1px;
+
   /* same as in RegionOverview styles */
   display: grid;
   grid-template-columns: [left] 150px [middle] 1fr [right] 150px;
@@ -33,7 +36,9 @@
 
 .rightColumn {
   grid-column: right;
-  padding-top: 40px; /* Same as for EpigenomesActivityContainer */
+  padding-top: calc(
+    var(--activity-track-padding) + var(--activity-frame-border-width)
+  );
   padding-left: 20px;
 }
 

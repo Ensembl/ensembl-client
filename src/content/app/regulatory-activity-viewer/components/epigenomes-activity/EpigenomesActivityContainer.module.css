@@ -1,7 +1,7 @@
 .container {
-  border: 1px dashed var(--color-dark-grey);
+  border: var(--activity-frame-border-width) dashed var(--color-dark-grey);
   border-radius: 6px;
-  padding-top: 40px;
+  padding-top: var(--activity-track-padding);
   position: relative;
   isolation: isolate; /* Keep the loading overlay below the sticky region overview. */
   min-height: 100%; /* FIXME: shouldn't need this */
