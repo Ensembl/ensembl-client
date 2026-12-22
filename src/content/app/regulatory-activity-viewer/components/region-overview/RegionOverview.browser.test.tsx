@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { of, Subject } from 'rxjs';
 import { page, userEvent } from 'vitest/browser';
@@ -21,6 +23,8 @@ import { render } from 'vitest-browser-react';
 
 import { fetch as observableFetch } from 'src/services/observable-api-service';
 import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
+import genomeReducer from 'src/shared/state/genome/genomeSlice';
+import { fetchedHuman1 } from 'tests/fixtures/genome-validation/fetchedGenomes';
 
 import { ActivityViewerIdContext } from 'src/content/app/regulatory-activity-viewer/contexts/ActivityViewerIdContext';
 import {
@@ -51,6 +55,7 @@ const OverviewInContext = ({
         activeGenomeId: 'genome',
         assemblyAccessionId: assemblyId,
         genomeIdForUrl: 'genome',
+        genomeId: fetchedHuman1.genome_id,
         location: getGenomicLocationFromString(locationForUrl),
         locationForUrl,
         focusGeneId: params.get('focus-gene'),
@@ -214,7 +219,20 @@ it('opens feature popovers at the click and keeps the viewport when focusing a g
     ],
     { initialEntries: [`${path}?location=${location}`] }
   );
-  const { container } = await render(<RouterProvider router={router} />);
+  const store = configureStore({
+    reducer: { genome: genomeReducer },
+    preloadedState: {
+      genome: {
+        genomes: { [fetchedHuman1.genome_id]: fetchedHuman1 },
+        genomeTagToGenomeIdMap: {}
+      }
+    }
+  });
+  const { container } = await render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>
+  );
   const getAnnotation = () =>
     container.querySelector('ens-reg-region-annotation');
   const hitArea = (type: string) =>
@@ -243,6 +261,15 @@ it('opens feature popovers at the click and keeps the viewport when focusing a g
   );
   await expect.element(regulatoryFeatureId).toBeVisible();
   await expect.element(page.getByText('Bounds', { exact: true })).toBeVisible();
+  const regulationLink = page.getByRole('link', {
+    name: 'Regulatory activity'
+  });
+  await expect
+    .element(regulationLink)
+    .toHaveAttribute(
+      'href',
+      'https://regulation.ensembl.org/2025-02/regulatory_features/homo_sapiens/ENSR1'
+    );
   await expect.element(makeFocus).not.toBeInTheDocument();
   expect(window.scrollX).toBeGreaterThan(0);
   const featureBox = regulatoryFeatureId
