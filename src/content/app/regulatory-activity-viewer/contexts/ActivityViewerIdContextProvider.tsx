@@ -42,11 +42,6 @@ import { ActivityViewerIdContext } from './ActivityViewerIdContext';
  * The reason being that regulatory data is produced for assemblies
  * rather than genomes; and thus it will be the same across different
  * genomes associated with the same assembly.
- *
- * Question to consider: should assembly information be retrieved
- * from the species selector slice or from the genomes slice?
- * In principle, it seems that getting it from the genomes slice will be
- * more appropriate; but for the time being, it is retrieved from the species selector slice.
  */
 
 const ActivityViewerIdContextProvider = ({
@@ -74,8 +69,7 @@ const ActivityViewerIdContextProvider = ({
     skip: !genomeIdInUrl
   });
 
-  const assemblyAccessionId = species?.assembly.accession_id;
-  const assemblyName = species?.assembly.name.split('.')[0]; // FIXME: assemblyName is used temporarily for some of the endpoints, until they switch to assembly accession id
+  const assemblyAccessionId = genomeSummary?.assembly.accession_id;
 
   const genomeId = genomeSummary?.genome_id;
   const genomeIdForUrl =
@@ -104,7 +98,6 @@ const ActivityViewerIdContextProvider = ({
     genomeId,
     genomeIdForUrl,
     assemblyAccessionId: assemblyAccessionId ?? null,
-    assemblyName: assemblyName ?? null,
     location,
     locationForUrl: locationInUrl,
     focusGeneId,

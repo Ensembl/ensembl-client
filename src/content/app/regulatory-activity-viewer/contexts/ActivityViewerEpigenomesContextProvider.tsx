@@ -28,7 +28,7 @@ import {
   getEpigenomeSortingDimensions
 } from 'src/content/app/regulatory-activity-viewer/state/epigenome-selection/epigenomeSelectionSelectors';
 
-import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks//useActivityViewerIds';
+import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 import {
   useEpigenomeMetadataDimensionsQuery,
   useBaseEpigenomesQuery,
@@ -40,11 +40,13 @@ import { ActivityViewerEpigenomesContext } from './ActivityViewerEpigenomesConte
 import type { LabelledEpigenome } from '../types/epigenome';
 
 const ActivityViewerEpigenomesContextProvider = ({
+  isRegulatoryDataAvailable,
   children
 }: {
+  isRegulatoryDataAvailable: boolean;
   children: ReactNode;
 }) => {
-  const epigenomesData = useEpigenomesData();
+  const epigenomesData = useEpigenomesData(isRegulatoryDataAvailable);
 
   return (
     <ActivityViewerEpigenomesContext value={epigenomesData}>
@@ -53,8 +55,9 @@ const ActivityViewerEpigenomesContextProvider = ({
   );
 };
 
-const useEpigenomesData = () => {
+const useEpigenomesData = (isRegulatoryDataAvailable: boolean) => {
   const { genomeId, assemblyAccessionId } = useActivityViewerIds();
+  const skip = !assemblyAccessionId || !isRegulatoryDataAvailable;
   const epigenomeSelectionCriteria = useAppSelector((state) =>
     getEpigenomeSelectionCriteria(state, genomeId ?? '')
   );
@@ -74,7 +77,7 @@ const useEpigenomesData = () => {
       assemblyId: assemblyAccessionId ?? ''
     },
     {
-      skip: !assemblyAccessionId
+      skip
     }
   );
   const {
@@ -86,7 +89,7 @@ const useEpigenomesData = () => {
       assemblyId: assemblyAccessionId ?? ''
     },
     {
-      skip: !assemblyAccessionId
+      skip
     }
   );
 
@@ -134,7 +137,7 @@ const useEpigenomesData = () => {
       epigenomeIds: combinedEpigenomes.map(({ id }) => id)
     },
     {
-      skip: !assemblyAccessionId || !combinedEpigenomes.length
+      skip: skip || !combinedEpigenomes.length
     }
   );
 

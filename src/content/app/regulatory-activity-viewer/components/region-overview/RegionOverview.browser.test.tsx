@@ -42,7 +42,6 @@ const OverviewInContext = () => {
       value={{
         activeGenomeId: 'genome',
         assemblyAccessionId: 'assembly',
-        assemblyName: null,
         location: getGenomicLocationFromString(locationForUrl),
         locationForUrl,
         isFetchingGenomeId: false,
