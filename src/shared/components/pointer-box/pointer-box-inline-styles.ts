@@ -165,7 +165,7 @@ const getBoxStylesForRenderingIntoBody = (
   const halfAnchorWidth = anchorWidth / 2;
   const anchorHeight = anchorBoundingRect.height;
   const halfAnchorHeight = anchorHeight / 2;
-  const anchorLeft = Math.round(anchorBoundingRect.left);
+  const anchorLeft = Math.round(anchorBoundingRect.left + window.scrollX);
   const anchorTop = Math.round(anchorBoundingRect.top);
   const halfPointerWidth = Math.floor(pointerWidth / 2);
 

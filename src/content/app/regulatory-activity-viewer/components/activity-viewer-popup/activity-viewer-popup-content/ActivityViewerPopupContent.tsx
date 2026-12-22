@@ -21,7 +21,7 @@ import type { PopupMessage } from '../activityViewerPopupMessageTypes';
 
 type Props = {
   message: PopupMessage;
-  onClose: () => void;
+  onFocusGene: (geneId: string) => void;
 };
 
 const ActivityViewerPopupContent = (props: Props) => {
@@ -29,7 +29,7 @@ const ActivityViewerPopupContent = (props: Props) => {
     return (
       <GenePopupContent
         content={props.message.content}
-        onClose={props.onClose}
+        onFocusGene={props.onFocusGene}
       />
     );
   } else if (props.message.type === 'regulatory-feature') {

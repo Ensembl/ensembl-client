@@ -16,6 +16,7 @@
 
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { of, Subject } from 'rxjs';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { fetch as observableFetch } from 'src/services/observable-api-service';
@@ -24,16 +25,23 @@ import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocation
 import { ActivityViewerIdContext } from 'src/content/app/regulatory-activity-viewer/contexts/ActivityViewerIdContext';
 import {
   createGenePayload,
-  createOverviewRegionPayload
+  createOverviewRegionPayload,
+  createRegulatoryFeaturePayload
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/fixtures/mockRegionDataResponse';
 
 import RegionOverview from './RegionOverview';
+
+import pointerBoxStyles from 'src/shared/components/pointer-box/PointerBox.module.css';
 
 vi.mock('src/services/observable-api-service', () => ({ fetch: vi.fn() }));
 vi.mock('static/icons/icon_plus_circle.svg', () => ({ default: () => null }));
 vi.mock('static/icons/icon_minus_circle.svg', () => ({ default: () => null }));
 
-const OverviewInContext = () => {
+const OverviewInContext = ({
+  assemblyId = 'assembly'
+}: {
+  assemblyId?: string;
+}) => {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
   const locationForUrl = params.get('location')!;
@@ -41,9 +49,11 @@ const OverviewInContext = () => {
     <ActivityViewerIdContext
       value={{
         activeGenomeId: 'genome',
-        assemblyAccessionId: 'assembly',
+        assemblyAccessionId: assemblyId,
+        genomeIdForUrl: 'genome',
         location: getGenomicLocationFromString(locationForUrl),
         locationForUrl,
+        focusGeneId: params.get('focus-gene'),
         isFetchingGenomeId: false,
         isMissingGenomeId: false
       }}
@@ -56,7 +66,7 @@ const OverviewInContext = () => {
 const createGeneWithExon = (start: number, end: number) =>
   createGenePayload({ start, end, merged_exons: [{ start, end }] });
 
-test('pans across a buffered window and commits the final viewport on release', async () => {
+it('pans across a buffered window and commits the final viewport on release', async () => {
   const firstGene = createGeneWithExon(750_000, 760_000);
   const crossingGene = createGeneWithExon(990_000, 1_010_000);
   const nextGene = createGeneWithExon(1_040_000, 1_050_000);
@@ -159,4 +169,110 @@ test('pans across a buffered window and commits the final viewport on release', 
   await expect.poll(() => annotation.start).toBe(975_001);
   expect(getAnnotation()).toBe(annotation);
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('opens feature popovers at the click and keeps the viewport when focusing a gene', async () => {
+  await page.viewport(850, 700);
+  const gene = createGenePayload({
+    symbol: 'GENE1',
+    stable_id: 'ENSG1.2',
+    unversioned_stable_id: 'ENSG1',
+    start: 735_000,
+    end: 750_000,
+    merged_exons: [{ start: 735_000, end: 750_000 }]
+  });
+  const feature = createRegulatoryFeaturePayload({
+    id: 'ENSR1',
+    start: 799_200,
+    end: 799_500,
+    extended_start: 799_000,
+    extended_end: 799_700
+  });
+  const payload = createOverviewRegionPayload({
+    genes: { data: [gene] },
+    regulatory_features: {
+      data: [feature],
+      feature_types: {
+        enhancer: { label: 'Enhancer', color: '#eeeeee', track_index: 0 }
+      }
+    }
+  });
+  vi.mocked(observableFetch).mockReturnValueOnce(of(payload));
+
+  const location = '1:700001-800000';
+  const path = '/activity-viewer/genome/genome';
+  const router = createMemoryRouter(
+    [
+      {
+        path,
+        element: (
+          <div style={{ width: 900, marginLeft: 100, marginTop: 60 }}>
+            <OverviewInContext assemblyId="popover-assembly" />
+          </div>
+        )
+      }
+    ],
+    { initialEntries: [`${path}?location=${location}`] }
+  );
+  const { container } = await render(<RouterProvider router={router} />);
+  const getAnnotation = () =>
+    container.querySelector('ens-reg-region-annotation');
+  const hitArea = (type: string) =>
+    getAnnotation()?.shadowRoot?.querySelector(
+      `rect[data-feature-type="${type}"]`
+    );
+  await expect.poll(() => hitArea('gene')).toBeInstanceOf(SVGRectElement);
+  await expect
+    .poll(() => hitArea('regulatory-feature'))
+    .toBeInstanceOf(SVGRectElement);
+
+  const makeFocus = page.getByRole('button', { name: 'Make focus' });
+  await userEvent.click(hitArea('gene')!);
+  await expect
+    .element(page.getByText(gene.stable_id, { exact: true }))
+    .toBeVisible();
+  await expect.element(makeFocus).toBeVisible();
+
+  const featureHitArea = hitArea('regulatory-feature')!;
+  await userEvent.click(featureHitArea);
+  const regulatoryFeatureId = page.getByText(
+    `Regulatory feature ${feature.id}`,
+    {
+      exact: true
+    }
+  );
+  await expect.element(regulatoryFeatureId).toBeVisible();
+  await expect.element(page.getByText('Bounds', { exact: true })).toBeVisible();
+  await expect.element(makeFocus).not.toBeInTheDocument();
+  expect(window.scrollX).toBeGreaterThan(0);
+  const featureBox = regulatoryFeatureId
+    .element()
+    .closest(`.${pointerBoxStyles.pointerBox}`)!;
+  const distanceFromFeature =
+    featureHitArea.getBoundingClientRect().right -
+    featureBox.getBoundingClientRect().right;
+  expect(distanceFromFeature).toBeGreaterThan(0);
+  expect(distanceFromFeature).toBeLessThan(25);
+
+  await userEvent.keyboard('{Escape}');
+  await expect.element(regulatoryFeatureId).not.toBeInTheDocument();
+
+  await userEvent.click(hitArea('gene')!);
+  await makeFocus.click();
+  const search = new URLSearchParams(router.state.location.search);
+  expect(search.get('location')).toBe(location);
+  expect(search.get('focus-gene')).toBe(gene.unversioned_stable_id);
+  await expect.poll(() => getAnnotation()?.focusGeneId).toBe(gene.stable_id);
+  await expect.element(makeFocus).not.toBeInTheDocument();
+
+  await userEvent.click(hitArea('gene')!);
+  await expect.element(makeFocus).toBeVisible();
+  await userEvent.dragAndDrop(hitArea('gene')!, hitArea('regulatory-feature')!);
+  await expect
+    .poll(() =>
+      new URLSearchParams(router.state.location.search).get('location')
+    )
+    .not.toBe(location);
+  await expect.element(makeFocus).not.toBeInTheDocument();
+  await expect.element(regulatoryFeatureId).not.toBeInTheDocument();
 });
