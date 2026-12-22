@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useImperativeHandle, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import PointerBox, {
@@ -29,67 +29,66 @@ import toolboxStyles from 'src/shared/components/toolbox/Toolbox.module.css';
 
 /**
  * This component is similar to the "Zmenu" component of the genome browser.
- * Since the graphics in the regulatory activity viewer are drawn with svgs,
- * the component adds a tiny rect element as an anchor for the popup.
+ * An HTML element positions the popup at the click point in the region overview.
  */
 
 type Props = {
-  ref?: RefObject<ActivityViewerPopupMethods | null>;
+  message: PopupMessage;
+  onClose: () => void;
+  onFocusGene: (geneId: string) => void;
 };
 
-export type ActivityViewerPopupMethods = {
-  showPopup: (message: PopupMessage) => void;
-};
-
-const ActivityViewerPopup = (props: Props) => {
-  const [popupMessage, setPopupMessage] = useState<PopupMessage | null>(null);
-  const [anchorElement, setAnchorElement] = useState<SVGRectElement | null>(
+const ActivityViewerPopup = ({ message, onClose, onFocusGene }: Props) => {
+  const [anchorElement, setAnchorElement] = useState<HTMLSpanElement | null>(
     null
   );
 
-  useImperativeHandle(props.ref, () => ({
-    showPopup: (message: PopupMessage) => {
-      setPopupMessage(message);
-    }
-  }));
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        onClose();
+      }
+    };
 
-  const onClose = () => {
-    setPopupMessage(null);
-  };
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onClose);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose]);
 
   const pointerBoxClasses = classNames(
     toolboxStyles.toolbox,
     pointerBoxStyles.pointerBoxShadow
   );
 
-  if (!popupMessage) {
-    return null;
-  }
-
   const {
     coordinates: { x, y }
-  } = popupMessage;
+  } = message;
 
   return (
     <>
-      <rect
+      <span
         ref={setAnchorElement}
-        x={x}
-        y={y}
-        width={1}
-        height={1}
-        fill="transparent"
+        aria-hidden
+        style={{ position: 'absolute', left: x, top: y }}
       />
       {anchorElement && (
         <PointerBox
           position={Position.RIGHT_BOTTOM}
+          autoAdjust
           anchor={anchorElement}
           onOutsideClick={onClose}
+          onClose={onClose}
           className={pointerBoxClasses}
         >
           <ActivityViewerPopupContent
-            message={popupMessage}
-            onClose={onClose}
+            message={message}
+            onFocusGene={(geneId) => {
+              onFocusGene(geneId);
+              onClose();
+            }}
           />
         </PointerBox>
       )}

@@ -36,7 +36,6 @@ import useRegionOverviewData, {
 import RegionOverviewImage from './region-overview-image/RegionOverviewImage';
 import RegionOverviewNavButtons from './region-overview-nav-buttons/RegionOverviewNavButtons';
 
-import type { GenePopupMessage } from 'src/content/app/regulatory-activity-viewer/components/activity-viewer-popup/activityViewerPopupMessageTypes';
 import type {
   CalculatedTrackPositions,
   ViewportChangeEventPayload
@@ -50,7 +49,8 @@ const RegionOverview = () => {
     assemblyAccessionId,
     location,
     genomeIdForUrl,
-    locationForUrl
+    locationForUrl,
+    focusGeneId
   } = useActivityViewerIds();
   const [trackPositions, setTrackPositions] =
     useState<CalculatedTrackPositions | null>(null);
@@ -136,15 +136,6 @@ const RegionOverview = () => {
     );
   };
 
-  const onImageContainerMount = () => {
-    // TODO: change to a more appropriate way of changing focus gene id
-    document.addEventListener('focus-gene', onFocusGeneChange);
-
-    return () => {
-      document.removeEventListener('focus-gene', onFocusGeneChange);
-    };
-  };
-
   const onTrackPositionsChange = useCallback(
     (event: CustomEvent<CalculatedTrackPositions>) => {
       setTrackPositions(event.detail);
@@ -152,18 +143,16 @@ const RegionOverview = () => {
     []
   );
 
-  const onFocusGeneChange = (event: Event) => {
+  const onFocusGeneChange = (geneId: string) => {
     if (!genomeIdForUrl || !locationForUrl) {
       // this should never happen; but will keep typescript happy
       return;
     }
 
-    const gene = (event as CustomEvent).detail as GenePopupMessage['content'];
-
     const newUrl = urlFor.regulatoryActivityViewer({
       genomeId: genomeIdForUrl,
       location: locationForUrl,
-      focusGeneId: gene.unversioned_stable_id
+      focusGeneId: geneId
     });
     navigate(newUrl);
   };
@@ -187,13 +176,15 @@ const RegionOverview = () => {
         )}
       </div>
       {data && <LeftColumn trackPositions={trackPositions} />}
-      <div className={styles.middleColumn} ref={onImageContainerMount}>
+      <div className={styles.middleColumn}>
         <div className={styles.imageContainer}>
           {viewport && data && (
             <RegionOverviewImage
               key={JSON.stringify([data.assemblyId, data.region.name])}
               data={data}
               location={viewport}
+              focusGeneId={focusGeneId}
+              onFocusGene={onFocusGeneChange}
               onTrackPositionsChange={onTrackPositionsChange}
               onViewportChange={setViewportOverride}
               onViewportChangeEnd={onViewportChangeEnd}

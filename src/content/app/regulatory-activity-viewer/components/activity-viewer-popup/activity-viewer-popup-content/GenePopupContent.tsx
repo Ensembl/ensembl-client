@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import { useRef } from 'react';
-
 import { getStrandDisplayName } from 'src/shared/helpers/formatters/strandFormatter';
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
 
@@ -28,22 +26,11 @@ import styles from './AcrivityViewerPopupContent.module.css';
 
 type Props = {
   content: GenePopupMessage['content'];
-  onClose: () => void;
+  onFocusGene: (geneId: string) => void;
 };
 
 const GenePopupContent = (props: Props) => {
   const { content: gene } = props;
-  const componentRef = useRef<HTMLDivElement>(null);
-
-  const onFocus = () => {
-    const event = new CustomEvent('focus-gene', {
-      bubbles: true,
-      detail: gene
-    });
-    componentRef.current?.dispatchEvent(event);
-
-    props.onClose();
-  };
 
   const geneSymbolAndIdentifier = gene.symbol ? (
     <>
@@ -54,7 +41,7 @@ const GenePopupContent = (props: Props) => {
   );
 
   return (
-    <div ref={componentRef}>
+    <div>
       <div className={styles.regularRow}>
         <span className={styles.light}>Gene </span>
         {geneSymbolAndIdentifier}
@@ -77,7 +64,11 @@ const GenePopupContent = (props: Props) => {
         </span>
       </div>
       <div>
-        <TextButton onClick={onFocus}>Make focus</TextButton>
+        <TextButton
+          onClick={() => props.onFocusGene(gene.unversioned_stable_id)}
+        >
+          Make focus
+        </TextButton>
       </div>
     </div>
   );
