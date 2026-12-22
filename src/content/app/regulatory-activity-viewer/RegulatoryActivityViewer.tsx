@@ -49,29 +49,20 @@ import SelectedEpigenomes from './components/selected-epigenomes/SelectedEpigeno
 
 import styles from './RegulatoryActivityViewer.module.css';
 
-const ActivityViewer = () => {
-  const { genomeId, assemblyAccessionId, genomeIdInUrl, location } =
-    useActivityViewerIds();
+const ActivityViewer = ({
+  isLoading,
+  isRegulatoryDataAvailable
+}: {
+  isLoading: boolean;
+  isRegulatoryDataAvailable: boolean;
+}) => {
+  const { genomeId, genomeIdInUrl, location } = useActivityViewerIds();
   const isSidebarOpen = useAppSelector((state) =>
     getIsSidebarOpen(state, genomeId ?? '')
   );
   useActivityViewerRouting();
   usePreselectedEpigenomes();
   const dispatch = useAppDispatch();
-
-  const {
-    isFetching: isRegulatoryAvailabilityDataLoading,
-    currentData: regulatoryAvailabilityData
-  } = useRegulatoryDataAvailabilityQuery(
-    {
-      assemblyId: assemblyAccessionId ?? ''
-    },
-    {
-      skip: !assemblyAccessionId
-    }
-  );
-
-  const isRegulatoryDataAvailable = regulatoryAvailabilityData?.available;
 
   const toggleSidebar = () => {
     if (!genomeId) {
@@ -93,13 +84,10 @@ const ActivityViewer = () => {
         <div>Please select a genome.</div>
       </div>
     );
-  } else if (
-    isRegulatoryAvailabilityDataLoading ||
-    !isRegulatoryDataAvailable
-  ) {
+  } else if (isLoading || !isRegulatoryDataAvailable) {
     return (
       <div className={styles.container}>
-        <NoActivityData isLoading={isRegulatoryAvailabilityDataLoading} />
+        <NoActivityData isLoading={isLoading} />
       </div>
     );
   } else if (!location) {
@@ -175,10 +163,28 @@ const MainContentBottom = ({ genomeId }: { genomeId: string }) => {
 
 const MemoizedActivityViewer = memo(ActivityViewer);
 
-const WrappedActivityViewer = () => (
-  <ActivityViewerEpigenomesContextProvider>
-    <MemoizedActivityViewer />
-  </ActivityViewerEpigenomesContextProvider>
-);
+const WrappedActivityViewer = () => {
+  const { assemblyAccessionId, isFetchingGenomeId } = useActivityViewerIds();
+  const { isFetching, currentData } = useRegulatoryDataAvailabilityQuery(
+    {
+      assemblyId: assemblyAccessionId ?? ''
+    },
+    {
+      skip: !assemblyAccessionId
+    }
+  );
+  const isRegulatoryDataAvailable = currentData?.available === true;
+
+  return (
+    <ActivityViewerEpigenomesContextProvider
+      isRegulatoryDataAvailable={isRegulatoryDataAvailable}
+    >
+      <MemoizedActivityViewer
+        isLoading={isFetchingGenomeId || isFetching}
+        isRegulatoryDataAvailable={isRegulatoryDataAvailable}
+      />
+    </ActivityViewerEpigenomesContextProvider>
+  );
+};
 
 export default WrappedActivityViewer;

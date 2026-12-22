@@ -63,10 +63,18 @@ const useActivityViewerRouting = () => {
     }
     if (genomeId && genomeId !== activeGenomeId) {
       dispatch(setActiveGenomeId(genomeId));
-    } else if (!activeGenomeId) {
+    } else if (!genomeIdInUrl && !activeGenomeId) {
       dispatch(setDefaultActiveGenomeId());
     }
-  }, [activeGenomeId, genomeId, genomeIdInUrl, genomeIdForUrl, locationForUrl]);
+  }, [
+    activeGenomeId,
+    dispatch,
+    genomeId,
+    genomeIdInUrl,
+    genomeIdForUrl,
+    locationForUrl,
+    navigate
+  ]);
 };
 
 export default useActivityViewerRouting;
