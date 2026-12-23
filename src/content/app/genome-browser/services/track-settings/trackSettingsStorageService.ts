@@ -16,11 +16,6 @@
 
 import IndexedDB from 'src/services/indexeddb-service';
 import {
-  buildDefaultRegularTrack,
-  TrackType
-} from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
-
-import {
   GB_TRACK_SETTINGS_STORE_NAME,
   trackSettingFieldsMap
 } from './trackSettingsStorageConstants';
@@ -32,7 +27,6 @@ export type StoredTrack = {
   genomeId: string;
   trackId: string;
   trackType: string;
-  configuredCategoryId?: string;
   settings: Record<string, unknown>;
   createdAt: number; // timestamp, in milliseconds
   updatedAt: number; // timestamp, in milliseconds
@@ -139,62 +133,38 @@ export const updateTrackSettings = async (
   }
 };
 
-export const saveConfiguredTracks = async ({
-  genomeId,
-  categoryId,
-  trackIds
-}: {
-  genomeId: string;
-  categoryId: string;
-  trackIds: string[];
-}) => {
-  const selectedIds = new Set(trackIds);
+export const replaceTrackSettings = async (
+  genomeId: string,
+  trackSettings: TrackSettings[],
+  removedIds: string[]
+) => {
   const database = await IndexedDB.getDB();
   const transaction = database.transaction(
     GB_TRACK_SETTINGS_STORE_NAME,
     'readwrite'
   );
   const tracks = transaction.store;
-  // Avoid an unhandled rejection if the transaction aborts before we await it.
   const done = transaction.done;
   void done.catch(() => {});
-
   try {
-    const storedTracks: StoredTrack[] = await tracks
-      .index('genomeId')
-      .getAll(genomeId);
-    const savedById = new Map(
-      storedTracks.map((track) => [track.trackId, track])
-    );
-    const previousIds = storedTracks
-      .filter((track) => track.configuredCategoryId === categoryId)
-      .map((track) => track.trackId);
-    const changedIds = new Set([...previousIds, ...selectedIds]);
-    const updatedTracks = await Promise.all(
-      [...changedIds].map(async (trackId) => {
-        const saved = savedById.get(trackId);
-        const track = buildDefaultRegularTrack(trackId);
-        const name = saved?.settings.name;
-        if (typeof name === 'boolean') {
-          track.settings.name = name;
-        }
-        track.settings.isVisible = selectedIds.has(trackId);
-        if (track.settings.isVisible) {
-          track.configuredCategoryId = categoryId;
-        }
-        const record = buildTrackForStorage(genomeId, track);
-        record.createdAt = saved?.createdAt ?? record.createdAt;
-        await tracks.put(record);
-        return [trackId, track] as const;
-      })
-    );
-    await done;
-    return Object.fromEntries(updatedTracks);
+    await Promise.all([
+      done,
+      ...removedIds.map((id) => tracks.delete([genomeId, id])),
+      ...trackSettings.map((track) =>
+        tracks
+          .get([genomeId, track.id])
+          .then((saved: StoredTrack | undefined) => {
+            const record = buildTrackForStorage(genomeId, track);
+            record.createdAt = saved?.createdAt ?? record.createdAt;
+            return tracks.put(record);
+          })
+      )
+    ]);
   } catch (error) {
     try {
       transaction.abort();
     } catch {
-      // IndexedDB may have already aborted the transaction.
+      // A failed request may have already aborted the transaction.
     }
     await done.catch(() => {});
     throw error;
@@ -240,10 +210,6 @@ const buildTrackForStorage = (
   genomeId,
   trackId: trackSettings.id,
   trackType: trackSettings.trackType,
-  ...(trackSettings.trackType === TrackType.REGULAR &&
-    trackSettings.configuredCategoryId && {
-      configuredCategoryId: trackSettings.configuredCategoryId
-    }),
   settings: trackSettings.settings,
   createdAt: Date.now(),
   updatedAt: Date.now()

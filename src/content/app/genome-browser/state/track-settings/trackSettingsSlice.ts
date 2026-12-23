@@ -24,10 +24,11 @@ import * as trackSettingsStorageService from 'src/content/app/genome-browser/ser
 
 import { getAllTrackSettingsForGenome } from './trackSettingsSelectors';
 
-import { TrackType } from './trackSettingsConstants';
+import { buildDefaultTrack, TrackType } from './trackSettingsConstants';
+import { genomeBrowserRestApiSlice } from '../api/genomeBrowserApiSlice';
 import { TrackId } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
 
-import type { RootState } from 'src/store';
+import type { AppDispatch, RootState } from 'src/store';
 
 export type GeneTrackSettings = {
   several: boolean; // meaning, whether to show several transcripts or just one
@@ -89,7 +90,6 @@ export type FocusVariantTrack = {
 export type RegularTrack = {
   id: string;
   trackType: TrackType.REGULAR;
-  configuredCategoryId?: string;
   settings: RegularTrackSettings;
 };
 
@@ -121,18 +121,83 @@ export const defaultTrackSettingsForGenome: TrackSettingsForGenome = {
   settingsForIndividualTracks: {}
 };
 
-export const applyConfiguredTracks = createAsyncThunk(
-  'genome-browser-track-settings/apply-configured-tracks',
+export const applyTrackSelection = createAsyncThunk.withTypes<{
+  state: RootState;
+  dispatch: AppDispatch;
+}>()(
+  'genome-browser-track-settings/apply-track-selection',
   async (
-    params: Parameters<
-      typeof trackSettingsStorageService.saveConfiguredTracks
-    >[0],
-    { dispatch }
+    {
+      genomeId,
+      categoryId,
+      trackIds
+    }: { genomeId: string; categoryId: string; trackIds: string[] },
+    { dispatch, getState }
   ) => {
-    const trackSettings =
-      await trackSettingsStorageService.saveConfiguredTracks(params);
+    const { endpoints, util } = genomeBrowserRestApiSlice;
+    const categories =
+      endpoints.browserTrackCategories.select(genomeId)(getState()).data;
+    const category = categories?.find(
+      ({ track_category_id }) => track_category_id === categoryId
+    );
+    if (!category?.configuration_url) {
+      throw new Error('Track category is unavailable for configuration.');
+    }
+
+    const selected = new Set(trackIds);
+    const removedIds = category.track_list
+      .map(({ track_id }) => track_id)
+      .filter((id) => !selected.has(id));
+    const removed = new Set(removedIds);
+    const saved =
+      await trackSettingsStorageService.getTrackSettingsForGenome(genomeId);
+    const nextCategories = await dispatch(
+      endpoints.trackCategoriesForSelection.initiate(
+        {
+          genomeId,
+          trackIds: [
+            ...saved
+              .map(({ trackId }) => trackId)
+              .filter((id) => !removed.has(id)),
+            ...selected
+          ]
+        },
+        { track: false }
+      )
+    ).unwrap();
+    const availableTracks = nextCategories.find(
+      ({ track_category_id }) => track_category_id === categoryId
+    )?.track_list;
+    const selectedTracks = availableTracks?.filter(({ track_id }) =>
+      selected.has(track_id)
+    );
+    if (!selectedTracks || selectedTracks.length !== selected.size) {
+      throw new Error('Some selected tracks are no longer available.');
+    }
+
+    const existing = getAllTrackSettingsForGenome(
+      getState(),
+      genomeId
+    )?.settingsForIndividualTracks;
+    const settings = selectedTracks.map((track) => {
+      const current = buildDefaultTrack(track);
+      Object.assign(current.settings, existing?.[track.track_id]?.settings, {
+        isVisible: true
+      });
+      return current;
+    });
+    await trackSettingsStorageService.replaceTrackSettings(
+      genomeId,
+      settings,
+      removedIds
+    );
+    dispatch(replaceTrackSettingsForGenome({ genomeId, settings, removedIds }));
     dispatch(
-      mergeTrackSettingsForGenome({ genomeId: params.genomeId, trackSettings })
+      util.updateQueryData(
+        'browserTrackCategories',
+        genomeId,
+        () => nextCategories
+      )
     );
   }
 );
@@ -242,6 +307,27 @@ const trackSettingsSlice = createSlice({
         }
       };
     },
+    replaceTrackSettingsForGenome(
+      state,
+      {
+        payload
+      }: PayloadAction<{
+        genomeId: string;
+        settings: TrackSettings[];
+        removedIds: string[];
+      }>
+    ) {
+      const { genomeId, settings, removedIds } = payload;
+      const genomeSettings = (state[genomeId] ??= {
+        settingsForIndividualTracks: {}
+      });
+      for (const id of removedIds) {
+        delete genomeSettings.settingsForIndividualTracks[id];
+      }
+      for (const track of settings) {
+        genomeSettings.settingsForIndividualTracks[track.id] = track;
+      }
+    },
     addSettingsForTrack(
       state,
       action: PayloadAction<{
@@ -289,6 +375,7 @@ const trackSettingsSlice = createSlice({
 
 export const {
   mergeTrackSettingsForGenome,
+  replaceTrackSettingsForGenome,
   deleteTrackSettingsForGenome,
   addSettingsForTrack
 } = trackSettingsSlice.actions;

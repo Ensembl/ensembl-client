@@ -32,7 +32,7 @@ import {
   selectTrackPanelTab,
   toggleTrackPanel
 } from 'src/content/app/genome-browser/state/track-panel/trackPanelSlice';
-import { useGenomeTracksQuery } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
+import { useBrowserTrackCategoriesQuery } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
 import { getIsBrowserSidebarModalOpened } from 'src/content/app/genome-browser/state/browser-sidebar-modal/browserSidebarModalSelectors';
 import { getIsDrawerOpened } from 'src/content/app/genome-browser/state/drawer/drawerSelectors';
 import { closeDrawer } from 'src/content/app/genome-browser/state/drawer/drawerSlice';
@@ -47,7 +47,7 @@ export const TrackPanelTabs = () => {
   const isBrowserSidebarModalOpened = useAppSelector(
     getIsBrowserSidebarModalOpened
   );
-  const { currentData: genomeTrackCategories } = useGenomeTracksQuery(
+  const { currentData: genomeTrackCategories } = useBrowserTrackCategoriesQuery(
     focusObject?.genome_id ?? '',
     {
       skip: !focusObject?.genome_id
@@ -60,7 +60,8 @@ export const TrackPanelTabs = () => {
   const hasTracksInCategory = (trackSet: TrackSet) => {
     return genomeTrackCategories?.reduce((hasTracks, category) => {
       return (
-        (category.type === trackSet && category.track_list.length > 0) ||
+        (category.type === trackSet &&
+          (category.track_list.length > 0 || !!category.configuration_url)) ||
         hasTracks
       );
     }, false);

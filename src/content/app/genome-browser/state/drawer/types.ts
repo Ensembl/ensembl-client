@@ -49,7 +49,7 @@ export type RegulationLegendView = {
 };
 
 export type DrawerView =
-  | { name: 'transcriptomic_configuration' }
+  | { name: 'track_configuration'; categoryId: string }
   | BookmarksDrawerView
   | GeneDrawerView
   | TranscriptDrawerView

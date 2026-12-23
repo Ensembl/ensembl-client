@@ -19,7 +19,7 @@ import { page, userEvent } from 'vitest/browser';
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 
-import { ConfigurationForm } from './TranscriptomicConfiguration';
+import { ConfigurationForm } from './TrackConfiguration';
 import ConfigurationFilter from './ConfigurationFilter';
 import trackSettings from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
 import {
@@ -30,16 +30,16 @@ import {
   liverSample
 } from 'tests/fixtures/transcriptomic';
 
-import type { TranscriptomicConfiguration } from 'src/content/app/genome-browser/state/types/transcriptomic';
+import type { TrackCategoryConfiguration } from 'src/content/app/genome-browser/state/types/track-configuration';
 
-import styles from './TranscriptomicConfiguration.module.css';
+import styles from './TrackConfiguration.module.css';
 
 async function renderForm({
   configuration = createTranscriptomicConfiguration(),
   ready = true,
   height
 }: {
-  configuration?: TranscriptomicConfiguration;
+  configuration?: TrackCategoryConfiguration;
   ready?: boolean;
   height?: number;
 } = {}) {
@@ -51,6 +51,8 @@ async function renderForm({
       <div className={styles.panel} style={{ height, width: 1000 }}>
         <ConfigurationForm
           genomeId={genomeId}
+          categoryId="transcriptomic"
+          title="Transcriptomic data"
           configuration={configuration}
           trackIds={[]}
           ready={ready}
@@ -152,6 +154,7 @@ describe('<ConfigurationForm />', () => {
         ...brainRun,
         metadata: { ...brainRun.metadata, 'Track level': 'Aggregate' },
         selection_level: 'tissue',
+        display_detail: 'Aggregate · 64 runs',
         run_count: runAccessions.length,
         run_accessions: runAccessions
       }

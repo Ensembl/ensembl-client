@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { toggleSelectionIds } from 'src/content/app/genome-browser/helpers/transcriptomic';
+import { toggleSelectionIds } from 'src/content/app/genome-browser/helpers/track-configuration';
 
 import ConfigurationGroup from './ConfigurationGroup';
 import ConfigurationOption from './ConfigurationOption';
 
-import styles from './TranscriptomicConfiguration.module.css';
+import styles from './TrackConfiguration.module.css';
 
 type Props = {
   label: string;

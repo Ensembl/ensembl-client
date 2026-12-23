@@ -16,21 +16,24 @@
 
 import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from 'src/store';
-import useResolvedGenomeTracks from 'src/content/app/genome-browser/hooks/useResolvedGenomeTracks';
-import { applyConfiguredTracks } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
+import {
+  useBrowserTrackCategoriesQuery,
+  useTrackCategoryConfigurationQuery
+} from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
+import { applyTrackSelection } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSlice';
 import { changeDrawerViewForGenome } from 'src/content/app/genome-browser/state/drawer/drawerSlice';
 import { hasTrackSettingsForCategories } from 'src/content/app/genome-browser/state/track-settings/trackSettingsSelectors';
 import {
-  filterTranscriptomicSelections,
-  getTranscriptomicFilterOptions,
-  groupTranscriptomicSelectionHierarchy,
+  filterTrackSelections,
+  getTrackFilterOptions,
+  groupTrackSelectionHierarchy,
   toggleSelectionIds,
-  type TranscriptomicSelectionGroup
-} from 'src/content/app/genome-browser/helpers/transcriptomic';
+  type TrackSelectionGroup
+} from 'src/content/app/genome-browser/helpers/track-configuration';
 import type {
-  TranscriptomicConfiguration as Configuration,
-  TranscriptomicFilters
-} from 'src/content/app/genome-browser/state/types/transcriptomic';
+  TrackCategoryConfiguration as Configuration,
+  TrackSelectionFilters
+} from 'src/content/app/genome-browser/state/types/track-configuration';
 import TextButton from 'src/shared/components/text-button/TextButton';
 import { PrimaryButton } from 'src/shared/components/button/Button';
 import ShadedInput from 'src/shared/components/input/ShadedInput';
@@ -38,48 +41,54 @@ import SidebarLoader from 'src/shared/components/loader/SidebarLoader';
 import ConfigurationGroup from './ConfigurationGroup';
 import ConfigurationOption from './ConfigurationOption';
 import ConfigurationFilter from './ConfigurationFilter';
-import styles from './TranscriptomicConfiguration.module.css';
+import styles from './TrackConfiguration.module.css';
 
-export default function TranscriptomicConfiguration({
-  genomeId
+export default function TrackConfiguration({
+  genomeId,
+  categoryId
 }: {
   genomeId: string;
+  categoryId: string;
 }) {
-  const { configurationQuery, currentData } = useResolvedGenomeTracks(
-    genomeId,
-    {
-      loadConfiguration: true
-    }
+  const { currentData: categories } = useBrowserTrackCategoriesQuery(genomeId);
+  const category = categories?.find(
+    ({ track_category_id }) => track_category_id === categoryId
   );
+  const url = category?.configuration_url;
   const settings = useAppSelector(
     (state) =>
       state.browser.trackSettings[genomeId]?.settingsForIndividualTracks
   );
-  const { currentData: configuration, isError, refetch } = configurationQuery;
-  const trackList = currentData?.find(
-    ({ track_category_id }) => track_category_id === 'transcriptomic'
-  )?.track_list;
-  const ready = hasTrackSettingsForCategories(currentData, settings);
+  const {
+    currentData: configuration,
+    isError,
+    refetch
+  } = useTrackCategoryConfigurationQuery(url ?? '', { skip: !url });
+  const ready = hasTrackSettingsForCategories(categories, settings);
 
   return (
     <div className={styles.panel}>
       {isError && (
         <div role="alert">
-          Could not load transcriptomic configuration.{' '}
+          Could not load track configuration.{' '}
           <TextButton onClick={() => refetch()}>Retry</TextButton>
         </div>
       )}
-      {configuration && trackList ? (
+      {configuration && category ? (
         <ConfigurationForm
           genomeId={genomeId}
+          categoryId={categoryId}
+          title={category.label}
           configuration={configuration}
-          trackIds={trackList.map(({ track_id }) => track_id)}
+          trackIds={category.track_list.map(({ track_id }) => track_id)}
           ready={ready && !isError}
         />
       ) : (
         <>
           <header className={styles.header}>
-            <div className={styles.drawerTitle}>Transcriptomic tracks</div>
+            <div className={styles.drawerTitle}>
+              {category?.label ?? 'Configure tracks'}
+            </div>
             <div className={styles.actions}>
               <PrimaryButton disabled>Apply</PrimaryButton>
             </div>
@@ -93,26 +102,27 @@ export default function TranscriptomicConfiguration({
 
 export function ConfigurationForm({
   genomeId,
+  categoryId,
+  title,
   configuration,
   trackIds,
   ready
 }: {
   genomeId: string;
+  categoryId: string;
+  title: string;
   configuration: Configuration;
   trackIds: string[];
   ready: boolean;
 }) {
   const dispatch = useAppDispatch();
   const [draft, setDraft] = useState(trackIds);
-  const [filters, setFilters] = useState<TranscriptomicFilters>({});
+  const [filters, setFilters] = useState<TrackSelectionFilters>({});
   const hasFilters = Object.values(filters).some((values) => values.length > 0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
-  const matching = filterTranscriptomicSelections(
-    configuration.selections,
-    filters
-  );
+  const matching = filterTrackSelections(configuration.selections, filters);
   const selected = new Set(draft);
   const selectedTrackIds = configuration.selections
     .map(({ track_products: [product] }) => product.track_id)
@@ -127,11 +137,11 @@ export function ConfigurationForm({
   const hiddenSelectedCount = visibleTrackIds
     ? selectedTrackIds.filter((trackId) => !visibleTrackIds.has(trackId)).length
     : 0;
-  const groups = groupTranscriptomicSelectionHierarchy(
+  const groups = groupTrackSelectionHierarchy(
     matching,
     configuration.selection_hierarchy
   );
-  const filterOptions = getTranscriptomicFilterOptions(configuration, filters);
+  const filterOptions = getTrackFilterOptions(configuration, filters);
 
   const toggle = (ids: string[], checked: boolean) =>
     setDraft((current) => toggleSelectionIds(current, ids, checked));
@@ -143,9 +153,9 @@ export function ConfigurationForm({
     setError(false);
     try {
       await dispatch(
-        applyConfiguredTracks({
+        applyTrackSelection({
           genomeId,
-          categoryId: 'transcriptomic',
+          categoryId,
           trackIds: selectedTrackIds
         })
       ).unwrap();
@@ -160,7 +170,7 @@ export function ConfigurationForm({
   return (
     <>
       <header className={styles.header}>
-        <div className={styles.drawerTitle}>Transcriptomic tracks</div>
+        <div className={styles.drawerTitle}>{title}</div>
         <div className={styles.actions}>
           <PrimaryButton disabled={!ready || pending} onClick={apply}>
             {pending ? 'Applying…' : 'Apply'}
@@ -198,7 +208,7 @@ export function ConfigurationForm({
             </TextButton>
           </div>
           {!configuration.selections.length ? (
-            <p>No transcriptomic selections are available.</p>
+            <p>No track selections are available.</p>
           ) : (
             !matching.length && <p>No selections match these filters.</p>
           )}
@@ -231,10 +241,10 @@ function SelectionFilters({
   onChange
 }: {
   options: Configuration['filters'];
-  filters: TranscriptomicFilters;
+  filters: TrackSelectionFilters;
   hasFilters: boolean;
   pending: boolean;
-  onChange: (filters: TranscriptomicFilters) => void;
+  onChange: (filters: TrackSelectionFilters) => void;
 }) {
   const [searchValue, setSearchValue] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -332,7 +342,7 @@ function SelectionGroups({
   onToggleExpanded,
   onChange
 }: {
-  groups: TranscriptomicSelectionGroup[];
+  groups: TrackSelectionGroup[];
   selected: Set<string>;
   expanded: Record<string, boolean>;
   pending: boolean;
@@ -348,7 +358,7 @@ function SelectionGroups({
       expanded={expanded[group.key] ?? false}
       onToggle={() => onToggleExpanded(group.key)}
       selection={
-        group.level.toLowerCase() === 'tissue'
+        !group.selectable
           ? undefined
           : {
               ids: group.trackIds,
@@ -362,17 +372,10 @@ function SelectionGroups({
         <div className={styles.selections}>
           {group.selections.map((selection) => {
             const trackId = selection.track_products[0].track_id;
-            const level = selection.metadata['Track level'];
-            const runCount = selection.run_count;
-            const details =
-              level === 'Aggregate' && runCount !== undefined
-                ? `${level} · ${runCount} ${runCount === 1 ? 'run' : 'runs'}`
-                : (level ?? undefined);
-
             return (
               <ConfigurationOption
                 key={trackId}
-                details={details}
+                details={selection.display_detail}
                 metadata={selection.metadata}
                 runAccessions={selection.run_accessions}
                 label={selection.display_label}

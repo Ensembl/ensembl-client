@@ -15,6 +15,7 @@
  */
 
 import { TrackId } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
+import type { GenomicTrack } from '../types/tracks';
 
 import type {
   GeneTrackSettings,
@@ -115,6 +116,21 @@ export const buildDefaultRegularTrack = (trackId: string): RegularTrack => ({
   trackType: TrackType.REGULAR,
   settings: getDefaultRegularTrackSettings()
 });
+
+export const buildDefaultTrack = ({
+  track_id,
+  type,
+  on_by_default
+}: GenomicTrack): GeneTrack | VariantTrack | RegularTrack => {
+  const track =
+    type === TrackType.GENE
+      ? buildDefaultGeneTrack(track_id)
+      : type === TrackType.VARIANT
+        ? buildDefaultVariantTrack(track_id)
+        : buildDefaultRegularTrack(track_id);
+  track.settings.isVisible = on_by_default;
+  return track;
+};
 
 export const isGeneTrack = (
   trackSettings: TrackSettings

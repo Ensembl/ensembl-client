@@ -15,61 +15,15 @@
  */
 
 import type {
-  TranscriptomicSelection,
-  TranscriptomicConfiguration,
-  TranscriptomicFilters,
-  TranscriptomicHierarchyNode
-} from 'src/content/app/genome-browser/state/types/transcriptomic';
-import type { GenomicTrack } from 'src/content/app/genome-browser/state/types/tracks';
+  TrackSelection,
+  TrackCategoryConfiguration,
+  TrackSelectionFilters,
+  TrackSelectionHierarchyNode
+} from 'src/content/app/genome-browser/state/types/track-configuration';
 
-export const resolveTranscriptomicTracks = (
-  selections: TranscriptomicSelection[],
-  trackIds: string[]
-): GenomicTrack[] => {
-  const selected = new Set(trackIds);
-  return selections
-    .filter(({ track_products: [product] }) => selected.has(product.track_id))
-    .map(
-      (
-        { display_label, track_products: [{ track_id, description, sources }] },
-        index
-      ) => ({
-        track_id,
-        label: display_label,
-        type: 'regular',
-        additional_info: '',
-        description,
-        sources,
-        on_by_default: true,
-        display_order: index
-      })
-    );
-};
-
-export const groupTranscriptomicTracks = (
-  tracks: GenomicTrack[],
-  configuration: TranscriptomicConfiguration
-) => {
-  const remaining = new Map(tracks.map((track) => [track.track_id, track]));
-  return groupTranscriptomicSelectionHierarchy(
-    configuration.selections,
-    configuration.selection_hierarchy
-  )
-    .map((group) => ({
-      key: group.key,
-      label: group.label,
-      tracks: group.trackIds.flatMap((id) => {
-        const track = remaining.get(id);
-        remaining.delete(id);
-        return track ? [track] : [];
-      })
-    }))
-    .filter((group) => group.tracks.length);
-};
-
-export const filterTranscriptomicSelections = (
-  selections: TranscriptomicSelection[],
-  filters: TranscriptomicFilters
+export const filterTrackSelections = (
+  selections: TrackSelection[],
+  filters: TrackSelectionFilters
 ) =>
   selections.filter(({ metadata }) =>
     Object.entries(filters).every(
@@ -81,22 +35,19 @@ export const filterTranscriptomicSelections = (
     )
   );
 
-export const getTranscriptomicFilterOptions = (
-  configuration: TranscriptomicConfiguration,
-  filters: TranscriptomicFilters
+export const getTrackFilterOptions = (
+  configuration: TrackCategoryConfiguration,
+  filters: TrackSelectionFilters
 ) => {
-  const options: TranscriptomicConfiguration['filters'] = {};
+  const options: TrackCategoryConfiguration['filters'] = {};
   for (const [category, fields] of Object.entries(configuration.filters)) {
     for (const [name, values] of Object.entries(fields)) {
       // Use the other filters to count matches so users can still choose
       // several values in this group.
-      const matching = filterTranscriptomicSelections(
-        configuration.selections,
-        {
-          ...filters,
-          [name]: []
-        }
-      );
+      const matching = filterTrackSelections(configuration.selections, {
+        ...filters,
+        [name]: []
+      });
       const counts = new Map<string, Set<string>>();
       for (const selection of matching) {
         const value = selection.metadata[name]?.toLowerCase();
@@ -142,26 +93,26 @@ export const toggleSelectionIds = (
   return [...selected];
 };
 
-export type TranscriptomicSelectionGroup = {
+export type TrackSelectionGroup = {
   key: string;
-  level: string;
+  selectable: boolean;
   label: string;
-  selections: TranscriptomicSelection[];
+  selections: TrackSelection[];
   trackIds: string[];
-  children: TranscriptomicSelectionGroup[];
+  children: TrackSelectionGroup[];
 };
 
-export const groupTranscriptomicSelectionHierarchy = (
-  selections: TranscriptomicSelection[],
-  hierarchy: TranscriptomicHierarchyNode[]
-): TranscriptomicSelectionGroup[] => {
+export const groupTrackSelectionHierarchy = (
+  selections: TrackSelection[],
+  hierarchy: TrackSelectionHierarchyNode[]
+): TrackSelectionGroup[] => {
   const byId = new Map(
     selections.map((selection) => [selection.selection_id, selection])
   );
   const visit = (
-    nodes: TranscriptomicHierarchyNode[],
+    nodes: TrackSelectionHierarchyNode[],
     path: [string, string | null][]
-  ): TranscriptomicSelectionGroup[] =>
+  ): TrackSelectionGroup[] =>
     nodes.flatMap((node) => {
       const nodePath: typeof path = [...path, [node.level, node.value]];
       const direct = node.selection_ids.flatMap((id) => {
@@ -179,7 +130,7 @@ export const groupTranscriptomicSelectionHierarchy = (
       return [
         {
           key: JSON.stringify(nodePath),
-          level: node.level,
+          selectable: node.selectable ?? true,
           label:
             node.display_label ||
             node.value ||

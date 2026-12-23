@@ -24,7 +24,7 @@ import {
 } from 'react';
 import Checkbox from 'src/shared/components/checkbox/Checkbox';
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
-import styles from './TranscriptomicConfiguration.module.css';
+import styles from './TrackConfiguration.module.css';
 
 export default function ConfigurationOption({
   label,

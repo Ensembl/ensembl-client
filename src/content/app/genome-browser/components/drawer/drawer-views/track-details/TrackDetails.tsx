@@ -16,7 +16,7 @@
 
 import { useSelector } from 'react-redux';
 
-import useResolvedGenomeTracks from 'src/content/app/genome-browser/hooks/useResolvedGenomeTracks';
+import { useBrowserTrackCategoriesQuery } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
 
 import { getBrowserActiveGenomeId } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSelectors';
 
@@ -33,8 +33,9 @@ type Props = {
 const TrackDetails = (props: Props) => {
   const activeGenomeId = useSelector(getBrowserActiveGenomeId);
 
-  const { currentData: genomeTrackCategories } = useResolvedGenomeTracks(
-    activeGenomeId ?? ''
+  const { currentData: genomeTrackCategories } = useBrowserTrackCategoriesQuery(
+    activeGenomeId ?? '',
+    { skip: !activeGenomeId }
   );
 
   if (!activeGenomeId || !genomeTrackCategories) {

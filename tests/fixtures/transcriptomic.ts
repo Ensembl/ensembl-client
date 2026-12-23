@@ -15,9 +15,9 @@
  */
 
 import type {
-  TranscriptomicConfiguration,
-  TranscriptomicSelection
-} from 'src/content/app/genome-browser/state/types/transcriptomic';
+  TrackCategoryConfiguration,
+  TrackSelection
+} from 'src/content/app/genome-browser/state/types/track-configuration';
 
 export const genomeId = 'test-genome';
 export const otherGenomeId = 'other-genome';
@@ -49,7 +49,7 @@ export const liverRunA = {
       ]
     }
   ]
-} satisfies TranscriptomicSelection;
+} satisfies TrackSelection;
 
 export const liverRunB = {
   ...liverRunA,
@@ -68,7 +68,7 @@ export const liverRunB = {
       sources: []
     }
   ]
-} satisfies TranscriptomicSelection;
+} satisfies TrackSelection;
 
 export const brainRun = {
   ...liverRunA,
@@ -88,16 +88,17 @@ export const brainRun = {
       sources: []
     }
   ]
-} satisfies TranscriptomicSelection;
+} satisfies TrackSelection;
 
 export const createTranscriptomicConfiguration =
-  (): TranscriptomicConfiguration => ({
+  (): TrackCategoryConfiguration => ({
     genome_id: genomeId,
     track_count: 3,
     selections: structuredClone([liverRunA, liverRunB, brainRun]),
     selection_hierarchy: [
       {
         level: 'tissue',
+        selectable: false,
         value: 'brain',
         display_label: 'Brain',
         selection_ids: [brainRun.selection_id],
@@ -105,6 +106,7 @@ export const createTranscriptomicConfiguration =
       },
       {
         level: 'tissue',
+        selectable: false,
         value: 'liver',
         display_label: 'Liver',
         selection_ids: [],

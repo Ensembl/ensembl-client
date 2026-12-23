@@ -26,7 +26,7 @@ import RegulationLegend from './drawer-views/regulation-legend/RegulationLegend'
 
 import { getActiveDrawerView } from 'src/content/app/genome-browser/state/drawer/drawerSelectors';
 
-import TranscriptomicConfiguration from './drawer-views/transcriptomic-configuration/TranscriptomicConfiguration';
+import TrackConfiguration from './drawer-views/track-configuration/TrackConfiguration';
 import { getBrowserActiveGenomeId } from '../../state/browser-general/browserGeneralSelectors';
 
 import styles from './Drawer.module.css';
@@ -41,9 +41,13 @@ export const Drawer = () => {
 
   const getDrawerViewComponent = () => {
     switch (drawerView.name) {
-      case 'transcriptomic_configuration':
+      case 'track_configuration':
         return genomeId ? (
-          <TranscriptomicConfiguration key={genomeId} genomeId={genomeId} />
+          <TrackConfiguration
+            key={`${genomeId}:${drawerView.categoryId}`}
+            genomeId={genomeId}
+            categoryId={drawerView.categoryId}
+          />
         ) : null;
       case 'track_details':
         return <TrackDetails drawerView={drawerView} />;

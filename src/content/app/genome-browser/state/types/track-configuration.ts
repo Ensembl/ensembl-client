@@ -16,39 +16,41 @@
 
 import type { GenomicTrack } from './tracks';
 
-export type TranscriptomicSelection = {
+export type TrackSelection = {
   selection_id: string;
   display_label: string;
+  display_detail?: string;
   selection_level: string;
   run_count?: number;
   run_accessions?: string[];
   data_type: string;
   metadata: Record<string, string | null>;
-  track_products: [TranscriptomicTrackProduct];
+  track_products: [TrackSelectionProduct];
 };
 
-export type TranscriptomicTrackProduct = {
+export type TrackSelectionProduct = {
   track_type: string;
   track_id: string;
   description: string;
   sources: GenomicTrack['sources'];
 };
 
-export type TranscriptomicConfiguration = {
+export type TrackCategoryConfiguration = {
   genome_id: string;
   track_count: number;
-  selections: TranscriptomicSelection[];
-  selection_hierarchy: TranscriptomicHierarchyNode[];
+  selections: TrackSelection[];
+  selection_hierarchy: TrackSelectionHierarchyNode[];
   filters: Record<string, Record<string, { value: string; count: number }[]>>;
 };
 
-export type TranscriptomicHierarchyNode = {
+export type TrackSelectionHierarchyNode = {
   level: string;
+  selectable?: boolean;
   value: string | null;
   display_label: string | null;
   // IDs of the entries in the configuration's selections array for this group.
   selection_ids: string[];
-  children: TranscriptomicHierarchyNode[];
+  children: TrackSelectionHierarchyNode[];
 };
 
-export type TranscriptomicFilters = Record<string, string[]>;
+export type TrackSelectionFilters = Record<string, string[]>;

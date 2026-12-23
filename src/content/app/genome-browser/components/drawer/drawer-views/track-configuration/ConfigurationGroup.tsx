@@ -18,7 +18,7 @@ import { useId, type ReactNode } from 'react';
 import Checkbox from 'src/shared/components/checkbox/Checkbox';
 import Chevron from 'src/shared/components/chevron/Chevron';
 import TextButton from 'src/shared/components/text-button/TextButton';
-import styles from './TranscriptomicConfiguration.module.css';
+import styles from './TrackConfiguration.module.css';
 
 export default function ConfigurationGroup({
   label: title,

@@ -26,6 +26,7 @@ export type GenomicTrack = {
   description: string;
   on_by_default: boolean;
   display_order: number;
+  group?: { id: string; label: string };
   sources: Array<{
     name: string;
     url: string | null;
@@ -38,4 +39,5 @@ export type GenomeTrackCategory = {
   track_category_id: string;
   track_list: GenomicTrack[];
   type: TrackSet;
+  configuration_url?: string;
 };

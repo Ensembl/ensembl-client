@@ -17,7 +17,7 @@
 import { useEffect, useRef } from 'react';
 
 import { useAppDispatch, useAppSelector } from 'src/store';
-import useResolvedGenomeTracks from './useResolvedGenomeTracks';
+import { useBrowserTrackCategoriesQuery } from '../state/api/genomeBrowserApiSlice';
 import useFocusTrack from './useFocusTrack';
 import useGenomicTracks from './useGenomicTracks';
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
@@ -44,9 +44,7 @@ import {
   buildDefaultFocusGeneTrack,
   buildDefaultFocusTranscriptTrack,
   buildDefaultFocusVariantTrack,
-  buildDefaultGeneTrack,
-  buildDefaultVariantTrack,
-  buildDefaultRegularTrack,
+  buildDefaultTrack,
   TrackType
 } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 
@@ -62,8 +60,9 @@ import type { FocusObject } from 'src/shared/types/focus-object/focusObjectTypes
 
 const useGenomeBrowserTracks = () => {
   const genomeId = useAppSelector(getBrowserActiveGenomeId);
-  const { currentData: trackCategories, categories } = useResolvedGenomeTracks(
-    genomeId ?? ''
+  const { currentData: trackCategories } = useBrowserTrackCategoriesQuery(
+    genomeId ?? '',
+    { skip: !genomeId }
   );
   const focusObject = useAppSelector(getBrowserActiveFocusObject);
   const trackSettingsForGenome =
@@ -84,9 +83,9 @@ const useGenomeBrowserTracks = () => {
     // skip the effect if track categories have not yet been fetched
     // or if they have already been set
     if (
-      !categories ||
+      !trackCategories ||
       !genomeId ||
-      hasTrackSettingsForCategories(categories, trackSettingsForGenome)
+      hasTrackSettingsForCategories(trackCategories, trackSettingsForGenome)
     ) {
       return;
     }
@@ -95,7 +94,7 @@ const useGenomeBrowserTracks = () => {
     initialiseTrackSettingsForGenome({
       genomeId,
       dispatch,
-      trackCategories: categories,
+      trackCategories,
       focusObject,
       existingSettings: trackSettingsForGenome,
       isCancelled: () => cancelled
@@ -103,7 +102,13 @@ const useGenomeBrowserTracks = () => {
     return () => {
       cancelled = true;
     };
-  }, [categories, focusObject, genomeId, trackSettingsForGenome, dispatch]);
+  }, [
+    trackCategories,
+    focusObject,
+    genomeId,
+    trackSettingsForGenome,
+    dispatch
+  ]);
 
   // make sure to tell genome browser to hide tracks that a given genome doesn't have
   useEffect(() => {
@@ -162,17 +167,10 @@ const initialiseTrackSettingsForGenome = async (params: {
   const trackSettingsForGenome = prepareTrackSettings(params);
   const restoredTrackSettings = await restoreTrackSettingsForGenome(genomeId);
 
-  for (const {
-    trackId,
-    configuredCategoryId,
-    settings
-  } of restoredTrackSettings) {
-    const track = configuredCategoryId
-      ? { ...buildDefaultRegularTrack(trackId), configuredCategoryId }
-      : trackSettingsForGenome[trackId];
+  for (const { trackId, settings } of restoredTrackSettings) {
+    const track = trackSettingsForGenome[trackId];
     if (track) {
       track.settings = { ...track.settings, ...settings };
-      trackSettingsForGenome[trackId] = track;
     }
   }
 
@@ -206,17 +204,7 @@ const prepareTrackSettings = ({
 
   trackCategories.forEach((category) => {
     category.track_list.forEach((track) => {
-      const { track_id, on_by_default, type } = track;
-
-      const trackSettings =
-        type === TrackType.GENE
-          ? buildDefaultGeneTrack(track_id)
-          : type === TrackType.VARIANT
-            ? buildDefaultVariantTrack(track_id)
-            : buildDefaultRegularTrack(track_id);
-
-      trackSettings.settings.isVisible = on_by_default;
-      defaultTrackSettings[track_id] = trackSettings;
+      defaultTrackSettings[track.track_id] = buildDefaultTrack(track);
     });
   });
   return defaultTrackSettings;

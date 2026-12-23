@@ -3,7 +3,7 @@
   flex-direction: column;
   height: 100%;
   padding: 8px 20px;
-  container: transcriptomic-panel / inline-size;
+  container: track-configuration-panel / inline-size;
 }
 
 .header,
@@ -234,7 +234,7 @@
   overflow-y: auto;
 }
 
-@container transcriptomic-panel (width < 600px) {
+@container track-configuration-panel (width < 600px) {
   .header,
   .columns {
     grid-template-columns: minmax(0, 1fr);

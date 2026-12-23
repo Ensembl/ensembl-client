@@ -30,9 +30,13 @@ import { closeDrawer } from 'src/content/app/genome-browser/state/drawer/drawerS
 import { setActiveGenomeId } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
 import IndexedDB from 'src/services/indexeddb-service';
 import { GB_TRACK_SETTINGS_STORE_NAME } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageConstants';
-import { saveConfiguredTracks } from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
+import {
+  getTrackSettings,
+  saveTrackSettingsForGenome
+} from 'src/content/app/genome-browser/services/track-settings/trackSettingsStorageService';
 import TrackPanelList from 'src/content/app/genome-browser/components/track-panel/components/track-panel-list/TrackPanelList';
 import Drawer from '../../Drawer';
+import { buildDefaultRegularTrack } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 import {
   createTranscriptomicConfiguration,
   genomeId,
@@ -44,7 +48,7 @@ import {
 } from 'tests/fixtures/transcriptomic';
 
 import type { GenomicTrack } from 'src/content/app/genome-browser/state/types/tracks';
-import type { TranscriptomicConfiguration } from 'src/content/app/genome-browser/state/types/transcriptomic';
+import type { TrackCategoryConfiguration } from 'src/content/app/genome-browser/state/types/track-configuration';
 
 const { tracksApiUrl, browser, toggleTrack, toggleTrackSetting } = vi.hoisted(
   () => ({
@@ -79,7 +83,7 @@ const referenceTrack: GenomicTrack = {
 
 const otherGenomeTrackId = '20000000-0000-4000-8000-000000000001';
 const otherGenomeLabel = 'Other genome gene model';
-const otherConfiguration: TranscriptomicConfiguration = {
+const otherConfiguration: TrackCategoryConfiguration = {
   genome_id: otherGenomeId,
   track_count: 1,
   selections: [
@@ -102,7 +106,12 @@ const otherConfiguration: TranscriptomicConfiguration = {
   ],
   filters: {}
 };
-const configurationUrl = `${tracksApiUrl}/configuration/:genomeId/transcriptomic`;
+const categoryId = 'transcriptomic';
+const categoryLabel = 'Transcriptomic data';
+const otherCategoryId = 'experimental-data';
+const otherCategoryLabel = 'Experimental tracks';
+const configurationPath = (genome: string) => `choices/${genome}`;
+const configurationUrl = `${tracksApiUrl}/choices/:genomeId`;
 const configurationRequest = vi.fn((requestedGenomeId: string) =>
   HttpResponse.json(
     requestedGenomeId === otherGenomeId
@@ -112,25 +121,62 @@ const configurationRequest = vi.fn((requestedGenomeId: string) =>
 );
 const trackRequest = vi.fn(() => new HttpResponse(null, { status: 404 }));
 
+const categoryRequest = vi.fn((genome: string, ids: string[]) => {
+  const otherGenome = genome === otherGenomeId;
+  const rows = otherGenome
+    ? [[otherConfiguration.selections[0], 'Brain'] as const]
+    : ([
+        [brainRun, 'Brain'],
+        [liverRunA, 'Liver'],
+        [liverRunB, 'Liver']
+      ] as const);
+
+  const trackList = rows.flatMap(([selection, group], display_order) => {
+    const [{ track_id, description, sources }] = selection.track_products;
+    return ids.includes(track_id)
+      ? [
+          {
+            track_id,
+            label: selection.display_label,
+            type: 'regular',
+            display_order,
+            on_by_default: false,
+            additional_info: '',
+            description,
+            sources,
+            group: { id: group, label: group }
+          }
+        ]
+      : [];
+  });
+  return HttpResponse.json({
+    track_categories: [
+      {
+        label: 'Assembly',
+        track_category_id: 'assembly',
+        type: 'Genomic',
+        track_list: [referenceTrack]
+      },
+      {
+        label: otherGenome ? otherCategoryLabel : categoryLabel,
+        track_category_id: otherGenome ? otherCategoryId : categoryId,
+        configuration_url: configurationPath(genome),
+        type: 'Genomic',
+        track_list: trackList
+      }
+    ]
+  });
+});
+
+const categoriesUrl = `${tracksApiUrl}/track_categories/:genomeId`;
 const worker = setupWorker(
-  http.get(`${tracksApiUrl}/track_categories/:genomeId`, () =>
-    HttpResponse.json({
-      track_categories: [
-        {
-          label: 'Assembly',
-          track_category_id: 'assembly',
-          type: 'Genomic',
-          track_list: [referenceTrack]
-        },
-        {
-          label: 'Transcriptomic data',
-          track_category_id: 'transcriptomic',
-          type: 'Genomic',
-          track_list: []
-        }
-      ]
-    })
+  http.get(categoriesUrl, ({ params }) =>
+    categoryRequest(String(params.genomeId), [])
   ),
+  http.post(categoriesUrl, async ({ request, params }) => {
+    const { track_ids } = (await request.json()) as { track_ids: string[] };
+    return categoryRequest(String(params.genomeId), track_ids);
+  }),
   http.get(configurationUrl, ({ params }) =>
     configurationRequest(String(params.genomeId))
   ),
@@ -156,11 +202,7 @@ function TracksAndDrawer() {
 }
 
 const saveTracks = (forGenome: string, trackIds: string[]) =>
-  saveConfiguredTracks({
-    genomeId: forGenome,
-    categoryId: 'transcriptomic',
-    trackIds
-  });
+  saveTrackSettingsForGenome(forGenome, trackIds.map(buildDefaultRegularTrack));
 
 async function renderBrowser(trackIds?: string[]) {
   if (trackIds) {
@@ -184,8 +226,8 @@ async function renderBrowser(trackIds?: string[]) {
 }
 
 const sidebar = page.getByRole('complementary');
-const configure = () =>
-  page.getByRole('button', { name: 'Configure transcriptomic tracks' }).click();
+const configure = (label = categoryLabel) =>
+  page.getByRole('button', { name: `Configure ${label}` }).click();
 const expandLiver = () =>
   page
     .getByRole('region', { name: 'Liver selections' })
@@ -197,7 +239,7 @@ const selectSample = () =>
 const apply = async () => {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
-    .element(page.getByText('Transcriptomic tracks', { exact: true }))
+    .element(page.getByRole('button', { name: 'Apply', exact: true }))
     .not.toBeInTheDocument();
 };
 const switched = (trackId: string, isEnabled: boolean) =>
@@ -222,6 +264,7 @@ describe('transcriptomic browser integration', () => {
     await renderBrowser();
     await switched(referenceTrack.track_id, true);
     expect(configurationRequest).not.toHaveBeenCalled();
+    expect(categoryRequest).toHaveBeenCalledExactlyOnceWith(genomeId, []);
 
     await configure();
     await expandLiver();
@@ -276,6 +319,7 @@ describe('transcriptomic browser integration', () => {
       .element(details.getByText(source.details, { exact: true }))
       .toBeVisible();
     expect(trackRequest).not.toHaveBeenCalled();
+    expect(configurationRequest).not.toHaveBeenCalled();
   });
 
   it('switches off a removed track and clears the remaining tracks on empty Apply', async () => {
@@ -289,6 +333,7 @@ describe('transcriptomic browser integration', () => {
     toggleTrack.mockClear();
     await apply();
     await switched(trackB, false);
+    expect(await getTrackSettings(genomeId, trackB)).toBeNull();
     expect(toggleTrack).not.toHaveBeenCalledWith({
       trackId: trackA,
       isEnabled: false
@@ -301,13 +346,18 @@ describe('transcriptomic browser integration', () => {
     await page.getByRole('button', { name: 'Clear selections' }).click();
     await apply();
     await switched(trackA, false);
+    expect(await getTrackSettings(genomeId, trackA)).toBeNull();
     await expect
       .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
       .not.toBeInTheDocument();
   });
 
   it('restores a hidden track after reload and re-enables it on Apply', async () => {
-    const { screen } = await renderBrowser([trackA, brainTrackId]);
+    const { screen } = await renderBrowser([
+      trackA,
+      brainTrackId,
+      referenceTrack.track_id
+    ]);
     await switched(trackA, true);
     await sidebar
       .getByRole('region', { name: 'Liver tracks' })
@@ -317,9 +367,16 @@ describe('transcriptomic browser integration', () => {
 
     await screen.unmount();
     toggleTrack.mockClear();
+    categoryRequest.mockClear();
     await renderBrowser();
     await switched(trackA, false);
     await switched(brainTrackId, true);
+    expect(categoryRequest).toHaveBeenCalledTimes(1);
+    expect(categoryRequest).toHaveBeenCalledWith(
+      genomeId,
+      expect.arrayContaining([trackA, brainTrackId, referenceTrack.track_id])
+    );
+    expect(configurationRequest).not.toHaveBeenCalled();
     await expect
       .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
       .toBeVisible();
@@ -345,10 +402,12 @@ describe('transcriptomic browser integration', () => {
     await expect
       .element(sidebar.getByText(liverRunA.display_label, { exact: true }))
       .not.toBeInTheDocument();
-    expect(configurationRequest.mock.calls).toEqual([
-      [genomeId],
-      [otherGenomeId]
-    ]);
+    expect(configurationRequest).not.toHaveBeenCalled();
+    await configure(otherCategoryLabel);
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('1 of 1 total track selected');
+    expect(configurationRequest).toHaveBeenCalledExactlyOnceWith(otherGenomeId);
   });
 
   it('discards unapplied changes when the drawer closes', async () => {
@@ -371,7 +430,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expandLiver();
     await selectSample();
-    vi.spyOn(IndexedDB, 'getDB').mockRejectedValueOnce(
+    vi.spyOn(IndexedDB, 'getDB').mockRejectedValue(
       new Error('Storage unavailable')
     );
     toggleTrack.mockClear();
@@ -387,7 +446,7 @@ describe('transcriptomic browser integration', () => {
     expect(toggleTrack).not.toHaveBeenCalled();
   });
 
-  it('loads ordinary tracks when configuration fails and restores saved tracks on retry', async () => {
+  it('shows saved tracks when the configuration drawer fails and offers retry', async () => {
     worker.use(
       http.get(configurationUrl, () => new HttpResponse(null, { status: 404 }))
     );
@@ -396,7 +455,7 @@ describe('transcriptomic browser integration', () => {
     await configure();
     await expect
       .element(page.getByRole('alert'))
-      .toMatchTextContent(/Could not load transcriptomic configuration/);
+      .toMatchTextContent(/Could not load track configuration/);
     const applyButton = page.getByRole('button', {
       name: 'Apply',
       exact: true
