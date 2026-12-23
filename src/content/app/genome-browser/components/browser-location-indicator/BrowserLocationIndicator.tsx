@@ -21,7 +21,7 @@ import classNames from 'classnames';
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { validateGenomicLocation } from 'src/shared/services/genomicLocationValidationService';
 
 import { useAppSelector } from 'src/store';
 import useGenomeBrowserIds from 'src/content/app/genome-browser/hooks/useGenomeBrowserIds';

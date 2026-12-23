@@ -17,7 +17,7 @@
 import { useReducer, useRef, useEffect, useCallback } from 'react';
 
 import { formatNumber } from 'src/shared/helpers/formatters/numberFormatter';
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { validateGenomicLocation } from 'src/shared/services/genomicLocationValidationService';
 import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
 
 import type { GenomicLocation } from 'src/shared/helpers/genomicLocationHelpers';

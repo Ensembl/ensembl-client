@@ -1,7 +1,28 @@
 .grid {
   display: grid;
   align-items: center;
-  grid-template-columns: 150px 1fr; /* left column similar to */
+  grid-template-columns: var(--main-left-column-width) minmax(0, 1fr) auto;
+  padding-inline-end: var(--standard-gutter);
+}
+
+.region,
+.navigation {
+  display: flex;
+  align-items: center;
+  column-gap: var(--standard-gutter);
+}
+
+.navigation {
+  padding-inline-start: var(--standard-gutter);
+}
+
+.regionName {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.coordinateSystem {
+  font-weight: var(--font-weight-light);
 }
 
 .title {

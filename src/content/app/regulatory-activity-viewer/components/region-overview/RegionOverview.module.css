@@ -1,25 +1,19 @@
+.annotation {
+  position: relative;
+  background-color: var(--color-white);
+  z-index: 1;
+}
+
+.stickyAnnotation {
+  position: sticky;
+  top: 0;
+}
+
 .grid {
   display: grid;
-  grid-template-areas:
-    'top-left top-middle .'
-    'left middle right';
+  grid-template-areas: 'left middle right';
   grid-template-columns: [left] var(--main-left-column-width) [middle] 1fr [right] var(--main-right-column-width);
-  padding-top: 28px;
-}
-
-.topLeftColumn {
-  grid-area: top-left;
-  text-align: right;
-  padding-bottom: 18px;
-  padding-right: 16px;
-  font-size: 12px;
-}
-
-.topMiddleColumn {
-  grid-area: top-middle;
-  display: flex;
-  justify-content: flex-end;
-  padding-bottom: 18px;
+  padding-top: var(--standard-gutter);
 }
 
 .leftColumn {
@@ -42,15 +36,7 @@
   grid-area: middle;
 }
 
-.rightColumn {
-  grid-column: right;
-}
-
 .imageContainer {
   position: relative;
   min-height: 100px;
-}
-
-.light {
-  font-weight: var(--font-weight-light);
 }

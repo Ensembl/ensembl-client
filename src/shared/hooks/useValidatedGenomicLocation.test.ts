@@ -19,17 +19,17 @@ import { act, renderHook } from '@testing-library/react';
 import {
   validateGenomicLocation,
   type LocationValidationResponse
-} from 'src/content/app/genome-browser/helpers/browserHelper';
-import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
+} from 'src/shared/services/genomicLocationValidationService';
 
 import useValidatedLocation from './useValidatedGenomicLocation';
 
-vi.mock('src/content/app/genome-browser/helpers/browserHelper', () => ({
+vi.mock('src/shared/services/genomicLocationValidationService', () => ({
   validateGenomicLocation: vi.fn()
 }));
 
 const mockValidateGenomicLocation = vi.mocked(validateGenomicLocation);
 const genomeId = 'test-genome';
+const maxLocationSize = 5_000_000;
 const locationAtLimit = '1:1-5000000';
 const locationAboveLimit = '1:1-5000001';
 
@@ -49,7 +49,7 @@ describe('useValidatedLocation', () => {
       result.current.validate({
         genomeId,
         locationString: locationAtLimit,
-        maxLocationSize: MAX_VIEWABLE_LOCATION_SIZE,
+        maxLocationSize,
         onValidationSuccess
       })
     );
@@ -73,7 +73,7 @@ describe('useValidatedLocation', () => {
       result.current.validate({
         genomeId,
         locationString: locationAboveLimit,
-        maxLocationSize: MAX_VIEWABLE_LOCATION_SIZE,
+        maxLocationSize,
         onValidationSuccess
       })
     );
