@@ -27,6 +27,7 @@ import useActivityViewerIds from './hooks/useActivityViewerIds';
 import usePreselectedEpigenomes from './hooks/usePreselectedEpigenomes';
 import useActivityViewerRouting from './hooks/useActivityViewerRouting';
 import { useRegulatoryDataAvailabilityQuery } from './state/api/activityViewerApiSlice';
+import useResizeObserver from 'src/shared/hooks/useResizeObserver';
 
 import {
   openSidebar,
@@ -105,7 +106,7 @@ const ActivityViewer = ({
     <div className={styles.container}>
       <ActivityViewerAppBar />
       <StandardAppLayout
-        mainContent={<MainContent genomeId={genomeId ?? null} />}
+        mainContent={genomeId ? <MainContent genomeId={genomeId} /> : null}
         sidebarContent={<ActivityViewerSidebar genomeId={genomeId ?? null} />}
         isSidebarOpen={isSidebarOpen}
         topbarContent={<ActivityViewerTopBar />}
@@ -118,27 +119,15 @@ const ActivityViewer = ({
   );
 };
 
-const MainContent = memo(({ genomeId }: { genomeId: string | null }) => {
-  if (!genomeId) {
-    // this will be an interstitial in the future
-    return null;
-  }
-
+const MainContent = memo(({ genomeId }: { genomeId: string }) => {
+  const { ref: scrollContainerRef, height: scrollContainerHeight } =
+    useResizeObserver<HTMLDivElement>();
   return (
-    <div className={styles.mainContentContainer}>
-      <div
-        style={{
-          position: 'sticky',
-          top: 0,
-          backgroundColor: 'var(--color-white)',
-          zIndex: 1
-        }}
-      >
-        <RegionOverview />
-        {/* The spacer divs below are temporary */}
-        <div style={{ margin: '0.6rem 0' }} />
-        <MainContentBottomViewControls />
-      </div>
+    <div ref={scrollContainerRef} className={styles.mainContentContainer}>
+      <RegionOverview scrollContainerHeight={scrollContainerHeight} />
+      {/* The spacer divs below are temporary */}
+      <div style={{ margin: '0.6rem 0' }} />
+      <MainContentBottomViewControls />
       <div style={{ margin: '0.6rem 0' }} />
       <MainContentBottom genomeId={genomeId} />
       <div style={{ margin: '4rem 0' }} />

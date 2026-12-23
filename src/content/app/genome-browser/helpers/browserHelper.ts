@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-import apiService from 'src/services/api-service';
-
-import config from 'config';
-
 import {
   parseFocusObjectId,
   buildFocusObjectId
@@ -79,57 +75,3 @@ export const stringifyGenomeBrowserFocusId = (
 // Genome browser sends focus feature id in the format <genome_id>:<feature_type>:<feature_id>.
 export const parseFeatureId = (id: string): GenomeBrowserFocusIdConstituents =>
   parseFocusObjectId(id);
-
-export type LocationValidationCommonFields = {
-  error_code: string | null;
-  error_message: string | null;
-  is_valid: boolean;
-};
-
-export type ValueValidationResult = LocationValidationCommonFields & {
-  value: string | number;
-};
-
-export type RegionValidationResult = LocationValidationCommonFields & {
-  region_name: string;
-};
-
-export type LocationValidationResponse = Partial<{
-  end: ValueValidationResult;
-  location: string | null; // location being null means that it failed validation
-  region: RegionValidationResult;
-  start: ValueValidationResult;
-}>;
-
-export const validateGenomicLocation = async (params: {
-  location: string;
-  genomeId: string;
-}) => {
-  const { location, genomeId } = params;
-  const url = `${config.metadataApiBaseUrl}/validate_location?genome_id=${genomeId}&location=${location}`;
-
-  let response: LocationValidationResponse;
-
-  try {
-    response = await apiService.fetch(url);
-  } catch (error) {
-    if (
-      error &&
-      typeof error === 'object' &&
-      'status' in error &&
-      error.status === 400
-    ) {
-      // the server failed to parse user's input
-      response = { region_id: null } as unknown as LocationValidationResponse; // lying to typescript
-    } else {
-      throw error;
-    }
-  }
-
-  if (response.location === null) {
-    // the backend service thinks that the submitted location is invalid
-    throw response;
-  }
-
-  return response;
-};

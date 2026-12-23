@@ -33,6 +33,7 @@ import {
   createRegulatoryFeaturePayload
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/fixtures/mockRegionDataResponse';
 
+import ActivityViewerTopBar from '../activity-viewer-top-bar/ActivityViewerTopBar';
 import RegionOverview from './RegionOverview';
 
 import pointerBoxStyles from 'src/shared/components/pointer-box/PointerBox.module.css';
@@ -42,9 +43,13 @@ vi.mock('static/icons/icon_plus_circle.svg', () => ({ default: () => null }));
 vi.mock('static/icons/icon_minus_circle.svg', () => ({ default: () => null }));
 
 const OverviewInContext = ({
-  assemblyId = 'assembly'
+  assemblyId = 'assembly',
+  showTopBar = false,
+  scrollContainerHeight = 0
 }: {
   assemblyId?: string;
+  showTopBar?: boolean;
+  scrollContainerHeight?: number;
 }) => {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
@@ -63,7 +68,8 @@ const OverviewInContext = ({
         isMissingGenomeId: false
       }}
     >
-      <RegionOverview />
+      {showTopBar && <ActivityViewerTopBar />}
+      <RegionOverview scrollContainerHeight={scrollContainerHeight} />
     </ActivityViewerIdContext>
   );
 };

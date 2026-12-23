@@ -26,7 +26,7 @@ import classNames from 'classnames';
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
 
 import useDOMElement from 'src/shared/hooks/useDOMElement';
-import useValidatedLocation from './useValidatedGenomicLocation';
+import useValidatedLocation from 'src/shared/hooks/useValidatedGenomicLocation';
 
 import FlatInput from 'src/shared/components/input/FlatInput';
 import ShadedInput from 'src/shared/components/input/ShadedInput';

@@ -16,6 +16,7 @@
 
 import { useState, useEffect, useCallback, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import classNames from 'classnames';
 
 import { getGenomicLocationString } from 'src/shared/helpers/genomicLocationHelpers';
 import * as urlFor from 'src/shared/helpers/urlHelper';
@@ -28,13 +29,12 @@ import {
 } from 'src/content/app/regulatory-activity-viewer/components/region-overview/calculateRequestLocation';
 
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
+import useResizeObserver from 'src/shared/hooks/useResizeObserver';
 import useRegionOverviewData, {
-  type RegionData,
   type RegionOverviewQuery
 } from 'src/content/app/regulatory-activity-viewer/services/region-data-service/useRegionOverviewData';
 
 import RegionOverviewImage from './region-overview-image/RegionOverviewImage';
-import RegionOverviewNavButtons from './region-overview-nav-buttons/RegionOverviewNavButtons';
 
 import type {
   CalculatedTrackPositions,
@@ -43,7 +43,11 @@ import type {
 
 import styles from './RegionOverview.module.css';
 
-const RegionOverview = () => {
+const RegionOverview = ({
+  scrollContainerHeight
+}: {
+  scrollContainerHeight: number;
+}) => {
   const {
     activeGenomeId,
     assemblyAccessionId,
@@ -64,6 +68,10 @@ const RegionOverview = () => {
     useState<ViewportChangeEventPayload | null>(null);
   const [requestedSlice, setRequestedSlice] =
     useState<RegionOverviewQuery | null>(null);
+  const { ref: annotationWrapperRef, height: annotationHeight } =
+    useResizeObserver<HTMLDivElement>();
+  const isAnnotationSticky =
+    annotationHeight > 0 && annotationHeight <= scrollContainerHeight * 0.4;
 
   if (urlLocation.key !== routeKey) {
     setRouteKey(urlLocation.key);
@@ -157,55 +165,34 @@ const RegionOverview = () => {
     navigate(newUrl);
   };
 
-  if (!activeGenomeId) {
-    return null;
-  }
-
   return (
-    <div className={styles.grid}>
-      <div className={styles.topLeftColumn}>
-        {data && <RegionName data={data} />}
-      </div>
-      <div className={styles.topMiddleColumn}>
-        {location && regionLength && (
-          <RegionOverviewNavButtons
-            genomeId={activeGenomeId}
-            location={location}
-            regionLength={regionLength}
-          />
-        )}
-      </div>
-      {data && <LeftColumn trackPositions={trackPositions} />}
-      <div className={styles.middleColumn}>
-        <div className={styles.imageContainer}>
-          {viewport && data && (
-            <RegionOverviewImage
-              key={JSON.stringify([data.assemblyId, data.region.name])}
-              data={data}
-              location={viewport}
-              focusGeneId={focusGeneId}
-              onFocusGene={onFocusGeneChange}
-              onTrackPositionsChange={onTrackPositionsChange}
-              onViewportChange={setViewportOverride}
-              onViewportChangeEnd={onViewportChangeEnd}
-            />
-          )}
+    <div
+      ref={annotationWrapperRef}
+      className={classNames(styles.annotation, {
+        [styles.stickyAnnotation]: isAnnotationSticky
+      })}
+    >
+      {activeGenomeId && (
+        <div className={styles.grid}>
+          {data && <LeftColumn trackPositions={trackPositions} />}
+          <div className={styles.middleColumn}>
+            <div className={styles.imageContainer}>
+              {viewport && data && (
+                <RegionOverviewImage
+                  key={JSON.stringify([data.assemblyId, data.region.name])}
+                  data={data}
+                  location={viewport}
+                  focusGeneId={focusGeneId}
+                  onFocusGene={onFocusGeneChange}
+                  onTrackPositionsChange={onTrackPositionsChange}
+                  onViewportChange={setViewportOverride}
+                  onViewportChangeEnd={onViewportChangeEnd}
+                />
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  );
-};
-
-const RegionName = (props: { data: RegionData }) => {
-  const { data } = props;
-  const {
-    region: { name: regionName, coordinate_system }
-  } = data;
-
-  return (
-    <div>
-      <span className={styles.light}>{coordinate_system + ' '}</span>
-      <span>{regionName}</span>
+      )}
     </div>
   );
 };

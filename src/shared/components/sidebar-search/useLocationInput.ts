@@ -28,7 +28,7 @@ import {
   type GenomicLocation
 } from 'src/shared/helpers/genomicLocationHelpers';
 import { buildFocusIdForUrl } from 'src/shared/helpers/focusObjectHelpers';
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { validateGenomicLocation } from 'src/shared/services/genomicLocationValidationService';
 
 import type { FeatureSearchAppName } from 'src/shared/helpers/featureSearchHelpers';
 

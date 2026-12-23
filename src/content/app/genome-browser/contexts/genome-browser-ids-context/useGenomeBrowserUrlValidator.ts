@@ -18,10 +18,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 import { useAppDispatch } from 'src/store';
 
-import {
-  getChrLocationFromStr,
-  validateGenomicLocation
-} from 'src/content/app/genome-browser/helpers/browserHelper';
+import { getChrLocationFromStr } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { validateGenomicLocation } from 'src/shared/services/genomicLocationValidationService';
 
 import {
   getGBTranscriptSummary,

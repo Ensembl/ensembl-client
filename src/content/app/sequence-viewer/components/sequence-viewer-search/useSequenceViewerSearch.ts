@@ -26,7 +26,7 @@ import {
 } from 'src/shared/state/api-slices/searchApiSlice';
 
 import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
-import useValidatedLocation from '../location-search/useValidatedGenomicLocation';
+import useValidatedLocation from 'src/shared/hooks/useValidatedGenomicLocation';
 
 import type {
   GeneSearchMatch,

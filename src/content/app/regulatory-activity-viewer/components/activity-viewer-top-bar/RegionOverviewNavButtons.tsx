@@ -21,7 +21,6 @@ import RegionNavigationButtons, {
 } from 'src/shared/components/region-navigation-buttons/RegionNavigationButtons';
 
 type Props = {
-  genomeId: string;
   location: { regionName: string; start: number; end: number };
   regionLength: number;
 };

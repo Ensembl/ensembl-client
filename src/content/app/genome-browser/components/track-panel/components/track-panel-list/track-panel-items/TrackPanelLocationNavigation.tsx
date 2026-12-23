@@ -31,7 +31,7 @@ import * as urlFor from 'src/shared/helpers/urlHelper';
 import {
   validateGenomicLocation,
   type LocationValidationResponse
-} from 'src/content/app/genome-browser/helpers/browserHelper';
+} from 'src/shared/services/genomicLocationValidationService';
 
 import ShadedInput from 'src/shared/components/input/ShadedInput';
 import { PrimaryButton } from 'src/shared/components/button/Button';

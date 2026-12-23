@@ -29,7 +29,7 @@ import {
 
 import useSequenceViewerIds from 'src/content/app/sequence-viewer/hooks/useSequenceViewerIds';
 
-import LocationSearch from 'src/content/app/sequence-viewer/components/location-search/LocationSearch';
+import LocationSearch from 'src/shared/components/location-search/LocationSearch';
 
 import styles from './SequenceViewerTopBar.module.css';
 
