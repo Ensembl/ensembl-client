@@ -34,7 +34,7 @@ const mockClearGenomeBrowser = vi.fn();
 vi.mock('src/content/app/genome-browser/hooks/useGenomeBrowser', () => ({
   default: () => ({
     genomeBrowser: mockGenomeBrowser(),
-    activateGenomeBrowser: vi.fn(),
+    activateGenomeBrowser: vi.fn().mockResolvedValue(undefined),
     clearGenomeBrowser: mockClearGenomeBrowser
   })
 }));
