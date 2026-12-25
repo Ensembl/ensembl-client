@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 
 import analyticsTracking from 'src/services/analytics-service';
 
@@ -28,21 +28,21 @@ const useGlobalAnalytics = <T extends HTMLElement>(
   const appName = useAppSelector(getCurrentApp) || 'homepage';
   const appNameRef = useRef(appName);
 
+  const handleAnalyticsCustomEvent = useCallback((event: Event) => {
+    const payload = (event as CustomEvent<AnalyticsOptions>).detail;
+    analyticsTracking.trackEvent({
+      ...payload,
+      app: payload.app ?? appNameRef.current
+    });
+  }, []);
+
   useEffect(() => {
     const element = ref.current;
-    const handleAnalyticsCustomEvent = (event: Event) => {
-      const payload = (event as CustomEvent<AnalyticsOptions>).detail;
-      analyticsTracking.trackEvent({
-        ...payload,
-        app: payload.app ?? appNameRef.current
-      });
-    };
-
     element?.addEventListener('analytics', handleAnalyticsCustomEvent);
     return () => {
       element?.removeEventListener('analytics', handleAnalyticsCustomEvent);
     };
-  }, [ref.current]);
+  }, [ref.current, handleAnalyticsCustomEvent]);
 
   useEffect(() => {
     appNameRef.current = appName;

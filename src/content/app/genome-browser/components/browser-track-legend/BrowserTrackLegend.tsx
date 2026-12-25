@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject } from 'react';
+import { useCallback, useState, useEffect, type RefObject } from 'react';
 
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
 import useRefWithRerender from 'src/shared/hooks/useRefWithRerender';
@@ -42,31 +42,31 @@ const BrowserTrackLegend = (props: Props) => {
   const [anchorRef, setAnchorRef] = useRefWithRerender<HTMLDivElement>(null);
   const { genomeBrowserService } = useGenomeBrowser();
 
+  const handleHotspot = useCallback((message: HotspotMessage) => {
+    const { payload } = message;
+    if (!isTrackLegendHotspot(payload)) {
+      return;
+    }
+
+    const { bottom, top, right } = payload['hotspot-area'];
+    const toolTipX = right - 5;
+    const toolTipY = top + (bottom - top) / 2 + 4;
+
+    if (payload.start) {
+      setPosition({ x: toolTipX, y: toolTipY });
+    } else {
+      setPosition(null);
+    }
+  }, []);
+
   useEffect(() => {
-    const handleHotspot = (message: HotspotMessage) => {
-      const { payload } = message;
-      if (!isTrackLegendHotspot(payload)) {
-        return;
-      }
-
-      const { bottom, top, right } = payload['hotspot-area'];
-      const toolTipX = right - 5;
-      const toolTipY = top + (bottom - top) / 2 + 4;
-
-      if (payload.start) {
-        setPosition({ x: toolTipX, y: toolTipY });
-      } else {
-        setPosition(null);
-      }
-    };
-
     const subscription = genomeBrowserService?.subscribe(
       'hotspot',
       handleHotspot
     );
 
     return () => subscription?.unsubscribe();
-  }, [genomeBrowserService]);
+  }, [genomeBrowserService, handleHotspot]);
 
   return position ? (
     <>

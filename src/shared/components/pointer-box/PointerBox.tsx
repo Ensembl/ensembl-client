@@ -99,24 +99,17 @@ const PointerBox = (props: PointerBoxProps) => {
   useOutsideClick(pointerBoxRef, onOutsideClick);
 
   useEffect(() => {
-    const getInlineStyles = (props: PointerBoxProps) => {
-      const params = { ...defaultProps, ...props };
-      if (renderInsideAnchor) {
-        return getStylesForRenderingIntoAnchor(params);
-      } else {
-        return getStylesForRenderingIntoBody(params);
-      }
-    };
+    const pointerBoxElement = pointerBoxRef.current as HTMLDivElement;
 
-    const adjustPosition = (
-      pointerBox: HTMLDivElement,
-      anchor: PointerBoxProps['anchor']
-    ) => {
-      const pointerBoxBoundingRect = pointerBox.getBoundingClientRect();
+    setInlineStyles(getInlineStyles(props));
+    anchorRectRef.current = props.anchor.getBoundingClientRect();
+
+    if (autoAdjust) {
+      const pointerBoxBoundingRect = pointerBoxElement.getBoundingClientRect();
       const rootBoundingRect = props.container
         ? props.container.getBoundingClientRect()
         : windowService.getDimensions();
-      const anchorBoundingRect = anchor.getBoundingClientRect();
+      const anchorBoundingRect = props.anchor.getBoundingClientRect();
 
       const optimalPosition = findOptimalPosition({
         pointerBoxBoundingRect,
@@ -131,22 +124,8 @@ const PointerBox = (props: PointerBoxProps) => {
       if (optimalPosition !== positionRef.current) {
         positionRef.current = optimalPosition;
       }
-      setInlineStyles(
-        getInlineStyles({
-          ...props,
-          position: optimalPosition
-        })
-      );
+      setInlineStyles(getInlineStyles({ ...props, position: optimalPosition }));
       setIsPositioning(false);
-    };
-
-    const pointerBoxElement = pointerBoxRef.current as HTMLDivElement;
-
-    setInlineStyles(getInlineStyles(props));
-    anchorRectRef.current = props.anchor.getBoundingClientRect();
-
-    if (autoAdjust) {
-      adjustPosition(pointerBoxElement, props.anchor);
     }
   }, []);
 
@@ -186,6 +165,13 @@ const PointerBox = (props: PointerBoxProps) => {
   const renderTarget = renderInsideAnchor ? props.anchor : document.body;
 
   return ReactDOM.createPortal(renderedPointerBox, renderTarget);
+};
+
+const getInlineStyles = (props: PointerBoxProps) => {
+  const params = { ...defaultProps, ...props };
+  return props.renderInsideAnchor
+    ? getStylesForRenderingIntoAnchor(params)
+    : getStylesForRenderingIntoBody(params);
 };
 
 const Pointer = (props: PointerProps) => {

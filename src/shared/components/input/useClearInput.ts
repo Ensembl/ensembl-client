@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject, type ReactNode } from 'react';
+import {
+  useCallback,
+  useState,
+  useEffect,
+  type RefObject,
+  type ReactNode
+} from 'react';
 
 const useClearInput = ({
   ref,
@@ -31,20 +37,30 @@ const useClearInput = ({
 
   const hasHelp = Boolean(help);
 
-  useEffect(() => {
-    const inputElement = ref.current;
-    if (!inputElement) {
-      return; // shouldn't happen
-    }
+  const updateClearability = useCallback(
+    (event?: Event) => {
+      const inputElement = event
+        ? (event.currentTarget as HTMLInputElement)
+        : ref.current;
+      if (!inputElement) {
+        return;
+      }
 
-    const updateClearability = () => {
       const { value } = inputElement;
       // Keep showing the help button until the minimum input length is met.
       const shouldPreferHelp = hasHelp && minLength && value.length < minLength;
       setIsClearable(
         inputType === 'search' && !!value.length && !shouldPreferHelp
       );
-    };
+    },
+    [ref, inputType, minLength, hasHelp]
+  );
+
+  useEffect(() => {
+    const inputElement = ref.current;
+    if (!inputElement) {
+      return; // shouldn't happen
+    }
 
     updateClearability();
     if (inputType === 'search') {
@@ -52,7 +68,7 @@ const useClearInput = ({
     }
 
     return () => inputElement.removeEventListener('input', updateClearability);
-  }, [ref, inputType, minLength, hasHelp]);
+  }, [ref, inputType, updateClearability]);
 
   const clearInput = () => {
     const inputElement = ref?.current;

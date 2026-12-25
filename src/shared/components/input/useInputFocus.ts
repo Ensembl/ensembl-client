@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject } from 'react';
+import { useCallback, useState, useEffect, type RefObject } from 'react';
 
 const useInputFocus = (ref: RefObject<HTMLInputElement | null>) => {
   const [isFocused, setIsFocused] = useState(false);
 
-  useEffect(() => {
-    const onFocus = () => setIsFocused(true);
-    const onBlur = () => setIsFocused(false);
+  const onFocus = useCallback(() => setIsFocused(true), []);
+  const onBlur = useCallback(() => setIsFocused(false), []);
 
+  useEffect(() => {
     if (!ref.current) {
       // shouldn't happen
       return;
@@ -36,7 +36,7 @@ const useInputFocus = (ref: RefObject<HTMLInputElement | null>) => {
       inputElement.removeEventListener('focus', onFocus);
       inputElement.removeEventListener('blur', onBlur);
     };
-  }, [ref.current]);
+  }, [ref.current, onFocus, onBlur]);
 
   return isFocused;
 };

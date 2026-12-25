@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
@@ -184,38 +184,30 @@ const useVariantViewRouting = (params: {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
+  const updateReduxData = useCallback(({
+    genomeId,
+    variantId,
+    alleleId,
+    view
+  }: {
+    genomeId: string,
+    variantId: string,
+    alleleId?: string | null;
+    view?: string;
+  }) => {
+    if (alleleId) {
+      dispatch(setAllele({ genomeId, variantId, alleleId }));
+    }
+    if (view) {
+      dispatch(setView({ genomeId, variantId, view: view as VariantViewName }));
+    }
+  }, [dispatch]);
+
   useEffect(() => {
     if (!genomeId || !genomeIdForUrl || !variantId || !variant) {
       // this shouldn't really be the case in this component; but will make typescript happy
       return;
     }
-
-    const updateReduxData = ({
-      alleleId,
-      view
-    }: {
-      alleleId?: string;
-      view?: string;
-    }) => {
-      if (alleleId) {
-        dispatch(
-          setAllele({
-            genomeId,
-            variantId,
-            alleleId
-          })
-        );
-      }
-      if (view) {
-        dispatch(
-          setView({
-            genomeId,
-            variantId,
-            view: view as VariantViewName
-          })
-        );
-      }
-    };
 
     const isValidAlleleId = checkAlleleValidity(alleleIdInUrl, variant);
 
@@ -242,15 +234,25 @@ const useVariantViewRouting = (params: {
       navigate(url, { replace: true });
 
       updateReduxData({
-        alleleId: alleleId as string,
+        genomeId,
+        variantId,
+        alleleId,
         view: view || 'default'
       });
     } else {
       if (alleleIdInUrl && alleleIdInUrl !== alleleIdInRedux) {
-        updateReduxData({ alleleId: alleleIdInUrl });
+        updateReduxData({
+          genomeId,
+          variantId,
+          alleleId: alleleIdInUrl
+        });
       }
       if (currentView !== viewInRedux) {
-        updateReduxData({ view: currentView });
+        updateReduxData({
+          genomeId,
+          variantId, 
+          view: currentView
+        });
       }
     }
   }, [
@@ -264,7 +266,7 @@ const useVariantViewRouting = (params: {
     viewInRedux,
     alleleIdInRedux,
     navigate,
-    dispatch
+    updateReduxData
   ]);
 };
 

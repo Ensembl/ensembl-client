@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import {
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+  type ReactNode
+} from 'react';
 import classNames from 'classnames';
 
 import { splitFromSelected } from './helpers/select-helpers';
@@ -90,22 +96,22 @@ const Select = (props: SelectProps) => {
   // (using ref makes this value available to the callback called from useEffect)
   const focusRef = useRef(false);
 
+  const handleKeyPress = useCallback((event: KeyboardEvent) => {
+    if (!focusRef.current) {
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      setIsOpen(true);
+    } else if (event.key === 'Escape') {
+      setIsOpen(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const handleKeyPress = (event: KeyboardEvent) => {
-      if (!focusRef.current) {
-        return;
-      }
-
-      if (event.key === 'Enter') {
-        setIsOpen(true);
-      } else if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
     document.addEventListener('keydown', handleKeyPress);
     return () => document.removeEventListener('keydown', handleKeyPress);
-  }, []);
+  }, [handleKeyPress]);
 
   const openPanel = () => {
     setIsOpen(true);
