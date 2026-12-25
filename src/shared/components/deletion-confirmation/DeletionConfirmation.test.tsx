@@ -75,7 +75,7 @@ describe('DeletionConfirmation', () => {
     );
   });
 
-  it('it calls correct callback on confirmation', async () => {
+  it('calls correct callback on confirmation', async () => {
     const { container } = render(<DeletionConfirmation {...props} />);
     const button = container.querySelector('button') as HTMLButtonElement;
 
@@ -84,7 +84,7 @@ describe('DeletionConfirmation', () => {
     expect(props.onConfirm).toHaveBeenCalled();
   });
 
-  it('it calls correct callback on cancellation', async () => {
+  it('calls correct callback on cancellation', async () => {
     const { container } = render(<DeletionConfirmation {...props} />);
     const cancelLabel = container.querySelector('.cancel') as HTMLElement;
 

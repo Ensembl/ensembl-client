@@ -37,15 +37,6 @@ export type Zmenus = {
 const ZmenuController = (props: Props) => {
   const { genomeBrowserService, zmenus, setZmenus } = useGenomeBrowser();
 
-  useEffect(() => {
-    const subscription = genomeBrowserService?.subscribe(
-      'hotspot',
-      handleZmenuCreation
-    );
-
-    return () => subscription?.unsubscribe();
-  }, [genomeBrowserService]);
-
   const handleZmenuCreation = (message: HotspotMessage) => {
     if (!isZmenuPayload(message.payload)) {
       return;
@@ -58,6 +49,15 @@ const ZmenuController = (props: Props) => {
       [zmenuId]: payload
     });
   };
+
+  useEffect(() => {
+    const subscription = genomeBrowserService?.subscribe(
+      'hotspot',
+      handleZmenuCreation
+    );
+
+    return () => subscription?.unsubscribe();
+  }, [genomeBrowserService]);
 
   if (!zmenus) {
     return null;

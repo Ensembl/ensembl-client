@@ -46,7 +46,6 @@ const TrackDetails = (props: Props) => {
   // We will need to use a dedicated track api endpoint for fetching detailed data for a single track
   // in the future.
 
-  // eslint-disable-next-line
   const currentTrackData = genomeTrackCategories
     .flatMap(({ track_list }) => track_list)
     .find(({ track_id }) => track_id === props.drawerView.trackId);

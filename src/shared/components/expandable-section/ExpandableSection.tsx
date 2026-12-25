@@ -56,7 +56,7 @@ const ExpandableSection = (props: ExpandableSectionProps) => {
   const collapsedContentClassNames = props.classNames?.collapsed;
 
   const toggleExpanded = () => {
-    props.onToggle && props.onToggle(!isExpanded);
+    props.onToggle?.(!isExpanded);
     setIsExpanded(!isExpanded);
   };
 

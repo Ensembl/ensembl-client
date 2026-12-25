@@ -50,15 +50,14 @@ const Tooltip = (props: PropsWithNullableAnchor) => {
 const TooltipWithAnchor = (props: Props) => {
   const [isWaiting, setIsWaiting] = useState(true);
   const { delay = TOOLTIP_TIMEOUT } = props;
-  let timeoutId: ReturnType<typeof setTimeout>;
 
   useEffect(() => {
-    timeoutId = setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       setIsWaiting(false);
     }, delay);
 
     return () => clearTimeout(timeoutId);
-  }, []);
+  }, [delay]);
 
   if (isWaiting || !props.children) {
     return null;

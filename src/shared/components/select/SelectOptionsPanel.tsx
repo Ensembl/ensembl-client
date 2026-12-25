@@ -123,9 +123,8 @@ const SelectOptionsPanel = (props: Props) => {
       });
     } else if (event.key === 'ArrowDown') {
       dispatch({ type: HighlightActionType.NEXT, payload: props.optionGroups });
-    } else if (event.key === 'Enter') {
-      highlightedItemIndexRef.current &&
-        props.onSelect(highlightedItemIndexRef.current);
+    } else if (event.key === 'Enter' && highlightedItemIndexRef.current) {
+      props.onSelect(highlightedItemIndexRef.current);
     }
 
     // scroll option into view after the state gets updated

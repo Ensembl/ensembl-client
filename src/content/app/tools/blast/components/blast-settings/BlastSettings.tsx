@@ -106,8 +106,10 @@ const BlastSettings = ({ config }: Props) => {
 
   useEffect(() => {
     if (!blastParameters.database) {
-      const defaultDatabase = config.defaults.database;
-      onDatabaseChange(defaultDatabase, { isAutomatic: true });
+      updateBlastDatabase({
+        database: config.defaults.database,
+        isAutomatic: true
+      });
     }
   }, []);
 

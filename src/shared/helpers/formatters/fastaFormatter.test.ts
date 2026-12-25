@@ -70,13 +70,11 @@ describe('fasta formatter', () => {
       { header, value: rawSequence },
       { lineLength }
     );
-    formattedSequence.split('\n').forEach((line, index) => {
-      if (index === 0) {
-        // first line should be the unmodified header
-        expect(line).toBe(`>${header}`);
-      } else {
-        expect(line.length).toBeLessThanOrEqual(lineLength);
-      }
+    const [headerLine, ...sequenceLines] = formattedSequence.split('\n');
+    expect(headerLine).toBe(`>${header}`);
+    expect(sequenceLines.join('')).toBe(rawSequence);
+    sequenceLines.forEach((line) => {
+      expect(line.length).toBeLessThanOrEqual(lineLength);
     });
   });
 });

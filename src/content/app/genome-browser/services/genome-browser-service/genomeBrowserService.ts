@@ -22,18 +22,13 @@ import type { GenomeBrowserConfig } from './types/genomeBrowserConfig';
 import type { GenomeBrowserMessageMap } from './types/genomeBrowserMessages';
 
 export class GenomeBrowserLoader {
-  private static initializationPromise: Promise<void> | null = null;
-
-  private static initializeGenomeBrowser = async (): Promise<void> => {
-    return new Promise(async (resolve) => {
-      await initializeGenomeBrowser();
-      resolve();
-    });
-  };
+  private static initializationPromise: ReturnType<
+    typeof initializeGenomeBrowser
+  > | null = null;
 
   static activateGenomeBrowser = async (config: GenomeBrowserConfig) => {
     if (!this.initializationPromise) {
-      this.initializationPromise = this.initializeGenomeBrowser();
+      this.initializationPromise = initializeGenomeBrowser();
     }
 
     await this.initializationPromise;

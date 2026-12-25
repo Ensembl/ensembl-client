@@ -154,8 +154,12 @@ export default class LRUCache implements LRUCacheInterface {
     node.previous = null;
     node.next = null;
     node.value = null;
-    previous && (previous.next = next);
-    next && (next.previous = previous);
+    if (previous) {
+      previous.next = next;
+    }
+    if (next) {
+      next.previous = previous;
+    }
     this.listNodesMap.delete(key);
 
     this.currentSize--;

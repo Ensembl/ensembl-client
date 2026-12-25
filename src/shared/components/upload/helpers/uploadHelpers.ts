@@ -50,7 +50,7 @@ export const transformFile = async (file: File, transformTo: TransformTo) => {
       case 'readAsText':
         return await fileToText(file);
     }
-  } catch (error) {
+  } catch {
     return {
       filename: file.name,
       content: null,

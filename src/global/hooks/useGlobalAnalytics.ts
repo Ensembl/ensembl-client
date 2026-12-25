@@ -29,34 +29,24 @@ const useGlobalAnalytics = <T extends HTMLElement>(
   const appNameRef = useRef(appName);
 
   useEffect(() => {
-    ref?.current?.addEventListener(
-      'analytics',
-      handleAnalyticsCustomEvent as EventListener
-    );
-    return () => {
-      ref?.current?.removeEventListener(
-        'analytics',
-        handleAnalyticsCustomEvent as EventListener
-      );
+    const element = ref.current;
+    const handleAnalyticsCustomEvent = (event: Event) => {
+      const payload = (event as CustomEvent<AnalyticsOptions>).detail;
+      analyticsTracking.trackEvent({
+        ...payload,
+        app: payload.app ?? appNameRef.current
+      });
     };
-  }, [ref?.current]);
+
+    element?.addEventListener('analytics', handleAnalyticsCustomEvent);
+    return () => {
+      element?.removeEventListener('analytics', handleAnalyticsCustomEvent);
+    };
+  }, [ref.current]);
 
   useEffect(() => {
     appNameRef.current = appName;
   }, [appName]);
-
-  const sendTrackEvent = (payload: AnalyticsOptions) => {
-    analyticsTracking.trackEvent({
-      ...payload,
-      app: payload.app ?? appNameRef.current
-    });
-  };
-
-  const handleAnalyticsCustomEvent = (event: CustomEvent<AnalyticsOptions>) => {
-    sendTrackEvent({
-      ...event.detail
-    });
-  };
 };
 
 export default useGlobalAnalytics;

@@ -43,6 +43,23 @@ const BrowserTrackLegend = (props: Props) => {
   const { genomeBrowserService } = useGenomeBrowser();
 
   useEffect(() => {
+    const handleHotspot = (message: HotspotMessage) => {
+      const { payload } = message;
+      if (!isTrackLegendHotspot(payload)) {
+        return;
+      }
+
+      const { bottom, top, right } = payload['hotspot-area'];
+      const toolTipX = right - 5;
+      const toolTipY = top + (bottom - top) / 2 + 4;
+
+      if (payload.start) {
+        setPosition({ x: toolTipX, y: toolTipY });
+      } else {
+        setPosition(null);
+      }
+    };
+
     const subscription = genomeBrowserService?.subscribe(
       'hotspot',
       handleHotspot
@@ -50,23 +67,6 @@ const BrowserTrackLegend = (props: Props) => {
 
     return () => subscription?.unsubscribe();
   }, [genomeBrowserService]);
-
-  const handleHotspot = (message: HotspotMessage) => {
-    const { payload } = message;
-    if (!isTrackLegendHotspot(payload)) {
-      return;
-    }
-
-    const { bottom, top, right } = payload['hotspot-area'];
-    const toolTipX = right - 5;
-    const toolTipY = top + (bottom - top) / 2 + 4;
-
-    if (payload.start) {
-      setPosition({ x: toolTipX, y: toolTipY });
-    } else {
-      setPosition(null);
-    }
-  };
 
   return position ? (
     <>

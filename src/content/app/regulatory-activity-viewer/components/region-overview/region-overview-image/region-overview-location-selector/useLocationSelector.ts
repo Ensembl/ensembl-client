@@ -55,9 +55,7 @@ type SelectionClearAction = {
 };
 
 type Action =
-  | SelectionStartAction
-  | SelectionUpdateAction
-  | SelectionClearAction;
+  SelectionStartAction | SelectionUpdateAction | SelectionClearAction;
 
 const selectionStateReducer = (state: State, action: Action): State => {
   if (action.type === 'selection-start') {
@@ -98,34 +96,12 @@ const useLocationSelector = <T extends HTMLElement | SVGSVGElement>({
   stateRef.current = state;
   selectionHandlerRef.current = onSelectionCompleted;
 
-  useEffect(() => {
-    if (ref.current) {
-      containerBoundingClientRef.current = ref.current.getBoundingClientRect();
-
-      ref.current.addEventListener('mousedown', onMouseDown as EventListener);
-      // ref.current.addEventListener('touchstart', onSelectionStart as EventListener);
-    }
-
-    return () => {
-      if (!ref.current) {
-        return;
-      }
-      ref.current.removeEventListener(
-        'mousedown',
-        onMouseDown as EventListener
-      );
-      // ref.current.removeEventListener('touchstart', onSelectionStart as EventListener);
-    };
-  }, [ref.current]);
-
   const onMouseDown = (event: MouseEvent) => {
     const targetElement = event.target as HTMLElement | SVGSVGElement;
-    if (
-      !(
-        targetElement === ref.current ||
-        targetElement.dataset.name === 'inert-area'
-      )
-    ) {
+    if (!(
+      targetElement === ref.current ||
+      targetElement.dataset.name === 'inert-area'
+    )) {
       return;
     }
 
@@ -197,6 +173,26 @@ const useLocationSelector = <T extends HTMLElement | SVGSVGElement>({
     document.removeEventListener('mousemove', detectSelectionStart);
     document.removeEventListener('mouseup', onSelectionEnd);
   };
+
+  useEffect(() => {
+    if (ref.current) {
+      containerBoundingClientRef.current = ref.current.getBoundingClientRect();
+
+      ref.current.addEventListener('mousedown', onMouseDown as EventListener);
+      // ref.current.addEventListener('touchstart', onSelectionStart as EventListener);
+    }
+
+    return () => {
+      if (!ref.current) {
+        return;
+      }
+      ref.current.removeEventListener(
+        'mousedown',
+        onMouseDown as EventListener
+      );
+      // ref.current.removeEventListener('touchstart', onSelectionStart as EventListener);
+    };
+  }, [ref.current]);
 
   return state ? stateToRectCoordinates(state) : null;
 };

@@ -20,6 +20,9 @@ const useInputFocus = (ref: RefObject<HTMLInputElement | null>) => {
   const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
+    const onFocus = () => setIsFocused(true);
+    const onBlur = () => setIsFocused(false);
+
     if (!ref.current) {
       // shouldn't happen
       return;
@@ -34,9 +37,6 @@ const useInputFocus = (ref: RefObject<HTMLInputElement | null>) => {
       inputElement.removeEventListener('blur', onBlur);
     };
   }, [ref.current]);
-
-  const onFocus = () => setIsFocused(true);
-  const onBlur = () => setIsFocused(false);
 
   return isFocused;
 };

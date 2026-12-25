@@ -99,6 +99,47 @@ const PointerBox = (props: PointerBoxProps) => {
   useOutsideClick(pointerBoxRef, onOutsideClick);
 
   useEffect(() => {
+    const getInlineStyles = (props: PointerBoxProps) => {
+      const params = { ...defaultProps, ...props };
+      if (renderInsideAnchor) {
+        return getStylesForRenderingIntoAnchor(params);
+      } else {
+        return getStylesForRenderingIntoBody(params);
+      }
+    };
+
+    const adjustPosition = (
+      pointerBox: HTMLDivElement,
+      anchor: PointerBoxProps['anchor']
+    ) => {
+      const pointerBoxBoundingRect = pointerBox.getBoundingClientRect();
+      const rootBoundingRect = props.container
+        ? props.container.getBoundingClientRect()
+        : windowService.getDimensions();
+      const anchorBoundingRect = anchor.getBoundingClientRect();
+
+      const optimalPosition = findOptimalPosition({
+        pointerBoxBoundingRect,
+        anchorBoundingRect,
+        rootBoundingRect,
+        position: positionRef.current || positionFromProps,
+        pointerWidth: pointerWidthFromProps,
+        pointerHeight: pointerHeightFromProps,
+        pointerOffset: pointerOffsetFromProps
+      });
+
+      if (optimalPosition !== positionRef.current) {
+        positionRef.current = optimalPosition;
+      }
+      setInlineStyles(
+        getInlineStyles({
+          ...props,
+          position: optimalPosition
+        })
+      );
+      setIsPositioning(false);
+    };
+
     const pointerBoxElement = pointerBoxRef.current as HTMLDivElement;
 
     setInlineStyles(getInlineStyles(props));
@@ -109,57 +150,15 @@ const PointerBox = (props: PointerBoxProps) => {
     }
   }, []);
 
-  const closeOnScroll = once(onClose);
-
   // from Stack Overflow: https://stackoverflow.com/questions/59792071/how-to-observe-dom-element-position-changes
   // (listen to all scroll events in the event capturing phase on the body and re-evaluate anchor position)
   useEffect(() => {
     if (!renderInsideAnchor) {
+      const closeOnScroll = once(onClose);
       document.addEventListener('scroll', closeOnScroll, true);
       return () => document.removeEventListener('scroll', closeOnScroll, true);
     }
   }, []);
-
-  const getInlineStyles = (props: PointerBoxProps) => {
-    const params = { ...defaultProps, ...props };
-    if (renderInsideAnchor) {
-      return getStylesForRenderingIntoAnchor(params);
-    } else {
-      return getStylesForRenderingIntoBody(params);
-    }
-  };
-
-  const adjustPosition = (
-    pointerBox: HTMLDivElement,
-    anchor: PointerBoxProps['anchor']
-  ) => {
-    const pointerBoxBoundingRect = pointerBox.getBoundingClientRect();
-    const rootBoundingRect = props.container
-      ? props.container.getBoundingClientRect()
-      : windowService.getDimensions();
-    const anchorBoundingRect = anchor.getBoundingClientRect();
-
-    const optimalPosition = findOptimalPosition({
-      pointerBoxBoundingRect,
-      anchorBoundingRect,
-      rootBoundingRect,
-      position: positionRef.current || positionFromProps,
-      pointerWidth: pointerWidthFromProps,
-      pointerHeight: pointerHeightFromProps,
-      pointerOffset: pointerOffsetFromProps
-    });
-
-    if (optimalPosition !== positionRef.current) {
-      positionRef.current = optimalPosition;
-    }
-    setInlineStyles(
-      getInlineStyles({
-        ...props,
-        position: optimalPosition
-      })
-    );
-    setIsPositioning(false);
-  };
 
   const hasInlineStyles = () => Object.keys(inlineStyles.boxStyles).length;
 

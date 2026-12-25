@@ -91,6 +91,18 @@ const Select = (props: SelectProps) => {
   const focusRef = useRef(false);
 
   useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (!focusRef.current) {
+        return;
+      }
+
+      if (event.key === 'Enter') {
+        setIsOpen(true);
+      } else if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
     document.addEventListener('keydown', handleKeyPress);
     return () => document.removeEventListener('keydown', handleKeyPress);
   }, []);
@@ -110,18 +122,6 @@ const Select = (props: SelectProps) => {
   const handleBlur = () => {
     focusRef.current = false;
     if (isOpen) {
-      closePanel();
-    }
-  };
-
-  const handleKeyPress = (event: KeyboardEvent) => {
-    if (!focusRef.current) {
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      openPanel();
-    } else if (event.key === 'Escape') {
       closePanel();
     }
   };

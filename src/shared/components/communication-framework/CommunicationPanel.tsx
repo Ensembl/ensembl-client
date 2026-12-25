@@ -51,25 +51,26 @@ const CommunicationPanel = (props: Props) => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    wrapperRef.current?.addEventListener('wheel', preventScroll, {
+    const preventScroll = (e: Event) => {
+      const eventTarget = e.target as HTMLElement;
+      if (!panelWrapperRef.current?.contains(eventTarget)) {
+        // prevent possible window scrolling
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const wrapper = wrapperRef.current;
+    wrapper?.addEventListener('wheel', preventScroll, {
       passive: false
     });
     return () => {
-      wrapperRef.current?.removeEventListener('wheel', preventScroll);
+      wrapper?.removeEventListener('wheel', preventScroll);
     };
   }, []);
 
   const onClose = () => {
     dispatch(toggleCommunicationPanel());
-  };
-
-  const preventScroll = (e: Event) => {
-    const eventTarget = e.target as HTMLElement;
-    if (!panelWrapperRef.current?.contains(eventTarget)) {
-      // prevent possible window scrolling
-      e.preventDefault();
-      e.stopPropagation();
-    }
   };
 
   return (

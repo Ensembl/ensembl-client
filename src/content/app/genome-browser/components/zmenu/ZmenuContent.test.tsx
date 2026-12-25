@@ -129,16 +129,12 @@ describe('<ZmenuContent />', () => {
             renderedContentBlocks[blockIndex].querySelectorAll('span')[
               blockItemIndex
             ];
-          if (blockItem.markup.includes(Markup.LIGHT)) {
-            expect(
-              renderedElement.classList.contains('markupLight')
-            ).toBeTruthy();
-          }
-          if (blockItem.markup.includes(Markup.STRONG)) {
-            expect(
-              renderedElement.classList.contains('markupStrong')
-            ).toBeTruthy();
-          }
+          expect(renderedElement.classList.contains('markupLight')).toBe(
+            blockItem.markup.includes(Markup.LIGHT)
+          );
+          expect(renderedElement.classList.contains('markupStrong')).toBe(
+            blockItem.markup.includes(Markup.STRONG)
+          );
         });
       });
     });

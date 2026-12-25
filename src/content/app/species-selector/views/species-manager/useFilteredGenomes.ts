@@ -44,17 +44,15 @@ const useFilteredGenomes = () => {
     setFilteredGenomes(filteredGenomes);
   };
 
-  const applyFilter = (genomes: CommittedItem[], filter: string) => {
-    return genomes.filter((genome) => {
-      return doesGenomeMatchQuery(genome, filter);
-    });
-  };
-
   return {
     allSelectedGenomes: selectedGenomes,
     filteredGenomes,
     onFilterChange
   };
+};
+
+const applyFilter = (genomes: CommittedItem[], filter: string) => {
+  return genomes.filter((genome) => doesGenomeMatchQuery(genome, filter));
 };
 
 const doesGenomeMatchQuery = (genome: CommittedItem, query: string) => {

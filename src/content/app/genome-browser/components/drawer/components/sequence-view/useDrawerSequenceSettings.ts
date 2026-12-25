@@ -51,9 +51,10 @@ const useDrawerSequenceSettings = (params: Params) => {
   );
 
   const toggleSequenceVisibility = () => {
-    isSequenceVisible
-      ? dispatch(hideSequence({ genomeId }))
-      : dispatch(showSequence({ genomeId }));
+    const action = isSequenceVisible
+      ? hideSequence({ genomeId })
+      : showSequence({ genomeId });
+    dispatch(action);
   };
 
   const onSequenceTypeChange = (sequenceType: SequenceType) => {

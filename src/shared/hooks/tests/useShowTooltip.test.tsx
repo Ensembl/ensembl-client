@@ -14,31 +14,31 @@
  * limitations under the License.
  */
 
-import { render, act, waitFor } from '@testing-library/react';
+import { render, act, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useShowTooltip } from '../useShowTooltip';
 
 import { TOOLTIP_TIMEOUT } from 'src/shared/components/tooltip/tooltip-constants';
 
-
-let triggerTooltipCloseSignal: () => void;
-
 const TestComponent = () => {
   const { elementRef, onClick, onTooltipCloseSignal, shouldShowTooltip } =
     useShowTooltip<HTMLDivElement>();
 
-  triggerTooltipCloseSignal = onTooltipCloseSignal;
-
   return (
-    <div className="test-element" ref={elementRef} onClick={onClick}>
-      Element with tooltip
-      {shouldShowTooltip && (
-        <span data-test-id="tooltip">
-          I am not a tooltip really, but just imagine that I am.
-        </span>
-      )}
-    </div>
+    <>
+      <div className="test-element" ref={elementRef} onClick={onClick}>
+        Element with tooltip
+        {shouldShowTooltip && (
+          <span data-test-id="tooltip">
+            I am not a tooltip really, but just imagine that I am.
+          </span>
+        )}
+      </div>
+      <button type="button" onClick={onTooltipCloseSignal}>
+        Close tooltip
+      </button>
+    </>
   );
 };
 
@@ -50,8 +50,8 @@ beforeAll(() => {
   // See:
   //   - https://github.com/testing-library/react-testing-library/issues/1197
   //   - https://github.com/testing-library/user-event/issues/1115
-  vi.stubGlobal("jest", {
-    advanceTimersByTime: vi.advanceTimersByTime.bind(vi),
+  vi.stubGlobal('jest', {
+    advanceTimersByTime: vi.advanceTimersByTime.bind(vi)
   });
 });
 
@@ -158,7 +158,7 @@ describe('useShowTooltip', () => {
 
   describe('onTooltipCloseSignal', () => {
     it('allows the tooltip to tell the hook to hide it', async () => {
-      const { container, queryByTestId } = render(<TestComponent />);
+      const { container, getByRole, queryByTestId } = render(<TestComponent />);
 
       // Show the tooltip
       const testElement = container.querySelector(
@@ -174,7 +174,7 @@ describe('useShowTooltip', () => {
 
       // Now pretend that the tooltip sent a signal for closing
       // (e.g. if the user clicked outside the tooltip)
-      triggerTooltipCloseSignal();
+      fireEvent.click(getByRole('button', { name: 'Close tooltip' }));
 
       act(() => {
         vi.advanceTimersByTime(TOOLTIP_TIMEOUT);

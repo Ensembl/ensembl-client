@@ -184,6 +184,17 @@ describe('api service', () => {
 
         await expect(apiService.fetch(endpoint)).rejects.toEqual(expectedError);
       });
+
+      it.each(['', '<html>Bad Gateway</html>'])(
+        'throws the HTTP status when the error body is not JSON (%j)',
+        async (body) => {
+          mockFetch.mockResolvedValue(new Response(body, { status: 502 }));
+
+          await expect(apiService.fetch(endpoint)).rejects.toEqual({
+            status: 502
+          });
+        }
+      );
     });
   });
 });

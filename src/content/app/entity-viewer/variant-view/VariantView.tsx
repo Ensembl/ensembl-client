@@ -96,7 +96,7 @@ const VariantView = () => {
         })
       );
     };
-  }, [genomeId, variantId, currentData]);
+  }, [dispatch, genomeId, variantId, currentData]);
 
   const onAlleleChange = (alleleId: string) => {
     const url = urlFor.entityViewerVariant({
@@ -190,6 +190,33 @@ const useVariantViewRouting = (params: {
       return;
     }
 
+    const updateReduxData = ({
+      alleleId,
+      view
+    }: {
+      alleleId?: string;
+      view?: string;
+    }) => {
+      if (alleleId) {
+        dispatch(
+          setAllele({
+            genomeId,
+            variantId,
+            alleleId
+          })
+        );
+      }
+      if (view) {
+        dispatch(
+          setView({
+            genomeId,
+            variantId,
+            view: view as VariantViewName
+          })
+        );
+      }
+    };
+
     const isValidAlleleId = checkAlleleValidity(alleleIdInUrl, variant);
 
     const shouldChangeUrl =
@@ -233,72 +260,44 @@ const useVariantViewRouting = (params: {
     variant,
     alleleIdInUrl,
     currentView,
+    viewInUrl,
     viewInRedux,
-    alleleIdInRedux
+    alleleIdInRedux,
+    navigate,
+    dispatch
   ]);
+};
 
-  const updateReduxData = ({
-    alleleId,
-    view
-  }: {
-    alleleId?: string;
-    view?: string;
-  }) => {
-    if (!genomeId || !variantId) {
-      return;
-    }
+const isValidVariantView = (view: string) => {
+  return variantViews.includes(view as VariantViewName);
+};
 
-    if (alleleId) {
-      dispatch(
-        setAllele({
-          genomeId,
-          variantId,
-          alleleId
-        })
-      );
-    }
-    if (view) {
-      dispatch(
-        setView({
-          genomeId,
-          variantId,
-          view: view as VariantViewName
-        })
-      );
-    }
-  };
-
-  const isValidVariantView = (view: string) => {
-    return variantViews.includes(view as VariantViewName);
-  };
-
-  const checkAlleleValidity = (
-    alleleIdString: string | null,
-    variant: {
-      alleles: Pick<VariantAllele, 'reference_sequence' | 'allele_sequence'>[];
-    }
-  ) => {
-    if (alleleIdString === null) {
-      return false;
-    }
-
-    // temporary solution for identifying alleles
-    const parsedAlleleIndex = parseInt(alleleIdString, 10) as number;
-
-    return (
-      typeof parsedAlleleIndex === 'number' &&
-      Boolean(variant?.alleles[parsedAlleleIndex])
-    );
-  };
-
-  const chooseActiveAllele = (variant: {
+const checkAlleleValidity = (
+  alleleIdString: string | null,
+  variant: {
     alleles: Pick<VariantAllele, 'reference_sequence' | 'allele_sequence'>[];
-  }) => {
-    const firstAlternativeAlleleIndex = variant.alleles.findIndex(
-      (allele) => allele.reference_sequence !== allele.allele_sequence
-    );
-    return `${firstAlternativeAlleleIndex}`;
-  };
+  }
+) => {
+  if (alleleIdString === null) {
+    return false;
+  }
+
+  // temporary solution for identifying alleles
+  const parsedAlleleIndex = parseInt(alleleIdString, 10) as number;
+
+  return (
+    typeof parsedAlleleIndex === 'number' &&
+    Boolean(variant?.alleles[parsedAlleleIndex])
+  );
+};
+
+const chooseActiveAllele = (variant: {
+  alleles: Pick<VariantAllele, 'reference_sequence' | 'allele_sequence'>[];
+}) => {
+  const firstAlternativeAlleleIndex = variant.alleles.findIndex(
+    (allele) => allele.reference_sequence !== allele.allele_sequence
+  );
+  return `${firstAlternativeAlleleIndex}`;
 };
 
 export default VariantView;

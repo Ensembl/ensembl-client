@@ -61,7 +61,9 @@ const HelpMenu = (props: Props) => {
       clickedMenuRef.current = null;
     }
     setSubmenuItems(nextValue);
-    nextValue && trackTopLevelMenu(menuName);
+    if (nextValue) {
+      trackTopLevelMenu(menuName);
+    }
   };
 
   const handleHelpMenuLinkClick = (menuName: string) => {

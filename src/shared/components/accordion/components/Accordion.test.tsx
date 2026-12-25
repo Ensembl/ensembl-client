@@ -58,7 +58,7 @@ describe('Accordion', () => {
     });
   });
 
-  describe('expanding and collapsing: ', () => {
+  describe('expanding and collapsing', () => {
     it('permits multiple items to be expanded when allowMultipleExpanded is true', async () => {
       const [FooHeader, BarHeader] = [
         () => <AccordionItemButton className="foo" />,
