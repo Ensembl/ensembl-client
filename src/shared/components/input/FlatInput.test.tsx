@@ -14,13 +14,32 @@
  * limitations under the License.
  */
 
-import { useRef, MutableRefObject } from 'react';
+import { createRef, useRef, MutableRefObject } from 'react';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import FlatInput from './FlatInput';
 
 describe('<FlatInput />', () => {
+  it('hides the placeholder on autofocus and restores it on blur', async () => {
+    const ref = createRef<HTMLInputElement>();
+    const { getByRole, unmount } = render(
+      <FlatInput ref={ref} autoFocus placeholder="Search" />
+    );
+    const input = getByRole('textbox');
+
+    expect(ref.current).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(input.hasAttribute('placeholder')).toBe(false);
+
+    await userEvent.tab();
+
+    expect(input.getAttribute('placeholder')).toBe('Search');
+
+    unmount();
+    expect(ref.current).toBeNull();
+  });
+
   it('forwards the ref to the input element', () => {
     let inputRef = null as MutableRefObject<HTMLInputElement | null> | null;
     const Wrapper = () => {
