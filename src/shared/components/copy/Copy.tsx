@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import Checkmark from 'static/icons/icon_tick.svg';
@@ -30,10 +30,14 @@ type Props = {
 const Copy = (props: Props) => {
   const [copied, setCopied] = useState(false);
 
-  let timeout: ReturnType<typeof setTimeout>;
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    return () => timeout && clearTimeout(timeout);
+    return () => {
+      if (timeoutRef.current !== null) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
   }, []);
 
   const copy = () => {
@@ -41,7 +45,13 @@ const Copy = (props: Props) => {
     props.onCopy?.();
     navigator.clipboard.writeText(props.value);
 
-    timeout = setTimeout(() => setCopied(false), 2000);
+    if (timeoutRef.current !== null) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null;
+      setCopied(false);
+    }, 2000);
   };
 
   // check if the browser exposes the clipboard api (it won't be available e.g. over http)

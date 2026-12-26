@@ -51,7 +51,7 @@ type Props = {
   length: number; // number of biological building blocks (e.g. nucleotides) in the feature
   width: number; // number of pixels allotted to the axis on the screen
   rulerLabel?: string; // optional label showing what the ruler is measuring; will be displayed at the start of the ruler if present
-  rulerLabelOffset?: number; // in ch units (roughly, one character width) — how much space to put between the ruler label and the first tick label, defaults to 2 ch
+  rulerLabelOffset?: number; // in ch units (roughly, one character width) — how much space to put between the ruler label and the first tick label, defaults to 2 ch
   onTicksCalculated?: (payload: TicksAndScale) => void; // way to pass the ticks to the parent if it is interested in them
   standalone?: boolean; // wrap the component in an svg element if true
 };

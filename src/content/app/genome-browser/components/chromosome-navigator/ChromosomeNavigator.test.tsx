@@ -39,11 +39,6 @@ const minimalProps = {
 
 const scalingFactor = minimalProps.containerWidth / minimalProps.length;
 
-const isApproximatelyEqual = (num1: number, num2: number) => {
-  // account for rounding errors, which might make a difference of +/- 1
-  return Math.abs(num1 - num2) <= 1;
-};
-
 describe('Chromosome Navigator', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -100,18 +95,17 @@ describe('Chromosome Navigator', () => {
       const { container } = render(<ChromosomeNavigator {...props} />);
       const [openingBracket, closingBracket]: NodeListOf<SVGPolylineElement> =
         container.querySelectorAll('.viewportBorder');
-      const [...viewportAreas] = container.querySelectorAll(
-        '.viewport'
-      ) as NodeListOf<SVGRectElement>;
-      return {
-        container,
-        openingBracket,
-        closingBracket,
-        viewportAreas
-      };
+      const viewportAreas = Array.from(
+        container.querySelectorAll('.viewport'),
+        (area) => ({
+          x: area.getAttribute('x'),
+          width: parseInt(area.getAttribute('width') ?? '', 10)
+        })
+      );
+      return { openingBracket, closingBracket, viewportAreas };
     };
 
-    const assertBracketX = (bracket: SVGPolylineElement, position: number) => {
+    const getBracketX = (bracket: SVGPolylineElement) => {
       /*
         A bracket is shaped like so: [ or like so: ]
         To check the x-coordinate of the bracket, we want to check
@@ -121,23 +115,7 @@ describe('Chromosome Navigator', () => {
       const bracketX = (bracket.getAttribute('points') as string)
         .split(' ')[1]
         .split(',')[0];
-      expect(parseInt(bracketX, 10)).toBe(position);
-    };
-
-    const assertViewportAreas = (areas: SVGRectElement[], assertions: any) => {
-      expect(areas.length).toBe(assertions.length);
-      assertions.forEach((assertion: any, index: number) => {
-        const { x, width } = assertion;
-        if (x !== undefined) {
-          expect(areas[index].getAttribute('x')).toBe(`${x}`);
-        }
-        if (width !== undefined) {
-          const widthDifference = Math.abs(
-            parseInt(areas[index].getAttribute('width') as string) - width
-          );
-          expect(widthDifference).toBeLessThanOrEqual(1);
-        }
-      });
+      return parseInt(bracketX, 10);
     };
 
     describe('in the middle of chromosome', () => {
@@ -151,11 +129,13 @@ describe('Chromosome Navigator', () => {
           (minimalProps.containerWidth / minimalProps.length) *
           minimalProps.viewportEnd;
 
-        assertViewportAreas(viewportAreas, [
-          { x: expectedStartX, width: expectedEndX - expectedStartX }
-        ]);
-        assertBracketX(openingBracket, expectedStartX);
-        assertBracketX(closingBracket, expectedEndX);
+        expect(viewportAreas.map(({ x }) => x)).toEqual([`${expectedStartX}`]);
+        const expectedWidth = expectedEndX - expectedStartX;
+        expect(
+          Math.abs(viewportAreas[0].width - expectedWidth)
+        ).toBeLessThanOrEqual(1);
+        expect(getBracketX(openingBracket)).toBe(expectedStartX);
+        expect(getBracketX(closingBracket)).toBe(expectedEndX);
       });
 
       it('does not allow overlapping of brackets for small viewports', () => {
@@ -174,8 +154,8 @@ describe('Chromosome Navigator', () => {
         const expectedStartX = scalingFactor * props.viewportStart;
         const expectedEndX =
           expectedStartX + 2 * constants.VIEWPORT_BRACKET_BAR_WIDTH;
-        assertBracketX(openingBracket, expectedStartX);
-        assertBracketX(closingBracket, expectedEndX);
+        expect(getBracketX(openingBracket)).toBe(expectedStartX);
+        expect(getBracketX(closingBracket)).toBe(expectedEndX);
       });
 
       it('draws two viewport areas if start position is greater than end position', () => {
@@ -190,19 +170,20 @@ describe('Chromosome Navigator', () => {
           viewportEnd: random(chromosomeMidpoint)
         };
         const { viewportAreas } = getRenderedViewport(props);
-        const expectedViewportAreaStyles = [
-          {
-            x: 0,
-            width: Math.round(props.viewportEnd * scalingFactor)
-          },
-          {
-            x: Math.round(props.viewportStart * scalingFactor),
-            width: Math.round(
-              (props.length - props.viewportStart) * scalingFactor
-            )
-          }
+        const expectedWidths = [
+          Math.round(props.viewportEnd * scalingFactor),
+          Math.round((props.length - props.viewportStart) * scalingFactor)
         ];
-        assertViewportAreas(viewportAreas, expectedViewportAreaStyles);
+
+        expect(viewportAreas.map(({ x }) => x)).toEqual([
+          '0',
+          `${Math.round(props.viewportStart * scalingFactor)}`
+        ]);
+        viewportAreas.forEach(({ width }, index) => {
+          expect(Math.abs(width - expectedWidths[index])).toBeLessThanOrEqual(
+            1
+          );
+        });
       });
     });
 
@@ -223,39 +204,23 @@ describe('Chromosome Navigator', () => {
         const expectedEndX = scalingFactor * props.length;
         const expectedStartX =
           expectedEndX - 2 * constants.VIEWPORT_BRACKET_BAR_WIDTH;
-        assertBracketX(openingBracket, expectedStartX);
-        assertBracketX(closingBracket, expectedEndX);
+        expect(getBracketX(openingBracket)).toBe(expectedStartX);
+        expect(getBracketX(closingBracket)).toBe(expectedEndX);
       });
     });
   });
 
   describe('pointer position', () => {
-    const getRenderedPointers = (props: ChromosomeNavigatorProps) => {
+    const getRenderedPointerPositions = (props: ChromosomeNavigatorProps) => {
       const { container } = render(<ChromosomeNavigator {...props} />);
-      const [...pointers] = container.querySelectorAll(
-        '.focusPointer'
-      ) as NodeListOf<SVGElement>;
-      return {
-        container,
-        pointers
-      };
-    };
-
-    const assertPointerPositions = (
-      pointers: SVGElement[],
-      positions: number[]
-    ) => {
-      expect(pointers.length).toBe(positions.length);
-      positions.forEach((position: number, index: number) => {
-        const transformAttribute = pointers[index].getAttribute(
-          'transform'
-        ) as string;
-        const transformValue = (
-          transformAttribute.match(/translate\((-?\d+)\)/) as RegExpMatchArray
-        )[1];
-        const actualPosition = parseInt(transformValue, 10);
-        expect(isApproximatelyEqual(position, actualPosition)).toBe(true);
-      });
+      return Array.from(
+        container.querySelectorAll('.focusPointer'),
+        (pointer) => {
+          const transform = pointer.getAttribute('transform');
+          const x = transform?.match(/translate\((-?\d+)\)/)?.[1];
+          return parseInt(x ?? '', 10);
+        }
+      );
     };
 
     it('displays two pointers when there is enough available space between them', () => {
@@ -273,7 +238,7 @@ describe('Chromosome Navigator', () => {
           end: focusRegionEnd
         }
       };
-      const { pointers } = getRenderedPointers(props);
+      const pointerPositions = getRenderedPointerPositions(props);
       const expectedFirstPointerX = Math.round(
         focusRegionStart * scalingFactor - constants.POINTER_ARROWHEAD_WIDTH / 2
       );
@@ -281,10 +246,14 @@ describe('Chromosome Navigator', () => {
         focusRegionEnd * scalingFactor - constants.POINTER_ARROWHEAD_WIDTH / 2
       );
 
-      assertPointerPositions(pointers, [
-        expectedFirstPointerX,
-        expectedSecondPointerX
-      ]);
+      expect(pointerPositions).toHaveLength(2);
+      // The rendered positions can differ by one pixel due to rounding.
+      expect(
+        Math.abs(pointerPositions[0] - expectedFirstPointerX)
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(pointerPositions[1] - expectedSecondPointerX)
+      ).toBeLessThanOrEqual(1);
     });
 
     it('displays a single pointer when there is not enough space for two', () => {
@@ -304,7 +273,7 @@ describe('Chromosome Navigator', () => {
           end: focusRegionEnd
         }
       };
-      const { pointers } = getRenderedPointers(props);
+      const pointerPositions = getRenderedPointerPositions(props);
       const expectedPointerX = Math.round(
         focusRegionStart * scalingFactor +
           (focusRegionEnd * scalingFactor - focusRegionStart * scalingFactor) /
@@ -312,34 +281,20 @@ describe('Chromosome Navigator', () => {
           constants.POINTER_ARROWHEAD_WIDTH / 2
       );
 
-      assertPointerPositions(pointers, [expectedPointerX]);
+      expect(pointerPositions).toHaveLength(1);
+      expect(
+        Math.abs(pointerPositions[0] - expectedPointerX)
+      ).toBeLessThanOrEqual(1);
     });
   });
 
   describe('labels', () => {
     const getRenderedLabels = (props: ChromosomeNavigatorProps) => {
       const { container } = render(<ChromosomeNavigator {...props} />);
-      const [...labels] = container.querySelectorAll(
-        '.label'
-      ) as NodeListOf<SVGTextElement>;
-      return {
-        container,
-        labels
-      };
-    };
-
-    const assertLabels = (labels: SVGTextElement[], assertions: any) => {
-      expect(labels.length).toBe(assertions.length);
-      assertions.forEach((assertion: any, index: number) => {
-        const { x, text } = assertion;
-        if (x !== undefined) {
-          expect(labels[index].getAttribute('x')).toBe(`${x}`);
-        }
-        if (text !== undefined) {
-          const actualText = labels[index].textContent;
-          expect(actualText).toEqual(text);
-        }
-      });
+      return Array.from(container.querySelectorAll('.label'), (label) => ({
+        x: label.getAttribute('x'),
+        text: label.textContent
+      }));
     };
 
     const props = {
@@ -355,16 +310,16 @@ describe('Chromosome Navigator', () => {
       const mockMeasure: any = () => ({ width: mockLabelWidth });
       vi.spyOn(textHelpers, 'measureText').mockImplementation(mockMeasure);
 
-      const { labels } = getRenderedLabels(props);
+      const labels = getRenderedLabels(props);
       const expectedLabel1X =
         props.focusRegion.start * scalingFactor - mockLabelWidth / 2;
       const expectedLabel1Text = formatNumber(props.focusRegion.start);
       const expectedLabel2X =
         props.focusRegion.end * scalingFactor - mockLabelWidth / 2;
       const expectedLabel2Text = formatNumber(props.focusRegion.end);
-      assertLabels(labels, [
-        { x: expectedLabel1X, text: expectedLabel1Text },
-        { x: expectedLabel2X, text: expectedLabel2Text }
+      expect(labels).toEqual([
+        { x: `${expectedLabel1X}`, text: expectedLabel1Text },
+        { x: `${expectedLabel2X}`, text: expectedLabel2Text }
       ]);
     });
 
@@ -372,7 +327,7 @@ describe('Chromosome Navigator', () => {
       const mockLabelWidth = 40;
       const mockMeasure: any = () => ({ width: mockLabelWidth });
       vi.spyOn(textHelpers, 'measureText').mockImplementation(mockMeasure);
-      const { labels } = getRenderedLabels(props);
+      const labels = getRenderedLabels(props);
 
       const midpointBetweenPointers =
         props.focusRegion.start * scalingFactor +
@@ -384,7 +339,9 @@ describe('Chromosome Navigator', () => {
         formatNumber(props.focusRegion.start) +
         '-' +
         formatNumber(props.focusRegion.end);
-      assertLabels(labels, [{ x: expectedLabelX, text: expectedLabelText }]);
+      expect(labels).toEqual([
+        { x: `${expectedLabelX}`, text: expectedLabelText }
+      ]);
     });
 
     it('shows a single value when start and end position are the same', () => {
@@ -400,11 +357,13 @@ describe('Chromosome Navigator', () => {
           end: focusPosition
         }
       };
-      const { labels } = getRenderedLabels(props);
+      const labels = getRenderedLabels(props);
 
       const expectedLabelX = focusPosition * scalingFactor - mockLabelWidth / 2;
       const expectedLabelText = formatNumber(props.focusRegion.start);
-      assertLabels(labels, [{ x: expectedLabelX, text: expectedLabelText }]);
+      expect(labels).toEqual([
+        { x: `${expectedLabelX}`, text: expectedLabelText }
+      ]);
     });
   });
 });

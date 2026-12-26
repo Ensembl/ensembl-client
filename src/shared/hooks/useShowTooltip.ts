@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useReducer, useEffect } from 'react';
+import { useReducer, useEffect, useRef, useCallback } from 'react';
 
 import useHover from './useHover';
 
@@ -61,11 +61,20 @@ export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [hoverRef, isHovered] = useHover<T>();
 
-  let timeoutId: number | null = null;
+  const hoverTimeout = useRef<number | null>(null);
+
+  const cancelHoverTimeout = useCallback(() => {
+    if (hoverTimeout.current !== null) {
+      clearTimeout(hoverTimeout.current);
+      hoverTimeout.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (isHovered && state.event === null) {
-      timeoutId = window.setTimeout(() => {
+      cancelHoverTimeout();
+      hoverTimeout.current = window.setTimeout(() => {
+        hoverTimeout.current = null;
         dispatch({ type: 'showTooltipOnHover' });
       }, TOOLTIP_TIMEOUT);
     } else if (state.isTooltipShown && state.event === 'hover') {
@@ -73,27 +82,16 @@ export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
       dispatch({ type: 'hideTooltip' });
     }
 
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [isHovered]);
+    return cancelHoverTimeout;
+  }, [isHovered, cancelHoverTimeout]);
 
   const handleClick = () => {
-    cancelTimeout(); // cancel the timer started by hover
+    cancelHoverTimeout(); // cancel the timer started by hover
     if (!state.isTooltipShown) {
       dispatch({ type: 'showTooltipOnClick' });
     } else {
       dispatch({ type: 'hideTooltip' });
     }
-  };
-
-  const cancelTimeout = () => {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
-    timeoutId = null;
   };
 
   const onTooltipCloseSignal = () => {

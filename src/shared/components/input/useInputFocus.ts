@@ -14,31 +14,30 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject } from 'react';
+import { useCallback, useState } from 'react';
 
-const useInputFocus = (ref: RefObject<HTMLInputElement | null>) => {
+const useInputFocus = () => {
   const [isFocused, setIsFocused] = useState(false);
 
-  useEffect(() => {
-    if (!ref.current) {
-      // shouldn't happen
-      return;
-    }
+  const onFocus = useCallback(() => setIsFocused(true), []);
+  const onBlur = useCallback(() => setIsFocused(false), []);
 
-    const inputElement = ref.current;
-    inputElement.addEventListener('focus', onFocus);
-    inputElement.addEventListener('blur', onBlur);
+  const focusRef = useCallback(
+    (input: HTMLInputElement) => {
+      setIsFocused(input.matches(':focus'));
+      input.addEventListener('focus', onFocus);
+      input.addEventListener('blur', onBlur);
 
-    return () => {
-      inputElement.removeEventListener('focus', onFocus);
-      inputElement.removeEventListener('blur', onBlur);
-    };
-  }, [ref.current]);
+      return () => {
+        input.removeEventListener('focus', onFocus);
+        input.removeEventListener('blur', onBlur);
+        setIsFocused(false);
+      };
+    },
+    [onFocus, onBlur]
+  );
 
-  const onFocus = () => setIsFocused(true);
-  const onBlur = () => setIsFocused(false);
-
-  return isFocused;
+  return [isFocused, focusRef] as const;
 };
 
 export default useInputFocus;

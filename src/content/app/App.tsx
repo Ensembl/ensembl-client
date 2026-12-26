@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-import { Suspense, useEffect, memo } from 'react';
+import { Suspense, useEffect, useEffectEvent, memo } from 'react';
 import { useLocation, useRoutes } from 'react-router';
 import { useDispatch } from 'react-redux';
 
 import routesConfig from 'src/routes/routesConfig';
 
 import useGlobalAnalytics from 'src/global/hooks/useGlobalAnalytics';
-import useRefWithRerender from 'src/shared/hooks/useRefWithRerender';
 
 import analyticsTracking from 'src/services/analytics-service';
 
@@ -32,8 +31,7 @@ import Header from 'src/header/Header';
 const AppContainer = () => {
   const dispatch = useDispatch();
   const location = useLocation();
-  const [ref, callbackRef] = useRefWithRerender<HTMLElement>(null);
-  useGlobalAnalytics(ref);
+  useGlobalAnalytics();
 
   useEffect(() => {
     const appName: string = location.pathname.split('/').filter(Boolean)[0];
@@ -43,13 +41,7 @@ const AppContainer = () => {
     return function unsetApp() {
       dispatch(changeCurrentApp(''));
     };
-  }, [location.pathname]);
-
-  useEffect(() => {
-    // TODO: update this; we are no longer using an element with the "ens-app" id
-    const reactRootElement = document.getElementById('ens-app') as HTMLElement;
-    callbackRef(reactRootElement);
-  }, []);
+  }, [dispatch, location.pathname]);
 
   useLocationReporting();
 
@@ -59,9 +51,12 @@ const AppContainer = () => {
 const useLocationReporting = () => {
   const { pathname, search, hash } = useLocation();
 
+  const reportPageView = useEffectEvent((path: string) => {
+    analyticsTracking.trackPageView(`${path}${search}${hash}`);
+  });
+
   useEffect(() => {
-    const pathToReport = `${pathname}${search}${hash}`;
-    analyticsTracking.trackPageView(pathToReport);
+    reportPageView(pathname);
   }, [pathname]);
 };
 

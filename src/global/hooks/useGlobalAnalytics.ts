@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import analyticsTracking from 'src/services/analytics-service';
 
@@ -22,41 +22,33 @@ import { type AnalyticsOptions } from 'src/analyticsHelper';
 import { useAppSelector } from 'src/store';
 import { getCurrentApp } from '../globalSelectors';
 
-const useGlobalAnalytics = <T extends HTMLElement>(
-  ref: MutableRefObject<T | null>
-) => {
+const useGlobalAnalytics = (target?: EventTarget | null) => {
   const appName = useAppSelector(getCurrentApp) || 'homepage';
   const appNameRef = useRef(appName);
-
-  useEffect(() => {
-    ref?.current?.addEventListener(
-      'analytics',
-      handleAnalyticsCustomEvent as EventListener
-    );
-    return () => {
-      ref?.current?.removeEventListener(
-        'analytics',
-        handleAnalyticsCustomEvent as EventListener
-      );
-    };
-  }, [ref?.current]);
 
   useEffect(() => {
     appNameRef.current = appName;
   }, [appName]);
 
-  const sendTrackEvent = (payload: AnalyticsOptions) => {
+  const handleAnalyticsCustomEvent = useCallback((event: Event) => {
+    const payload = (event as CustomEvent<AnalyticsOptions>).detail;
     analyticsTracking.trackEvent({
       ...payload,
       app: payload.app ?? appNameRef.current
     });
-  };
+  }, []);
 
-  const handleAnalyticsCustomEvent = (event: CustomEvent<AnalyticsOptions>) => {
-    sendTrackEvent({
-      ...event.detail
-    });
-  };
+  useEffect(() => {
+    const eventTarget = target === undefined ? document : target;
+    if (eventTarget === null) {
+      return;
+    }
+
+    eventTarget.addEventListener('analytics', handleAnalyticsCustomEvent);
+    return () => {
+      eventTarget.removeEventListener('analytics', handleAnalyticsCustomEvent);
+    };
+  }, [target, handleAnalyticsCustomEvent]);
 };
 
 export default useGlobalAnalytics;

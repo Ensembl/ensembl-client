@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject, type ReactNode } from 'react';
+import {
+  useCallback,
+  useState,
+  useEffect,
+  type RefObject,
+  type ReactNode
+} from 'react';
 
 const useClearInput = ({
   ref,
@@ -29,37 +35,40 @@ const useClearInput = ({
 }) => {
   const [isClearable, setIsClearable] = useState(false);
 
+  const hasHelp = Boolean(help);
+
+  const updateClearability = useCallback(
+    (event?: Event) => {
+      const inputElement = event
+        ? (event.currentTarget as HTMLInputElement)
+        : ref.current;
+      if (!inputElement) {
+        return;
+      }
+
+      const { value } = inputElement;
+      // Keep showing the help button until the minimum input length is met.
+      const shouldPreferHelp = hasHelp && minLength && value.length < minLength;
+      setIsClearable(
+        inputType === 'search' && !!value.length && !shouldPreferHelp
+      );
+    },
+    [ref, inputType, minLength, hasHelp]
+  );
+
   useEffect(() => {
-    if (!ref.current) {
+    const inputElement = ref.current;
+    if (!inputElement) {
       return; // shouldn't happen
     }
 
-    const inputElement = ref.current;
-    const initialInputValue = inputElement.value;
-    setIsClearable(canUseClear(initialInputValue));
-
+    updateClearability();
     if (inputType === 'search') {
-      inputElement.addEventListener('input', onInput);
+      inputElement.addEventListener('input', updateClearability);
     }
 
-    return () => inputElement.removeEventListener('input', onInput);
-  }, [inputType, minLength]);
-
-  const onInput = (event: Event) => {
-    const inputElement = event.currentTarget as HTMLInputElement;
-    const inputValue = inputElement.value;
-    setIsClearable(canUseClear(inputValue));
-  };
-
-  const canUseClear = (inputValue: string) => {
-    // Rules from designer: if the input has a help element,
-    // and if it has a minimum required length of input,
-    // then do not show the clear button, but keep showing the help button instead
-
-    const shouldPreferHelp = help && minLength && inputValue.length < minLength;
-
-    return inputType === 'search' && !!inputValue.length && !shouldPreferHelp;
-  };
+    return () => inputElement.removeEventListener('input', updateClearability);
+  }, [ref, inputType, updateClearability]);
 
   const clearInput = () => {
     const inputElement = ref?.current;

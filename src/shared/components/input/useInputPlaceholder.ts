@@ -14,17 +14,15 @@
  * limitations under the License.
  */
 
-import { type RefObject } from 'react';
-
 import useInputFocus from './useInputFocus';
 
-const useInputPlaceholder = (
-  ref: RefObject<HTMLInputElement | null>,
-  placeholder?: string
-) => {
-  const isFocused = useInputFocus(ref);
+const useInputPlaceholder = (placeholder?: string) => {
+  const [isFocused, focusRef] = useInputFocus();
 
-  return placeholder && !isFocused ? placeholder : undefined;
+  return [
+    placeholder && !isFocused ? placeholder : undefined,
+    focusRef
+  ] as const;
 };
 
 export default useInputPlaceholder;

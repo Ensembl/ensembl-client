@@ -74,7 +74,7 @@ class ApiService {
       [HTTPMethod.POST, HTTPMethod.PUT, HTTPMethod.PATCH].includes(
         options.method
       ) &&
-      !headers.hasOwnProperty('Content-Type')
+      !Object.prototype.hasOwnProperty.call(headers, 'Content-Type')
     ) {
       headers['Content-Type'] = 'application/json';
     }
@@ -124,12 +124,15 @@ class ApiService {
     let errorJson;
     try {
       errorJson = await response.json();
-    } finally {
-      return {
-        status: response.status,
-        ...errorJson
-      };
+    } catch {
+      // An empty or non-JSON body still represents an HTTP error.
+      return { status: response.status };
     }
+
+    return {
+      status: response.status,
+      ...errorJson
+    };
   }
 
   private async handleResponse(response: Response, options: FetchOptions) {

@@ -23,7 +23,7 @@ import * as example4 from './fixtures/exons-cds-data-4';
 import * as example5 from './fixtures/exons-cds-data-5';
 
 describe('addRelativeLocationInCDSToExons', () => {
-  test('transcript with a single exon and no UTRs ', () => {
+  test('transcript with a single exon and no UTRs', () => {
     const result = addRelativeLocationInCDSToExons({
       exons: example1.exons,
       cds: example1.cds
@@ -32,7 +32,7 @@ describe('addRelativeLocationInCDSToExons', () => {
     expect(result).toEqual(example1.exonsWithRelativeLocationInCDS);
   });
 
-  test('transcript with a single exon, and both UTRs ', () => {
+  test('transcript with a single exon, and both UTRs', () => {
     // in this case an exon is longer than a CDS
     const result = addRelativeLocationInCDSToExons({
       exons: example2.exons,

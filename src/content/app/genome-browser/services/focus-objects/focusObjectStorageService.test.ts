@@ -131,7 +131,7 @@ describe('focusObjectStorageService', () => {
       );
     };
 
-    it('deletes all focus objects for ', async () => {
+    it('deletes all focus objects for a genome', async () => {
       const secondFocusGene = createFocusObject('gene') as FocusGene;
       const thirdFocusGene = createFocusObject('gene') as FocusGene;
       secondFocusGene.genome_id = humanGenomeId;

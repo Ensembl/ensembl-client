@@ -154,9 +154,12 @@ describe('<TrackSettingsPanel />', () => {
       const trackInfo =
         updatedState.browser.trackSettings[genomeId]
           .settingsForIndividualTracks[selectedTrackId];
-      if (trackInfo.trackType === TrackType.GENE) {
-        expect(trackInfo.settings.label).toBeTruthy();
+      if (trackInfo.trackType !== TrackType.GENE) {
+        throw new Error(
+          `Expected a gene track, received ${trackInfo.trackType}`
+        );
       }
+      expect(trackInfo.settings.label).toBe(true);
     });
   });
 });

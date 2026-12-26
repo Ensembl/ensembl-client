@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type RefObject } from 'react';
+import { useCallback, useState, useEffect, type RefObject } from 'react';
 
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
 import useRefWithRerender from 'src/shared/hooks/useRefWithRerender';
@@ -42,16 +42,7 @@ const BrowserTrackLegend = (props: Props) => {
   const [anchorRef, setAnchorRef] = useRefWithRerender<HTMLDivElement>(null);
   const { genomeBrowserService } = useGenomeBrowser();
 
-  useEffect(() => {
-    const subscription = genomeBrowserService?.subscribe(
-      'hotspot',
-      handleHotspot
-    );
-
-    return () => subscription?.unsubscribe();
-  }, [genomeBrowserService]);
-
-  const handleHotspot = (message: HotspotMessage) => {
+  const handleHotspot = useCallback((message: HotspotMessage) => {
     const { payload } = message;
     if (!isTrackLegendHotspot(payload)) {
       return;
@@ -66,7 +57,16 @@ const BrowserTrackLegend = (props: Props) => {
     } else {
       setPosition(null);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const subscription = genomeBrowserService?.subscribe(
+      'hotspot',
+      handleHotspot
+    );
+
+    return () => subscription?.unsubscribe();
+  }, [genomeBrowserService, handleHotspot]);
 
   return position ? (
     <>

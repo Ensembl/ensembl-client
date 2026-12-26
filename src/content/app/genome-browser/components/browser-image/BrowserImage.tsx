@@ -60,6 +60,8 @@ export const BrowserImage = () => {
     if (!genomeBrowser && !browserActivatedRef.current) {
       activateGenomeBrowser({
         container: browserContainerRef.current as HTMLElement
+      }).catch((error: unknown) => {
+        console.error(error);
       });
       // a hack to avoid repeated genome browser activation in Strict Mode
       // (which renders every component twice in dev mode)

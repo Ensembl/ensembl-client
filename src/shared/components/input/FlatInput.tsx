@@ -45,6 +45,7 @@ const FlatInput = (props: Props) => {
     help,
     type = 'text',
     placeholder: placeholderFromProps,
+    ref: forwardedRef,
     ...otherProps
   } = props;
   const innerRef = useRef<HTMLInputElement>(null);
@@ -54,23 +55,31 @@ const FlatInput = (props: Props) => {
     help,
     minLength: props.minLength
   });
-  const placeholder = useInputPlaceholder(innerRef, placeholderFromProps);
+  const [placeholder, focusRef] = useInputPlaceholder(placeholderFromProps);
 
   const callbackInputRef = useCallback(
     (el: HTMLInputElement) => {
       innerRef.current = el;
-      if (props.ref) {
-        if (props.ref instanceof Function) {
-          props.ref(el);
-        } else {
-          props.ref.current = el;
-        }
+      const detachFocus = focusRef(el);
+      const detachForwardedRef =
+        typeof forwardedRef === 'function' ? forwardedRef(el) : undefined;
+      if (forwardedRef && typeof forwardedRef !== 'function') {
+        forwardedRef.current = el;
       }
+
       return () => {
+        detachFocus();
         innerRef.current = null;
+        if (typeof detachForwardedRef === 'function') {
+          detachForwardedRef();
+        } else if (typeof forwardedRef === 'function') {
+          forwardedRef(null);
+        } else if (forwardedRef) {
+          forwardedRef.current = null;
+        }
       };
     },
-    [props.ref]
+    [focusRef, forwardedRef]
   );
 
   const wrapperClasses = classNames(

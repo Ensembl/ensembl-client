@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 
 import { useAppDispatch } from 'src/store';
 
@@ -50,26 +50,27 @@ const CommunicationPanel = (props: Props) => {
 
   const dispatch = useAppDispatch();
 
-  useEffect(() => {
-    wrapperRef.current?.addEventListener('wheel', preventScroll, {
-      passive: false
-    });
-    return () => {
-      wrapperRef.current?.removeEventListener('wheel', preventScroll);
-    };
-  }, []);
-
-  const onClose = () => {
-    dispatch(toggleCommunicationPanel());
-  };
-
-  const preventScroll = (e: Event) => {
+  const preventScroll = useCallback((e: Event) => {
     const eventTarget = e.target as HTMLElement;
     if (!panelWrapperRef.current?.contains(eventTarget)) {
       // prevent possible window scrolling
       e.preventDefault();
       e.stopPropagation();
     }
+  }, []);
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    wrapper?.addEventListener('wheel', preventScroll, {
+      passive: false
+    });
+    return () => {
+      wrapper?.removeEventListener('wheel', preventScroll);
+    };
+  }, [preventScroll]);
+
+  const onClose = () => {
+    dispatch(toggleCommunicationPanel());
   };
 
   return (

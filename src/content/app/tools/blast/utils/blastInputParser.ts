@@ -49,7 +49,7 @@ export const parseBlastInput = (input: string) => {
 
     if (line.startsWith('>')) {
       // this is a FASTA header line indicating the beginning of a new sequence
-      line = line.replace(/^\>\s*/, '');
+      line = line.replace(/^>\s*/, '');
       newSequence.header = line; // remove the leading ">" from the header line
     } else {
       newSequence.value += line;

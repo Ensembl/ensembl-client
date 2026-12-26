@@ -108,6 +108,12 @@ describe('splitFromSelected', () => {
   });
 
   test('returns unmodified option groups if no option is selected', () => {
-    // TODO: write test
+    const originalGroups = structuredClone(optionGroups);
+
+    const [selectedOption, remainingGroups] = splitFromSelected(optionGroups);
+
+    expect(selectedOption).toBeNull();
+    expect(remainingGroups).toBe(optionGroups);
+    expect(remainingGroups).toEqual(originalGroups);
   });
 });

@@ -105,61 +105,39 @@ const PointerBox = (props: PointerBoxProps) => {
     anchorRectRef.current = props.anchor.getBoundingClientRect();
 
     if (autoAdjust) {
-      adjustPosition(pointerBoxElement, props.anchor);
+      const pointerBoxBoundingRect = pointerBoxElement.getBoundingClientRect();
+      const rootBoundingRect = props.container
+        ? props.container.getBoundingClientRect()
+        : windowService.getDimensions();
+      const anchorBoundingRect = props.anchor.getBoundingClientRect();
+
+      const optimalPosition = findOptimalPosition({
+        pointerBoxBoundingRect,
+        anchorBoundingRect,
+        rootBoundingRect,
+        position: positionRef.current || positionFromProps,
+        pointerWidth: pointerWidthFromProps,
+        pointerHeight: pointerHeightFromProps,
+        pointerOffset: pointerOffsetFromProps
+      });
+
+      if (optimalPosition !== positionRef.current) {
+        positionRef.current = optimalPosition;
+      }
+      setInlineStyles(getInlineStyles({ ...props, position: optimalPosition }));
+      setIsPositioning(false);
     }
   }, []);
-
-  const closeOnScroll = once(onClose);
 
   // from Stack Overflow: https://stackoverflow.com/questions/59792071/how-to-observe-dom-element-position-changes
   // (listen to all scroll events in the event capturing phase on the body and re-evaluate anchor position)
   useEffect(() => {
     if (!renderInsideAnchor) {
+      const closeOnScroll = once(onClose);
       document.addEventListener('scroll', closeOnScroll, true);
       return () => document.removeEventListener('scroll', closeOnScroll, true);
     }
   }, []);
-
-  const getInlineStyles = (props: PointerBoxProps) => {
-    const params = { ...defaultProps, ...props };
-    if (renderInsideAnchor) {
-      return getStylesForRenderingIntoAnchor(params);
-    } else {
-      return getStylesForRenderingIntoBody(params);
-    }
-  };
-
-  const adjustPosition = (
-    pointerBox: HTMLDivElement,
-    anchor: PointerBoxProps['anchor']
-  ) => {
-    const pointerBoxBoundingRect = pointerBox.getBoundingClientRect();
-    const rootBoundingRect = props.container
-      ? props.container.getBoundingClientRect()
-      : windowService.getDimensions();
-    const anchorBoundingRect = anchor.getBoundingClientRect();
-
-    const optimalPosition = findOptimalPosition({
-      pointerBoxBoundingRect,
-      anchorBoundingRect,
-      rootBoundingRect,
-      position: positionRef.current || positionFromProps,
-      pointerWidth: pointerWidthFromProps,
-      pointerHeight: pointerHeightFromProps,
-      pointerOffset: pointerOffsetFromProps
-    });
-
-    if (optimalPosition !== positionRef.current) {
-      positionRef.current = optimalPosition;
-    }
-    setInlineStyles(
-      getInlineStyles({
-        ...props,
-        position: optimalPosition
-      })
-    );
-    setIsPositioning(false);
-  };
 
   const hasInlineStyles = () => Object.keys(inlineStyles.boxStyles).length;
 
@@ -187,6 +165,13 @@ const PointerBox = (props: PointerBoxProps) => {
   const renderTarget = renderInsideAnchor ? props.anchor : document.body;
 
   return ReactDOM.createPortal(renderedPointerBox, renderTarget);
+};
+
+const getInlineStyles = (props: PointerBoxProps) => {
+  const params = { ...defaultProps, ...props };
+  return props.renderInsideAnchor
+    ? getStylesForRenderingIntoAnchor(params)
+    : getStylesForRenderingIntoBody(params);
 };
 
 const Pointer = (props: PointerProps) => {
