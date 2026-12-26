@@ -114,12 +114,10 @@ const BlastSettings = ({ config }: Props) => {
   }, []);
 
   const onDatabaseChange = (
-    database: string,
-    options: { isAutomatic?: boolean } = {}
+    database: string
   ) => {
     updateBlastDatabase({
-      database,
-      isAutomatic: options.isAutomatic
+      database
     });
   };
 
