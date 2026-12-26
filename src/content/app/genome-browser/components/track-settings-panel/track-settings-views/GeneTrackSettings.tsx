@@ -36,8 +36,7 @@ type Props = {
   ref?: RefObject<HTMLDivElement | null>;
 };
 
-export const GeneTrackSettings = (props: Props) => {
-  const { trackId } = props;
+export const GeneTrackSettings = ({ trackId, className, ref }: Props) => {
   const selectedTrackSettings = useAppSelector((state) =>
     getTrackSettingsForTrackId(state, trackId)
   )?.settings as GeneTrackSettingsType;
@@ -69,13 +68,10 @@ export const GeneTrackSettings = (props: Props) => {
     updateTrackSetting('label', !shouldShowFeatureLabels);
   };
 
-  const componentStyles = classNames(
-    styles.trackSettingsPanel,
-    props.className
-  );
+  const componentStyles = classNames(styles.trackSettingsPanel, className);
 
   return (
-    <div className={componentStyles} ref={props.ref}>
+    <div className={componentStyles} ref={ref}>
       <div className={styles.section}>
         <div className={styles.subLabel}>All genes</div>
         <div>

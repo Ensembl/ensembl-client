@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { useState, useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+
+import useDOMElement from 'src/shared/hooks/useDOMElement';
+
 import PointerBox, {
   Position
 } from 'src/shared/components/pointer-box/PointerBox';
@@ -33,7 +36,7 @@ export type ViewInAppPopupProps = {
 const ViewInAppPopup = (props: ViewInAppPopupProps) => {
   const { links, position = Position.BOTTOM_RIGHT, children } = props;
   const [showPointerBox, setShowPointerBox] = useState(false);
-  const anchorRef = useRef<HTMLButtonElement>(null);
+  const [anchor, attachAnchor] = useDOMElement<HTMLButtonElement>();
 
   const onAnchorClick = () => {
     setShowPointerBox(!showPointerBox);
@@ -49,7 +52,7 @@ const ViewInAppPopup = (props: ViewInAppPopupProps) => {
     // then a click on any of the props.children will be outside the anchor.
     // Thus, an extra check of the click target relative to the anchor becomes necessary.
     // All this will go away when we can switch to the popover api.
-    if (!anchorRef.current?.contains(event.target as HTMLElement)) {
+    if (!anchor?.contains(event.target as HTMLElement)) {
       onClose();
     }
   };
@@ -58,14 +61,14 @@ const ViewInAppPopup = (props: ViewInAppPopupProps) => {
     <>
       <button
         className={styles.wrapper}
-        ref={anchorRef}
+        ref={attachAnchor}
         onClick={onAnchorClick}
       >
         {children}
       </button>
-      {showPointerBox && anchorRef.current && (
+      {showPointerBox && anchor && (
         <PointerBox
-          anchor={anchorRef.current}
+          anchor={anchor}
           renderInsideAnchor={false}
           onOutsideClick={onOutsideClick}
           onClose={onClose}
