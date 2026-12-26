@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { render, act, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, act, fireEvent } from '@testing-library/react';
 
 import { useShowTooltip } from '../useShowTooltip';
 
@@ -42,27 +41,6 @@ const TestComponent = () => {
   );
 };
 
-beforeAll(() => {
-  // Somehow, somewhere, the testing library is tightly coupled with Jest,
-  // (because, accodring to its devs, "it is the most popular testing framework").
-  // As a result, it becomes necessary, in non-jest environments,
-  // if use of fake timers is needed, to stub the `jest` global object.
-  // See:
-  //   - https://github.com/testing-library/react-testing-library/issues/1197
-  //   - https://github.com/testing-library/user-event/issues/1115
-  vi.stubGlobal('jest', {
-    advanceTimersByTime: vi.advanceTimersByTime.bind(vi)
-  });
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
-
-const userEventWithFakeTimers = userEvent.setup({
-  advanceTimers: vi.advanceTimersByTime
-});
-
 describe('useShowTooltip', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -74,63 +52,56 @@ describe('useShowTooltip', () => {
   });
 
   describe('useShowTooltip with on click', () => {
-    it('toggles the tooltip', async () => {
+    it('toggles the tooltip', () => {
       const { container, queryByTestId } = render(<TestComponent />);
       const testElement = container.querySelector(
         '.test-element'
       ) as HTMLElement;
 
-      await userEventWithFakeTimers.click(testElement);
+      fireEvent.click(testElement);
+      expect(queryByTestId('tooltip')).toBeTruthy();
 
-      act(() => {
-        vi.advanceTimersByTime(0);
-      });
+      fireEvent.click(testElement);
+      expect(queryByTestId('tooltip')).toBeFalsy();
+    });
+
+    it('takes precedence over hover', () => {
+      const { container, queryByTestId } = render(<TestComponent />);
+      const testElement = container.querySelector(
+        '.test-element'
+      ) as HTMLElement;
+
+      fireEvent.mouseEnter(testElement);
+      expect(queryByTestId('tooltip')).toBeFalsy();
+
+      fireEvent.click(testElement);
       expect(queryByTestId('tooltip')).toBeTruthy();
     });
 
-    it('takes precedence over hover', async () => {
+    it('does not hide the tooltip on mouseleave', () => {
       const { container, queryByTestId } = render(<TestComponent />);
       const testElement = container.querySelector(
         '.test-element'
       ) as HTMLElement;
 
-      await userEventWithFakeTimers.hover(testElement); // would start the timer
-      await userEventWithFakeTimers.click(testElement); // would clear the timer and toggle the state to show the tooltip
-
-      act(() => {
-        vi.advanceTimersByTime(0); // the tooltip should appear instantaneously
-      });
+      fireEvent.click(testElement);
       expect(queryByTestId('tooltip')).toBeTruthy();
-    });
 
-    it('does not hide the tooltip on mouseleave', async () => {
-      const { container, queryByTestId } = render(<TestComponent />);
-      const testElement = container.querySelector(
-        '.test-element'
-      ) as HTMLElement;
-
-      await userEventWithFakeTimers.click(testElement);
-
-      act(() => {
-        vi.advanceTimersByTime(0);
-      });
-
-      await userEventWithFakeTimers.unhover(testElement); // <-- should have no effect on the tooltip
+      fireEvent.mouseLeave(testElement);
       expect(queryByTestId('tooltip')).toBeTruthy();
     });
   });
 
   describe('useShowTooltip with on hover', () => {
-    it('shows the tooltip after a delay', async () => {
+    it('shows the tooltip after a delay', () => {
       const { container, queryByTestId } = render(<TestComponent />);
       const testElement = container.querySelector(
         '.test-element'
       ) as HTMLElement;
 
-      await userEventWithFakeTimers.hover(testElement);
+      fireEvent.mouseEnter(testElement);
       expect(queryByTestId('tooltip')).toBeFalsy();
 
-      // moving the timer to simulate the delay before the tooltip is shown
       act(() => {
         vi.advanceTimersByTime(TOOLTIP_TIMEOUT);
       });
@@ -138,46 +109,39 @@ describe('useShowTooltip', () => {
       expect(queryByTestId('tooltip')).toBeTruthy();
     });
 
-    it('hides the tooltip on mouseleave', async () => {
+    it('hides the tooltip on mouseleave', () => {
       const { container, queryByTestId } = render(<TestComponent />);
       const testElement = container.querySelector(
         '.test-element'
       ) as HTMLElement;
 
-      await userEventWithFakeTimers.hover(testElement);
+      fireEvent.mouseEnter(testElement);
 
-      // making sure that the tooltip got shown
-      await waitFor(() => {
-        expect(queryByTestId('tooltip')).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(TOOLTIP_TIMEOUT);
       });
+      expect(queryByTestId('tooltip')).toBeTruthy();
 
-      await userEventWithFakeTimers.unhover(testElement);
+      fireEvent.mouseLeave(testElement);
       expect(queryByTestId('tooltip')).toBeFalsy();
     });
   });
 
   describe('onTooltipCloseSignal', () => {
-    it('allows the tooltip to tell the hook to hide it', async () => {
+    it('allows the tooltip to tell the hook to hide it', () => {
       const { container, getByRole, queryByTestId } = render(<TestComponent />);
 
-      // Show the tooltip
       const testElement = container.querySelector(
         '.test-element'
       ) as HTMLElement;
 
-      await userEventWithFakeTimers.click(testElement);
+      fireEvent.click(testElement);
+      expect(queryByTestId('tooltip')).toBeTruthy();
 
-      // make sure that the tooltip is shown
-      await waitFor(() => {
-        expect(queryByTestId('tooltip')).toBeTruthy();
-      });
-
-      // Now pretend that the tooltip sent a signal for closing
-      // (e.g. if the user clicked outside the tooltip)
       fireEvent.click(getByRole('button', { name: 'Close tooltip' }));
 
       act(() => {
-        vi.advanceTimersByTime(TOOLTIP_TIMEOUT);
+        vi.advanceTimersByTime(0);
       });
 
       expect(queryByTestId('tooltip')).toBeFalsy();
