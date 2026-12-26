@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
+import type { ReactNode } from 'react';
+
 import { useAppSelector } from 'src/store';
 
-import { getHistones } from 'src/content/app/regulatory-activity-viewer/state/ui/uiSelectors';
+import { getLegendItems } from 'src/content/app/regulatory-activity-viewer/state/ui/uiSelectors';
 
 import { Legend, LegendItem, LegendMarker } from 'src/shared/components/legend';
+
+import type { DataTrackLegendItemWithTrackName as DataTrackLegendItemType } from 'src/content/app/regulatory-activity-viewer/types/epigenomeActivity';
 
 import styles from './ActivityTracksLegend.module.css';
 
@@ -27,44 +31,51 @@ type Props = {
 };
 
 const ActivityTracksLegend = ({ genomeId }: Props) => {
-  const histones = useAppSelector((state) => getHistones(state, genomeId));
+  const legendItems = useAppSelector((state) =>
+    getLegendItems(state, genomeId)
+  );
 
   return (
     <Legend>
-      <LegendItem>
-        <LegendMarker className={styles.openChromatinPeak} />
-        <span>Open chromatin: Peak</span>
-      </LegendItem>
-      <LegendItem>
-        <LegendMarker className={styles.openChromatinSignal} />
-        <span>Open chromatin: Signal</span>
-      </LegendItem>
-      {histones.map((histoneMetadata) => (
-        <HistoneLegendElement
-          key={histoneMetadata.label}
-          {...histoneMetadata}
-        />
+      {legendItems.map((item) => (
+        <DataTrackLegendItem key={item.label} {...item} />
       ))}
     </Legend>
   );
 };
 
-const HistoneLegendElement = ({
-  label,
-  color
-}: {
-  label: string;
-  color: string;
-}) => {
+const DataTrackLegendItem = (props: DataTrackLegendItemType) => {
+  let marker: ReactNode;
+
+  if (props.track_name === 'open_chromatin') {
+    if (props.data_type === 'signal') {
+      marker = <OpenChromatinPeakMarker />;
+    } else {
+      marker = <OpenChromatinSignalMarker />;
+    }
+  } else {
+    marker = (
+      <LegendMarker
+        className={styles.defaultMarker}
+        style={{ backgroundColor: props.fill_color }}
+      />
+    );
+  }
+
   return (
     <LegendItem className={styles.histone}>
-      <LegendMarker
-        className={styles.histoneMarker}
-        style={{ backgroundColor: color }}
-      />
-      <span>{label}</span>
+      {marker}
+      <span>{props.label}</span>
     </LegendItem>
   );
+};
+
+const OpenChromatinPeakMarker = () => {
+  return <LegendMarker className={styles.openChromatinPeak} />;
+};
+
+const OpenChromatinSignalMarker = () => {
+  return <LegendMarker className={styles.openChromatinSignal} />;
 };
 
 export default ActivityTracksLegend;

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
+
 import type { Epigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 
 export const sortEpigenomes = <T extends Epigenome>({
@@ -47,15 +49,12 @@ export const sortEpigenomes = <T extends Epigenome>({
 
 export const stringifyDimensionValue = (
   epigenome: Partial<Epigenome>,
-  dimension: keyof Epigenome
+  dimension: string
 ) => {
   const value = epigenome[dimension];
-
-  if (Array.isArray(value)) {
-    return value.join(', ');
-  } else {
-    return String(value);
-  }
+  return value === undefined
+    ? String(value)
+    : getEpigenomeDimensionValues(value).join(', ');
 };
 
 export default sortEpigenomes;

@@ -14,54 +14,25 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, useTransition } from 'react';
-import { scaleLinear, type ScaleLinear } from 'd3';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useAppDispatch } from 'src/store';
 
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
-import {
-  useRegionOverviewQuery,
-  stringifyLocation
-} from 'src/content/app/regulatory-activity-viewer/state/api/activityViewerApiSlice';
 import { useEpigenomesActivityQuery } from 'src/content/app/regulatory-activity-viewer/state/api/activityViewerApiSlice';
-import { setHistones } from 'src/content/app/regulatory-activity-viewer/state/ui/uiSlice';
+import { setLegendItems } from 'src/content/app/regulatory-activity-viewer/state/ui/uiSlice';
 
-import {
-  prepareActivityDataForDisplay,
-  type EpigenomicActivityForDisplay
-} from 'src/content/app/regulatory-activity-viewer/components/epigenomes-activity/prepareActivityDataForDisplay';
-
-import type { OverviewRegion } from 'src/content/app/regulatory-activity-viewer/types/regionOverview';
-
-/**
- * The purpose of this hook is to combine the preparation of the data
- * needed to render the RegionDetailImage and the EpigenomesActivityImage.
- *
- * Since the prepared data will result in a rendering of thousands (even tens of thousands)
- * of DOM elements, the hook also utilises React's useTransition hook.
- */
-
-type RegionActivityData = {
-  location: { start: number; end: number };
-  regionOverviewData: OverviewRegion;
-  epigenomeActivityData: EpigenomicActivityForDisplay;
-  scale: ScaleLinear<number, number>;
-};
-
-type Props = {
-  width: number;
-};
-
-const useRegionActivityData = (props: Props) => {
-  const { width } = props;
-  const [isTransitionPending, startTransition] = useTransition();
-  const [regionActivityData, setRegionActivityData] =
-    useState<RegionActivityData | null>(null);
+const useRegionActivityData = () => {
   const { genomeId, assemblyAccessionId, location } = useActivityViewerIds();
-  const { filteredCombinedEpigenomes, sortedCombinedEpigenomes } =
-    useEpigenomes();
+  const {
+    isLoading: areEpigenomesLoading,
+    isError: isEpigenomesError,
+    filteredCombinedEpigenomes,
+    sortedCombinedEpigenomes,
+    epigenomeSortingDimensions,
+    epigenomeMetadataDimensionsResponse
+  } = useEpigenomes();
   const dispatch = useAppDispatch();
 
   const epigenomeIds = filteredCombinedEpigenomes?.map(
@@ -69,19 +40,8 @@ const useRegionActivityData = (props: Props) => {
   );
 
   const {
-    isLoading: isRegionOverviewDataLoading,
-    currentData: regionOverviewData
-  } = useRegionOverviewQuery(
-    {
-      assemblyId: assemblyAccessionId || '',
-      location: location ? stringifyLocation(location) : ''
-    },
-    {
-      skip: !assemblyAccessionId || !location
-    }
-  );
-  const {
     isFetching: isEpigenomeActivityDataLoading,
+    isError: isEpigenomeActivityDataError,
     currentData: epigenomeActivityData
   } = useEpigenomesActivityQuery(
     {
@@ -104,49 +64,61 @@ const useRegionActivityData = (props: Props) => {
       return;
     }
 
-    const histoneMetadata = Object.values(
-      epigenomeActivityData.track_metadata.histone
-    );
-    dispatch(setHistones({ genomeId, histones: histoneMetadata }));
-  }, [epigenomeActivityData]);
+    const legendItems = Object.entries(epigenomeActivityData.track_metadata)
+      .flatMap(([key, metadata]) =>
+        metadata.legend_items.map((item) => ({ ...item, track_name: key }))
+      )
+      .toSorted((item1, item2) => item1.legend_index - item2.legend_index);
 
-  useEffect(() => {
-    if (!width || !location || !regionOverviewData || !epigenomeActivityData) {
-      return;
+    dispatch(setLegendItems({ genomeId, legendItems }));
+  }, [dispatch, genomeId, epigenomeActivityData]);
+
+  const currentView = useMemo(() => {
+    if (!epigenomeActivityData || !sortedCombinedEpigenomes || !location) {
+      return undefined;
     }
 
-    const scale = scaleLinear()
-      .domain([location.start, location.end])
-      .rangeRound([0, Math.floor(width)]);
+    const groupsById = new Map(
+      epigenomeActivityData.groups.map((group) => [
+        group.epigenome_ids.join(', '),
+        group
+      ])
+    );
 
-    const preparedEpigenomeActivityData = prepareActivityDataForDisplay({
-      data: epigenomeActivityData,
+    const groups = sortedCombinedEpigenomes.map(
+      ({ id }) =>
+        // Keep a row for each label, even when its activity group is missing.
+        groupsById.get(id) ?? {
+          epigenome_ids: id.split(', '),
+          tracks: []
+        }
+    );
+
+    return {
+      data: { ...epigenomeActivityData, groups },
       location,
-      sortedEpigenomes: sortedCombinedEpigenomes ?? [],
-      scale
-    });
-
-    startTransition(() => {
-      setRegionActivityData({
-        location,
-        scale,
-        regionOverviewData,
-        epigenomeActivityData: preparedEpigenomeActivityData
-      });
-    });
+      epigenomes: sortedCombinedEpigenomes,
+      sortingDimensions: epigenomeSortingDimensions ?? [],
+      metadata: epigenomeMetadataDimensionsResponse
+    };
   }, [
-    width,
-    location?.start,
-    location?.end,
-    regionOverviewData,
     epigenomeActivityData,
-    sortedCombinedEpigenomes
+    sortedCombinedEpigenomes,
+    location,
+    epigenomeSortingDimensions,
+    epigenomeMetadataDimensionsResponse
   ]);
 
+  const [lastView, setLastView] = useState(currentView);
+  if (currentView && currentView !== lastView) {
+    setLastView(currentView);
+  }
+
+  const isPending = isEpigenomeActivityDataLoading || areEpigenomesLoading;
   return {
-    data: regionActivityData,
-    isLoading: isRegionOverviewDataLoading || isEpigenomeActivityDataLoading,
-    isTransitionPending
+    view: currentView ?? (isPending ? lastView : undefined),
+    isPending,
+    isError: isEpigenomeActivityDataError || isEpigenomesError
   };
 };
 

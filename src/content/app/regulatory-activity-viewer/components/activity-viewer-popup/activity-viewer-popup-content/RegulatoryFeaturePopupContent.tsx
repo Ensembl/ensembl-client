@@ -14,7 +14,14 @@
  * limitations under the License.
  */
 
+import { useAppSelector } from 'src/store';
+
 import { getFormattedLocation } from 'src/shared/helpers/formatters/regionFormatter';
+import { regulationActivityExternalUrl } from 'src/shared/helpers/urlHelper';
+import { getGenomeById } from 'src/shared/state/genome/genomeSelectors';
+import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
+
+import ExternalLink from 'src/shared/components/external-link/ExternalLink';
 
 import type { RegulatoryFeatureMessage } from '../activityViewerPopupMessageTypes';
 
@@ -26,6 +33,10 @@ type Props = {
 
 const RegulatoryFeaturePopupContent = (props: Props) => {
   const { content: feature } = props;
+  const { genomeId } = useActivityViewerIds();
+  const genomeSummary = useAppSelector((state) =>
+    getGenomeById(state, genomeId ?? '')
+  );
 
   return (
     <div>
@@ -57,6 +68,15 @@ const RegulatoryFeaturePopupContent = (props: Props) => {
               end: feature.extended_end
             })}
           </span>
+        </div>
+      )}
+      {genomeSummary && (
+        <div>
+          <ExternalLink
+            to={regulationActivityExternalUrl(genomeSummary, feature.id)}
+          >
+            Regulatory activity
+          </ExternalLink>
         </div>
       )}
     </div>

@@ -27,7 +27,7 @@ import {
 
 import { MAX_VIEWABLE_LOCATION_SIZE } from 'src/content/app/sequence-viewer/constants/sequence-viewer-location-constants';
 
-import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/browserHelper';
+import { validateGenomicLocation } from 'src/shared/services/genomicLocationValidationService';
 import { parseFocusIdFromUrl } from 'src/shared/helpers/focusObjectHelpers';
 import { getGenomicLocationFromString } from 'src/shared/helpers/genomicLocationHelpers';
 

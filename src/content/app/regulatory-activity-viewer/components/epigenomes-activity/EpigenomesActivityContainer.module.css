@@ -1,19 +1,18 @@
 .container {
-  border: 1px dashed var(--color-dark-grey);
+  border: var(--activity-frame-border-width) dashed var(--color-dark-grey);
   border-radius: 6px;
-  padding-top: 40px;
+  padding-top: var(--activity-track-padding);
   position: relative;
+  isolation: isolate; /* Keep the loading overlay below the sticky region overview. */
   min-height: 100%; /* FIXME: shouldn't need this */
   overflow: hidden;
 }
 
 .loaderContainer {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  background-color: white;
+  inset: 0;
+  z-index: 1;
+  background-color: rgb(from var(--color-white) r g b / 0.45);
   display: flex;
   justify-content: center;
   padding-top: 40px;

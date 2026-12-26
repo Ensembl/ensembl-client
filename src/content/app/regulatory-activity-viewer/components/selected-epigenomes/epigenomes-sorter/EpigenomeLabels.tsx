@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
+import { useCallback, useState } from 'react';
 import { interpolateLab, quantize } from 'd3';
 
 import useHover from 'src/shared/hooks/useHover';
+import useRegionActivityTracksContext from 'src/content/app/regulatory-activity-viewer/components/region-activity-section/useRegionActivityTracksContext';
 
+import { getEpigenomeDimensionValues } from 'src/content/app/regulatory-activity-viewer/helpers/epigenome-metadata/epigenomeMetadata';
 import { stringifyDimensionValue } from './sortEpigenomes';
 
+import ExternalLink from 'src/shared/components/external-link/ExternalLink';
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
 import type { LabelledEpigenome } from 'src/content/app/regulatory-activity-viewer/types/epigenome';
@@ -43,23 +47,46 @@ const colors3 = ['#024b02', '#cce5cd'];
 const EpigenomeLabels = (props: Props) => {
   const { epigenomes, sortingDimensions, displayDimensions, allDimensions } =
     props;
+  const { trackPositions } = useRegionActivityTracksContext();
 
   const epigenomeLabelsData = getEpigenomeLabels({
     epigenomes,
     sortingDimensions
   });
+  const labelsById = new Map(
+    epigenomes.map((epigenome, index) => [
+      epigenome.id,
+      { epigenome, data: epigenomeLabelsData[index] }
+    ])
+  );
 
   return (
     <div className={styles.container}>
-      {epigenomeLabelsData.map((labelData, index) => (
-        <EpigenomeLabel
-          key={index}
-          epigenome={epigenomes[index]}
-          data={labelData}
-          displayDimensions={displayDimensions}
-          allDimensions={allDimensions}
-        />
-      ))}
+      {trackPositions.map(({ id, height }) => {
+        const epigenomeId = id.join(', ');
+        const label = labelsById.get(epigenomeId);
+
+        // A selection change can leave positions from the previous set of tracks.
+        // Keep the space for those tracks so the remaining labels stay aligned.
+        if (!label) {
+          return <div key={epigenomeId} style={{ height }} aria-hidden />;
+        }
+
+        return (
+          <div
+            key={epigenomeId}
+            className={styles.epigenomeLabel}
+            style={{ height }}
+          >
+            <EpigenomeTextLabel
+              epigenome={label.epigenome}
+              displayDimensions={displayDimensions}
+              allDimensions={allDimensions}
+            />
+            <EpigenomeColorLabel data={label.data} />
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -103,42 +130,8 @@ export const getEpigenomeLabels = ({
   // It is much more practical to transform it into an array that is as long
   // as the list of epigenomes instead.
 
-  const result: typeof labelData = [];
-  const dataColumn = labelData[0];
-
-  for (let i = 0; i < dataColumn.length; i++) {
-    const dataForDimensions: (typeof labelData)[number] = [];
-
-    for (const dataPerDimension of labelData) {
-      dataForDimensions.push(dataPerDimension[i]);
-    }
-
-    result.push(dataForDimensions);
-  }
-
-  return result;
-};
-
-const EpigenomeLabel = ({
-  data,
-  epigenome,
-  displayDimensions,
-  allDimensions
-}: {
-  data: ReturnType<typeof getEpigenomeLabels>[number];
-  epigenome: LabelledEpigenome;
-  displayDimensions: string[];
-  allDimensions: EpigenomeMetadataDimensions;
-}) => {
-  return (
-    <div className={styles.epigenomeLabel}>
-      <EpigenomeTextLabel
-        epigenome={epigenome}
-        displayDimensions={displayDimensions}
-        allDimensions={allDimensions}
-      />
-      <EpigenomeColorLabel data={data} />
-    </div>
+  return epigenomes.map((_, index) =>
+    labelData.map((dataPerDimension) => dataPerDimension[index])
   );
 };
 
@@ -152,15 +145,32 @@ const EpigenomeTextLabel = ({
   allDimensions: EpigenomeMetadataDimensions;
 }) => {
   const [hoverRef, isHovered] = useHover<HTMLSpanElement>();
+  const [tooltipAnchor, setTooltipAnchor] = useState<HTMLSpanElement | null>(
+    null
+  );
+  const setLabelAnchor = useCallback(
+    (element: HTMLSpanElement) => {
+      hoverRef.current = element;
+      setTooltipAnchor(element);
 
-  const labelHeight = 40; // FIXME: import the constant
+      return () => {
+        hoverRef.current = null;
+        setTooltipAnchor(null);
+      };
+    },
+    [hoverRef]
+  );
 
   return (
-    <div className={styles.epigenomeTextLabel} style={{ height: labelHeight }}>
-      <span ref={hoverRef}>{epigenome.label}</span>
+    <div className={styles.epigenomeTextLabel}>
+      <span ref={setLabelAnchor}>
+        <ExternalLink to={epigenome.url} className={styles.epigenomeLink}>
+          {epigenome.label}
+        </ExternalLink>
+      </span>
 
       {isHovered && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={tooltipAnchor} autoAdjust={true}>
           <LabelPopupContents
             epigenome={epigenome}
             displayDimensions={displayDimensions}
@@ -183,13 +193,11 @@ const LabelPopupContents = ({
 }) => {
   const lines = displayDimensions
     .map((dimension) => {
-      if (dimension in epigenome) {
-        const line = Array.isArray(epigenome[dimension])
-          ? epigenome[dimension].join(', ')
-          : epigenome[dimension];
+      const value = epigenome[dimension];
+      if (value !== undefined) {
         return {
           label: allDimensions[dimension].name,
-          value: line
+          text: getEpigenomeDimensionValues(value).join(', ')
         };
       }
     })
@@ -200,7 +208,7 @@ const LabelPopupContents = ({
       {lines.map((line) => (
         <p key={line.label}>
           <span className={styles.dimensionName}>{line.label}:</span>
-          <span>{line.value}</span>
+          <span>{line.text}</span>
         </p>
       ))}
     </div>

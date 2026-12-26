@@ -24,7 +24,6 @@ type ActivityViewerIdContextType = {
   genomeId?: string; // <-- disambiguated genome id retrieved from the 'explain' endpoint of the metadata api
   genomeIdForUrl?: string;
   assemblyAccessionId: string | null;
-  assemblyName: string | null; // <-- temporary data; won't be needed when all regulation endpoints switch to using assembly accession id
   location: GenomicLocation | null; // not quite sure if location belongs here; but provisionally placing it here
   locationForUrl?: string | null;
   focusGeneId?: string | null;
@@ -35,7 +34,6 @@ type ActivityViewerIdContextType = {
 const defaultContext: ActivityViewerIdContextType = {
   activeGenomeId: null,
   assemblyAccessionId: null,
-  assemblyName: null,
   location: null,
   isFetchingGenomeId: false,
   isMissingGenomeId: false

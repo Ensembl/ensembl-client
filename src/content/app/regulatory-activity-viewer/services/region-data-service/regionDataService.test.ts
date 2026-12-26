@@ -76,7 +76,7 @@ const server = setupServer(
         region: {
           name: genomicLocation.regionName,
           coordinate_system: 'chromosome',
-          length: 1_000_000
+          length: 3_000_000
         },
         genes: {
           data: genes
@@ -242,8 +242,8 @@ describe('fetching data for a detailed slice', () => {
     const requestParams2 = {
       assemblyId: 'grch38',
       regionName: '2',
-      start: 100_000,
-      end: 120_000
+      start: BIN_SIZE + 100_000,
+      end: BIN_SIZE + 120_000
     };
 
     fetchRegionDetails(requestParams1);
@@ -268,7 +268,10 @@ describe('fetching data for a detailed slice', () => {
         .flat();
 
       // make sure that all the genes are from the slice requested in the second request
-      expect(genes.every((gene) => gene.start > requestParams1.end)).toBe(true);
+      expect(genes.length).toBeGreaterThan(0);
+      expect(genes.every((gene) => gene.start >= requestParams2.start)).toBe(
+        true
+      );
     });
   });
 });

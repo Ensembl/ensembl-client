@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-import { useState, useRef, useTransition, memo } from 'react';
+import { memo } from 'react';
 import classNames from 'classnames';
 
 import { MAX_SLICE_LENGTH_FOR_DETAILED_VIEW } from 'src/content/app/regulatory-activity-viewer/constants/activityViewerConstants';
 
-import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
 import useRegionActivityData from './useRegionActivityData';
 import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 
+import { RegionActivitySectionContextProvider } from './RegionActivityTracksContext';
 import EpigenomesActivityImageContainer from 'src/content/app/regulatory-activity-viewer/components/epigenomes-activity/EpigenomesActivityImageContainer';
 import GeneExpressionLevels from 'src/content/app/regulatory-activity-viewer/components/gene-expression-levels/GeneExpressionLevels';
 import EpigenomeLabels from 'src/content/app/regulatory-activity-viewer/components/selected-epigenomes/epigenomes-sorter/EpigenomeLabels';
@@ -31,7 +31,7 @@ import ActivityViewerMiddleColumnLoader from 'src/content/app/regulatory-activit
 import styles from './RegionActivitySection.module.css';
 
 const RegionActivitySectionWrapper = () => {
-  const { location } = useActivityViewerIds();
+  const { location, assemblyAccessionId } = useActivityViewerIds();
 
   if (!location) {
     return null;
@@ -50,82 +50,48 @@ const RegionActivitySectionWrapper = () => {
     );
   }
 
-  return <RegionActivitySection />;
+  return (
+    <RegionActivitySectionContextProvider key={assemblyAccessionId}>
+      <RegionActivitySection />
+    </RegionActivitySectionContextProvider>
+  );
 };
 
 const RegionActivitySection = () => {
-  const [isComponentTransitionPending, startTransition] = useTransition();
-  const [width, setWidth] = useState(0);
-  const {
-    sortedCombinedEpigenomes,
-    epigenomeSortingDimensions,
-    epigenomeMetadataDimensionsResponse
-  } = useEpigenomes();
-
-  const imageContainerWidthRef = useRef(width);
-
-  // update ref at every re-render
-  imageContainerWidthRef.current = width;
-
-  const onImageContainerMount = (element: HTMLDivElement) => {
-    const resizeObserver = new ResizeObserver((entries) => {
-      const [imageContainer] = entries;
-      const { width: imageContainerWidth } = imageContainer.contentRect;
-      if (imageContainerWidth !== imageContainerWidthRef.current) {
-        startTransition(() => {
-          setWidth(imageContainerWidth);
-        });
-      }
-    });
-
-    resizeObserver.observe(element);
-
-    return () => {
-      resizeObserver.disconnect();
-    };
-  };
-
-  const {
-    data: preparedData,
-    isLoading,
-    isTransitionPending
-  } = useRegionActivityData({
-    width
-  });
+  const { view, isPending, isError } = useRegionActivityData();
 
   const componentClasses = classNames(styles.section, styles.grid);
-
-  const isPending =
-    isLoading || isTransitionPending || isComponentTransitionPending;
 
   return (
     <div className={componentClasses}>
       <div className={classNames(styles.leftColumn)}>
-        {preparedData && epigenomeMetadataDimensionsResponse && (
+        {view?.metadata && (
           <EpigenomeLabels
-            epigenomes={sortedCombinedEpigenomes ?? []}
-            sortingDimensions={epigenomeSortingDimensions ?? []}
-            displayDimensions={
-              epigenomeMetadataDimensionsResponse.ui_spec.table_layout
-            }
-            allDimensions={epigenomeMetadataDimensionsResponse.dimensions}
+            epigenomes={view.epigenomes}
+            sortingDimensions={view.sortingDimensions}
+            displayDimensions={view.metadata.ui_spec.table_layout}
+            allDimensions={view.metadata.dimensions}
           />
         )}
       </div>
-      <div className={styles.middleColumn} ref={onImageContainerMount}>
-        {preparedData && width ? (
+      <div className={styles.middleColumn}>
+        {view && (
           <EpigenomesActivityImageContainer
-            data={preparedData.epigenomeActivityData}
-            scale={preparedData.scale}
-            width={width}
+            data={view.data}
+            start={view.location.start}
+            end={view.location.end}
             isPending={isPending}
           />
-        ) : (
-          <ActivityViewerMiddleColumnLoader />
         )}
+        {!view &&
+          (isError ? (
+            <p>Unable to load epigenome activity.</p>
+          ) : (
+            <ActivityViewerMiddleColumnLoader />
+          ))}
       </div>
       <div className={classNames(styles.rightColumn)}>
-        {preparedData && <GeneExpressionLevels />}
+        {view && <GeneExpressionLevels />}
       </div>
     </div>
   );

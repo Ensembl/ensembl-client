@@ -24,7 +24,7 @@ import {
 } from 'src/content/app/genome-browser/state/track-settings/trackSettingsConstants';
 
 import type { ChrLocation } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
-import type { LocationValidationResponse } from 'src/content/app/genome-browser/helpers/browserHelper';
+import type { LocationValidationResponse } from 'src/shared/services/genomicLocationValidationService';
 import { TrackSet } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
 import { LoadingState } from 'src/shared/types/loading-state';
 import { BreakpointWidth } from 'src/global/globalConfig';

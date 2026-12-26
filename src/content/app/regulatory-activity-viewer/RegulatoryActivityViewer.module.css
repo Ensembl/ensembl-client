@@ -1,4 +1,7 @@
 .container {
+  /* variables for the main grid (reused in region annotation and epigenomes activity sections) */
+  --main-left-column-width: 150px;
+  --main-right-column-width: 150px;
   height: 100%;
   display: grid;
   align-items: start;

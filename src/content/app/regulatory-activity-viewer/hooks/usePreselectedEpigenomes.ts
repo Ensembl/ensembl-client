@@ -19,9 +19,9 @@ import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from 'src/store';
 
 import useEpigenomes from 'src/content/app/regulatory-activity-viewer/hooks/useEpigenomes';
+import useActivityViewerIds from 'src/content/app/regulatory-activity-viewer/hooks/useActivityViewerIds';
 
 import { getEpigenomeSelectionStatePerGenome } from 'src/content/app/regulatory-activity-viewer/state/epigenome-selection/epigenomeSelectionSelectors';
-import { getActiveGenomeId } from 'src/content/app/regulatory-activity-viewer/state/general/generalSelectors';
 
 import { addSelectionCriterion } from 'src/content/app/regulatory-activity-viewer/state/epigenome-selection/epigenomeSelectionSlice';
 
@@ -37,15 +37,15 @@ import type { EpigenomeMetadataDimensions } from 'src/content/app/regulatory-act
  * NOTE: this hook should be only run once, at the top level of RegulatoryActivityViewer
  */
 const usePreselectedEpigenomes = () => {
-  const activeGenomeId = useAppSelector(getActiveGenomeId) ?? '';
+  const { genomeId } = useActivityViewerIds();
   const { epigenomeMetadataDimensionsResponse } = useEpigenomes();
   const epigenomeSelectionState = useAppSelector((state) =>
-    getEpigenomeSelectionStatePerGenome(state, activeGenomeId)
+    getEpigenomeSelectionStatePerGenome(state, genomeId ?? '')
   );
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    if (!activeGenomeId || !epigenomeMetadataDimensionsResponse) {
+    if (!genomeId || !epigenomeMetadataDimensionsResponse) {
       // can't do anything until epigenomeMetadataDimensionsResponse is available
       return;
     }
@@ -57,7 +57,7 @@ const usePreselectedEpigenomes = () => {
       for (const { dimensionName, value } of initialEpigenomeFilters) {
         dispatch(
           addSelectionCriterion({
-            genomeId: activeGenomeId,
+            genomeId,
             dimensionName,
             value
           })
@@ -65,9 +65,10 @@ const usePreselectedEpigenomes = () => {
       }
     }
   }, [
+    dispatch,
     epigenomeMetadataDimensionsResponse,
     epigenomeSelectionState,
-    activeGenomeId
+    genomeId
   ]);
 };
 
@@ -75,8 +76,24 @@ const getPreselectedDimensions = (dimensions: EpigenomeMetadataDimensions) => {
   const result: { dimensionName: string; value: string }[] = [];
 
   for (const [dimensionName, dimensionData] of Object.entries(dimensions)) {
-    if (dimensionData.default_values.length) {
-      for (const value of dimensionData.default_values) {
+    const { type, values } = dimensionData.default_set;
+
+    if (type === 'include') {
+      for (const value of values) {
+        result.push({ dimensionName, value });
+      }
+      continue;
+    }
+
+    // An empty exclusion list leaves this dimension unrestricted.
+    if (values.length === 0) {
+      continue;
+    }
+
+    const excludedValues = new Set(values);
+    for (const entry of dimensionData.values) {
+      const value = typeof entry === 'string' ? entry : entry.value;
+      if (!excludedValues.has(value)) {
         result.push({ dimensionName, value });
       }
     }

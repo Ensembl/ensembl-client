@@ -14,13 +14,24 @@
  * limitations under the License.
  */
 
-export const GENE_TRACKS_TOP_OFFSET = 40;
-export const GENE_HEIGHT = 8;
-export const GENE_TRACK_HEIGHT = GENE_HEIGHT + 3;
+import type {
+  EpigenomeDimensionValue,
+  EpigenomeMetadataEntry
+} from 'src/content/app/regulatory-activity-viewer/types/epigenome';
 
-export const REGULATORY_FEATURE_TRACKS_TOP_OFFSET = 38;
+export const getEpigenomeMetadataValue = (entry: EpigenomeMetadataEntry) =>
+  typeof entry === 'string' ? entry : entry.value;
 
-export const REGULATORY_FEATURE_HEIGHT = 8;
-export const REGULATORY_FEATURE_CORE_HEIGHT = 8;
-export const REGULATORY_FEATURE_EXTENT_HEIGHT = 4;
-export const REGULATORY_FEATURE_TRACK_HEIGHT = REGULATORY_FEATURE_HEIGHT + 10;
+export const getEpigenomeDimensionValues = (
+  dimensionValue: EpigenomeDimensionValue | undefined
+): string[] => {
+  if (dimensionValue === undefined) {
+    return [];
+  }
+
+  if (Array.isArray(dimensionValue)) {
+    return dimensionValue.map(getEpigenomeMetadataValue);
+  }
+
+  return [getEpigenomeMetadataValue(dimensionValue)];
+};

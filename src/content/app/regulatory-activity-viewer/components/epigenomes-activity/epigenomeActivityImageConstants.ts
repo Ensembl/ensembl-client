@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-export const TRACK_HEIGHT = 40;
+// FIXME: Remove this file with constants; they shouldn't be necessary
 
 export const OPEN_CHROMATIN_SIGNAL_HEIGHT = 8;
 export const OPEN_CHROMATIN_SIGNAL_OFFSET_TOP = 2;

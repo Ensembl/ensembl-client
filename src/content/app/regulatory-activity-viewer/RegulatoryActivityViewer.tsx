@@ -27,6 +27,7 @@ import useActivityViewerIds from './hooks/useActivityViewerIds';
 import usePreselectedEpigenomes from './hooks/usePreselectedEpigenomes';
 import useActivityViewerRouting from './hooks/useActivityViewerRouting';
 import { useRegulatoryDataAvailabilityQuery } from './state/api/activityViewerApiSlice';
+import useResizeObserver from 'src/shared/hooks/useResizeObserver';
 
 import {
   openSidebar,
@@ -49,29 +50,20 @@ import SelectedEpigenomes from './components/selected-epigenomes/SelectedEpigeno
 
 import styles from './RegulatoryActivityViewer.module.css';
 
-const ActivityViewer = () => {
-  const { genomeId, assemblyAccessionId, genomeIdInUrl, location } =
-    useActivityViewerIds();
+const ActivityViewer = ({
+  isLoading,
+  isRegulatoryDataAvailable
+}: {
+  isLoading: boolean;
+  isRegulatoryDataAvailable: boolean;
+}) => {
+  const { genomeId, genomeIdInUrl, location } = useActivityViewerIds();
   const isSidebarOpen = useAppSelector((state) =>
     getIsSidebarOpen(state, genomeId ?? '')
   );
   useActivityViewerRouting();
   usePreselectedEpigenomes();
   const dispatch = useAppDispatch();
-
-  const {
-    isFetching: isRegulatoryAvailabilityDataLoading,
-    currentData: regulatoryAvailabilityData
-  } = useRegulatoryDataAvailabilityQuery(
-    {
-      assemblyId: assemblyAccessionId ?? ''
-    },
-    {
-      skip: !assemblyAccessionId
-    }
-  );
-
-  const isRegulatoryDataAvailable = regulatoryAvailabilityData?.available;
 
   const toggleSidebar = () => {
     if (!genomeId) {
@@ -93,13 +85,10 @@ const ActivityViewer = () => {
         <div>Please select a genome.</div>
       </div>
     );
-  } else if (
-    isRegulatoryAvailabilityDataLoading ||
-    !isRegulatoryDataAvailable
-  ) {
+  } else if (isLoading || !isRegulatoryDataAvailable) {
     return (
       <div className={styles.container}>
-        <NoActivityData isLoading={isRegulatoryAvailabilityDataLoading} />
+        <NoActivityData isLoading={isLoading} />
       </div>
     );
   } else if (!location) {
@@ -117,7 +106,7 @@ const ActivityViewer = () => {
     <div className={styles.container}>
       <ActivityViewerAppBar />
       <StandardAppLayout
-        mainContent={<MainContent genomeId={genomeId ?? null} />}
+        mainContent={genomeId ? <MainContent genomeId={genomeId} /> : null}
         sidebarContent={<ActivityViewerSidebar genomeId={genomeId ?? null} />}
         isSidebarOpen={isSidebarOpen}
         topbarContent={<ActivityViewerTopBar />}
@@ -130,27 +119,15 @@ const ActivityViewer = () => {
   );
 };
 
-const MainContent = memo(({ genomeId }: { genomeId: string | null }) => {
-  if (!genomeId) {
-    // this will be an interstitial in the future
-    return null;
-  }
-
+const MainContent = memo(({ genomeId }: { genomeId: string }) => {
+  const { ref: scrollContainerRef, height: scrollContainerHeight } =
+    useResizeObserver<HTMLDivElement>();
   return (
-    <div className={styles.mainContentContainer}>
-      <div
-        style={{
-          position: 'sticky',
-          top: 0,
-          backgroundColor: 'var(--color-white)',
-          zIndex: 1
-        }}
-      >
-        <RegionOverview />
-        {/* The spacer divs below are temporary */}
-        <div style={{ margin: '0.6rem 0' }} />
-        <MainContentBottomViewControls />
-      </div>
+    <div ref={scrollContainerRef} className={styles.mainContentContainer}>
+      <RegionOverview scrollContainerHeight={scrollContainerHeight} />
+      {/* The spacer divs below are temporary */}
+      <div style={{ margin: '0.6rem 0' }} />
+      <MainContentBottomViewControls />
       <div style={{ margin: '0.6rem 0' }} />
       <MainContentBottom genomeId={genomeId} />
       <div style={{ margin: '4rem 0' }} />
@@ -175,10 +152,28 @@ const MainContentBottom = ({ genomeId }: { genomeId: string }) => {
 
 const MemoizedActivityViewer = memo(ActivityViewer);
 
-const WrappedActivityViewer = () => (
-  <ActivityViewerEpigenomesContextProvider>
-    <MemoizedActivityViewer />
-  </ActivityViewerEpigenomesContextProvider>
-);
+const WrappedActivityViewer = () => {
+  const { assemblyAccessionId, isFetchingGenomeId } = useActivityViewerIds();
+  const { isFetching, currentData } = useRegulatoryDataAvailabilityQuery(
+    {
+      assemblyId: assemblyAccessionId ?? ''
+    },
+    {
+      skip: !assemblyAccessionId
+    }
+  );
+  const isRegulatoryDataAvailable = currentData?.available === true;
+
+  return (
+    <ActivityViewerEpigenomesContextProvider
+      isRegulatoryDataAvailable={isRegulatoryDataAvailable}
+    >
+      <MemoizedActivityViewer
+        isLoading={isFetchingGenomeId || isFetching}
+        isRegulatoryDataAvailable={isRegulatoryDataAvailable}
+      />
+    </ActivityViewerEpigenomesContextProvider>
+  );
+};
 
 export default WrappedActivityViewer;

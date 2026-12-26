@@ -42,6 +42,12 @@ get used when AppIcon is placed inside of the ImageButton component */
   height: 100%;
 }
 
+.activityViewer svg [data-part='frame'] {
+  fill: none;
+  stroke: var(--app-icon-color, white);
+  stroke-width: 0.7;
+}
+
 .blast svg {
   --image-button-svg-width: 75%;
   --image-button-svg-height: 75%;
