@@ -14,8 +14,37 @@
  * limitations under the License.
  */
 
-import { useRef } from 'react';
-import { useLocation } from 'react-router';
+import { useState } from 'react';
+import { useLocation, useNavigationType, NavigationType } from 'react-router';
+
+type HelpHistory = {
+  keys: string[];
+  index: number;
+};
+
+const updateHistory = (
+  { keys, index }: HelpHistory,
+  key: string,
+  navigationType: NavigationType
+): HelpHistory => {
+  switch (navigationType) {
+    case NavigationType.Push:
+      return { keys: [...keys.slice(0, index + 1), key], index: index + 1 };
+    case NavigationType.Replace:
+      return {
+        keys: keys.map((entry, i) => (i === index ? key : entry)),
+        index
+      };
+    case NavigationType.Pop: {
+      const nextIndex = keys.indexOf(key);
+
+      // An unobserved entry has no known position in this visit's history.
+      return nextIndex === -1
+        ? { keys: [key], index: 0 }
+        : { keys, index: nextIndex };
+    }
+  }
+};
 
 /**
  * React-router uses the `history` library (maintained by the same team),
@@ -27,26 +56,21 @@ import { useLocation } from 'react-router';
  * This can be used to distinguish a click on the browser back button
  * from a click on the browser forward button.
  */
-
 const useHelpHistory = () => {
   const { key } = useLocation();
-  const locationKeysRef = useRef<string[]>([]);
+  const navigationType = useNavigationType();
+  const [history, setHistory] = useState<HelpHistory>(() => ({
+    keys: [key],
+    index: 0
+  }));
 
-  const locationKeys = locationKeysRef.current;
-
-  const currentKeyIndex = locationKeys.indexOf(key);
-
-  const hasNext: boolean =
-    currentKeyIndex > -1 && currentKeyIndex < locationKeys.length - 1;
-  const hasPrevious: boolean = locationKeys.length > 1 && currentKeyIndex > 0;
-
-  if (currentKeyIndex === -1) {
-    locationKeysRef.current.push(key);
+  if (history.keys[history.index] !== key) {
+    setHistory(updateHistory(history, key, navigationType));
   }
 
   return {
-    hasNext,
-    hasPrevious
+    hasNext: history.index < history.keys.length - 1,
+    hasPrevious: history.index > 0
   };
 };
 
