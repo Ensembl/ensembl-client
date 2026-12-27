@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate } from 'react-router';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
@@ -61,7 +61,7 @@ const EntityViewer = () => {
     if (activeGenomeId) {
       dispatch(initializeSidebar(activeGenomeId));
     }
-  }, [activeGenomeId]);
+  }, [activeGenomeId, dispatch]);
 
   const openEntityViewerInterstitial = () => {
     dispatch(deleteActiveEntityIdAndSave());
@@ -122,62 +122,42 @@ const useEntityViewerRouting = () => {
     activeGenomeId,
     hasActiveGenomeIdChanged
   } = useEntityViewerIds();
-  const [previousActiveIds, setPreviousActiveIds] = useState<{
+  const lastResolvedIds = useRef<{
     genomeId?: string;
     entityId?: string;
   }>({});
-  const [haveActiveIdsChanged, setHaveActiveIdsChanged] = useState(false);
-
-  if (
-    genomeId !== previousActiveIds.genomeId ||
-    entityId !== previousActiveIds.entityId
-  ) {
-    const previousActiveIds = { genomeId, entityId };
-    setPreviousActiveIds(previousActiveIds);
-    setHaveActiveIdsChanged(true);
-  }
-
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
+  // Restore the last genome at the app root or a remembered entity at a genome URL.
+  // Example: the url is /feature-explorer; but the user has already viewed a genome in Feature Explorer
+  // or the url is /feature-explorer/:genome_id; but the user has already viewed a feature
+  const shouldRestoreRoute =
+    genomeIdForUrl &&
+    (!genomeIdInUrl ||
+      (!hasActiveGenomeIdChanged && entityIdForUrl && !entityIdInUrl));
+  const replacementUrl = shouldRestoreRoute
+    ? urlFor.entityViewer({
+        genomeId: genomeIdForUrl,
+        entityId: entityIdForUrl
+      })
+    : null;
+
   useEffect(() => {
-    if (!genomeIdInUrl && genomeIdForUrl) {
-      // the url is /feature-explorer; but the user has already viewed some species in Feature Explorer
-      const newUrl = urlFor.entityViewer({
-        genomeId: genomeIdForUrl,
-        entityId: entityIdForUrl
-      });
-      navigate(newUrl, { replace: true });
-    } else if (
-      !hasActiveGenomeIdChanged &&
-      genomeIdForUrl &&
-      entityIdForUrl &&
-      !entityIdInUrl
-    ) {
-      // the url is /feature-explorer/:genome_id; but the user has already viewed a gene
-      const replacementUrl = urlFor.entityViewer({
-        genomeId: genomeIdForUrl,
-        entityId: entityIdForUrl
-      });
+    if (replacementUrl) {
       navigate(replacementUrl, { replace: true });
+      return;
     }
-    if (haveActiveIdsChanged || !activeGenomeId) {
-      dispatch(
-        setActiveIds({
-          genomeId,
-          entityId
-        })
-      );
-      setHaveActiveIdsChanged(false);
+
+    const idsChanged =
+      genomeId !== lastResolvedIds.current.genomeId ||
+      entityId !== lastResolvedIds.current.entityId;
+
+    if (idsChanged || !activeGenomeId) {
+      lastResolvedIds.current = { genomeId, entityId };
+      dispatch(setActiveIds({ genomeId, entityId }));
     }
-  }, [
-    genomeIdInUrl,
-    entityIdInUrl,
-    genomeId,
-    entityId,
-    entityIdForUrl,
-    haveActiveIdsChanged
-  ]);
+  }, [activeGenomeId, dispatch, entityId, genomeId, navigate, replacementUrl]);
 };
 
 export default EntityViewer;
