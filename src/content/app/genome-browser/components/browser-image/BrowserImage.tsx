@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-import { useState, useRef, useEffect, memo } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, memo } from 'react';
 
 import { useAppSelector } from 'src/store';
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
 import useGenomeBrowserPosition from 'src/content/app/genome-browser/hooks/useGenomeBrowserPosition';
+import useDOMElement from 'src/shared/hooks/useDOMElement';
 
 import BrowserCogList from '../browser-cog/BrowserCogList';
 import { ZmenuController } from 'src/content/app/genome-browser/components/zmenu';
@@ -35,7 +36,8 @@ import {
 import styles from './BrowserImage.module.css';
 
 export const BrowserImage = () => {
-  const browserViewportRef = useRef<HTMLDivElement>(null);
+  const [browserViewport, attachBrowserViewport] =
+    useDOMElement<HTMLDivElement>();
   const browserContainerRef = useRef<HTMLDivElement>(null);
   const browserActivatedRef = useRef(false);
   const [genomeBrowserError, setGenomeBrowserError] = useState<{
@@ -56,20 +58,26 @@ export const BrowserImage = () => {
   const isRegionFieldActive = useAppSelector(getRegionFieldActive);
   const isDisabled = isRegionEditorActive || isRegionFieldActive;
 
-  useEffect(() => {
+  // Activation publishes genomeBrowser, so read it only when setting up the stage.
+  const activateBrowserOnMount = useEffectEvent((container: HTMLDivElement) => {
     if (!genomeBrowser && !browserActivatedRef.current) {
-      activateGenomeBrowser({
-        container: browserContainerRef.current as HTMLElement
-      }).catch((error: unknown) => {
-        console.error(error);
-      });
       // a hack to avoid repeated genome browser activation in Strict Mode
       // (which renders every component twice in dev mode)
       browserActivatedRef.current = true;
+      activateGenomeBrowser({ container }).catch((error: unknown) => {
+        console.error(error);
+      });
+    }
+  });
+
+  useEffect(() => {
+    const container = browserContainerRef.current;
+    if (container) {
+      activateBrowserOnMount(container);
     }
 
-    return () => clearGenomeBrowser();
-  }, []);
+    return clearGenomeBrowser;
+  }, [clearGenomeBrowser]);
 
   useEffect(() => {
     // Here's hoping that one day, the out-of-date message
@@ -94,14 +102,14 @@ export const BrowserImage = () => {
       subscriptions.forEach((subscription) => {
         subscription?.unsubscribe();
       });
-  }, [genomeBrowser]);
+  }, [genomeBrowserService]);
 
   const browserImageContents = (
-    <div ref={browserViewportRef} className={styles.browserImageWrapper}>
+    <div ref={attachBrowserViewport} className={styles.browserImageWrapper}>
       <div className={styles.browserStage} ref={browserContainerRef}>
         <ZmenuController containerRef={browserContainerRef} />
         <BrowserCogList />
-        <BrowserTrackLegend containerRef={browserViewportRef} />
+        <BrowserTrackLegend container={browserViewport} />
       </div>
       {isDisabled ? <Overlay /> : null}
     </div>
