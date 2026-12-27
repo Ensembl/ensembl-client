@@ -14,53 +14,56 @@
  * limitations under the License.
  */
 
-import HelpPopupHistory from './helpPopupHistory';
+import {
+  createHelpPopupHistory,
+  helpPopupHistoryReducer
+} from './helpPopupHistory';
 
-describe('HelpPopupHistory', () => {
-  it('does not return next or previous item if there is only one item in the history', () => {
-    // initialise without items
-    const history1 = new HelpPopupHistory();
-    history1.add({ slug: 'one' });
-    expect(history1.hasNext()).toBe(false);
-    expect(history1.hasPrevious()).toBe(false);
-    expect(history1.getNext()).toBe(null);
-    expect(history1.getPrevious()).toBe(null);
+describe('helpPopupHistoryReducer', () => {
+  const first = { slug: 'one' };
+  const second = { slug: 'two' };
+  const third = { slug: 'three' };
 
-    // initialise with an item
-    const history2 = new HelpPopupHistory({ slug: 'one' });
-    expect(history2.hasNext()).toBe(false);
-    expect(history2.hasPrevious()).toBe(false);
-    expect(history2.getNext()).toBe(null);
-    expect(history2.getPrevious()).toBe(null);
+  it('starts at the initial article and stays there at either history boundary', () => {
+    const history = createHelpPopupHistory(first);
+
+    expect(history.references[history.index]).toEqual(first);
+    expect(helpPopupHistoryReducer(history, { type: 'back' })).toBe(history);
+    expect(helpPopupHistoryReducer(history, { type: 'forward' })).toBe(history);
   });
 
-  it('can retrieve previous history item', () => {
-    const history = new HelpPopupHistory({ slug: 'one' });
-    history.add({ slug: 'two' });
-    expect(history.hasPrevious()).toBe(true);
-    expect(history.hasNext()).toBe(false);
-    expect(history.getPrevious()).toEqual({ slug: 'one' });
+  it('moves back and forward without changing the history entries', () => {
+    const initial = createHelpPopupHistory(first);
+    const opened = helpPopupHistoryReducer(initial, {
+      type: 'open',
+      reference: second
+    });
+    const previous = helpPopupHistoryReducer(opened, { type: 'back' });
+    const next = helpPopupHistoryReducer(previous, { type: 'forward' });
+
+    expect(initial.references).toEqual([first]);
+    expect(previous.references).toBe(opened.references);
+    expect(previous.references[previous.index]).toEqual(first);
+    expect(next).toEqual(opened);
+    expect(helpPopupHistoryReducer(next, { type: 'forward' })).toBe(next);
   });
 
-  it('can retrieve next history item', () => {
-    const history = new HelpPopupHistory({ slug: 'one' });
-    history.add({ slug: 'two' });
-    // in order to get the next history item, one first needs to move back in history
-    history.getPrevious();
+  it('replaces forward entries when an article is opened after going back', () => {
+    const opened = helpPopupHistoryReducer(createHelpPopupHistory(first), {
+      type: 'open',
+      reference: second
+    });
+    const previous = helpPopupHistoryReducer(opened, { type: 'back' });
+    const branched = helpPopupHistoryReducer(previous, {
+      type: 'open',
+      reference: third
+    });
 
-    expect(history.hasPrevious()).toBe(false);
-    expect(history.hasNext()).toBe(true);
-    expect(history.getNext()).toEqual({ slug: 'two' });
-  });
-
-  it('removes next history items when a new item is added to history', () => {
-    const history = new HelpPopupHistory({ slug: 'one' });
-    history.add({ slug: 'two' });
-    history.getPrevious(); // now { slug: "two" } should become the next history item
-    history.add({ slug: 'three' }); // now { slug: "two" } should be gone
-
-    expect(history.hasNext()).toBe(false); // { slug: "two" } isn't hiding there :-)
-    expect(history.getPrevious()).toEqual({ slug: 'one' });
-    expect(history.getNext()).toEqual({ slug: 'three' }); // yep, { slug: "two" } is gone
+    expect(branched.references).toEqual([first, third]);
+    expect(branched.references[branched.index]).toEqual(third);
+    expect(helpPopupHistoryReducer(branched, { type: 'forward' })).toBe(
+      branched
+    );
+    expect(opened.references).toEqual([first, second]);
   });
 });
