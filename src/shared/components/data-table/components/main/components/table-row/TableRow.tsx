@@ -17,6 +17,7 @@
 import type { ReactNode } from 'react';
 
 import useDataTable from 'src/shared/components/data-table/hooks/useDataTable';
+import { rowMatchesSearch } from 'src/shared/components/data-table/dataTableHelpers';
 
 import { RowFooter } from 'src/shared/components/table';
 import RowSelector from './components/row-selector/RowSelector';
@@ -44,18 +45,8 @@ const TableRow = (props: { rowData: TableRowData; rowId: string | number }) => {
 
   const cells = props.rowData;
 
-  if (searchText) {
-    const shouldIncludeRow = cells.some((cell, index) => {
-      const currentColumn = columns[index];
-      if (currentColumn.isSearchable) {
-        return false;
-      }
-      return cell?.toString().toLowerCase().includes(searchText);
-    });
-
-    if (!shouldIncludeRow) {
-      return null;
-    }
+  if (searchText && !rowMatchesSearch(cells, columns, searchText)) {
+    return null;
   }
 
   const handleSelector = (params: {

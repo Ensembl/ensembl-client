@@ -34,6 +34,7 @@ const defaultProps = {
   ...defaultDataTableState,
   dispatch: vi.fn(),
   columns,
+  filteredRows: [],
   rows: defaultDataTableState.data.map((row, index) => ({
     rowId: index,
     cells: row

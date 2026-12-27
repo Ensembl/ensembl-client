@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useContext, useEffect, useState } from 'react';
+import { useContext } from 'react';
 
 import { sortDataTableRows } from '../helpers/sortDataTableRows';
 
@@ -30,33 +30,14 @@ const useDataTable = () => {
   }
 
   const {
-    rows: allRows,
+    filteredRows,
     currentPageNumber,
     rowsPerPage,
     columns,
     hiddenRowIds,
     sortingOptions,
-    dispatch,
-    searchText
+    dispatch
   } = dataTableContext;
-
-  const [filteredRows, setFilteredRows] = useState(allRows);
-
-  useEffect(() => {
-    const filteredRows = !searchText
-      ? allRows
-      : [...allRows].filter((row) => {
-          return row.cells.some((cell, index) => {
-            const currentColumn = columns[index];
-            if (currentColumn.isSearchable) {
-              return false;
-            }
-            return cell?.toString().toLowerCase().includes(searchText);
-          });
-        });
-
-    setFilteredRows(filteredRows);
-  }, [searchText]);
 
   const getAllVisibleRows = () => {
     return hiddenRowIds
@@ -103,7 +84,6 @@ const useDataTable = () => {
     getAllVisibleRows,
     getSortedCurrentPageRows,
     setPageNumber,
-    filteredRows,
     ...dataTableContext
   };
 };

@@ -16,6 +16,8 @@
 
 import {
   useEffect,
+  useEffectEvent,
+  useMemo,
   useReducer,
   useRef,
   createContext,
@@ -29,6 +31,7 @@ import TableBody from './components/main/components/table-body/TableBody';
 import TableHeader from './components/main/components/table-header/TableHeader';
 import TableControls from './components/table-controls/TableControls';
 import { defaultDataTableState, tableReducer } from './dataTableReducer';
+import { rowMatchesSearch } from './dataTableHelpers';
 
 import {
   type AllTableActions,
@@ -51,6 +54,7 @@ export type TableContextType = DataTableState & {
   downloadFileName?: string;
   downloadHandler?: () => Promise<void>;
   rows: TableRows;
+  filteredRows: TableRows;
 };
 
 export const TableContext = createContext(null as TableContextType | null);
@@ -67,16 +71,36 @@ export type TableProps = {
   downloadHandler?: () => Promise<void>;
   onStateChange?: (newState: DataTableState) => void;
 };
-const DataTable = (props: TableProps) => {
-  const initialState = {
-    ...defaultDataTableState,
-    ...(props.state || {})
-  };
 
+const getInitialState = (state?: Partial<DataTableState>): DataTableState => ({
+  ...defaultDataTableState,
+  ...state
+});
+
+const DataTable = (props: TableProps) => {
+  const { columns, state, onStateChange } = props;
   const firstRenderRef = useRef(true);
   const shouldResetStateRef = useRef(true);
 
-  const [tableState, dispatch] = useReducer(tableReducer, initialState);
+  const [tableState, dispatch] = useReducer(
+    tableReducer,
+    state,
+    getInitialState
+  );
+  const { data, searchText } = tableState;
+  const rows = useMemo(
+    () => data.map((cells, rowId) => ({ rowId, cells })),
+    [data]
+  );
+  const filteredRows = useMemo(
+    () =>
+      searchText
+        ? rows.filter(({ cells }) =>
+            rowMatchesSearch(cells, columns, searchText)
+          )
+        : rows,
+    [rows, columns, searchText]
+  );
 
   /*
     The useReducer used above does not update the tableState when the parent component updates the state.
@@ -86,7 +110,7 @@ const DataTable = (props: TableProps) => {
     if (shouldResetStateRef.current && !firstRenderRef.current) {
       dispatch({
         type: 'restore_defaults',
-        payload: initialState
+        payload: getInitialState(state)
       });
     }
 
@@ -95,11 +119,15 @@ const DataTable = (props: TableProps) => {
       dispatch above gets executed when the state from the parent changes
     */
     shouldResetStateRef.current = true;
-  }, [props.state]);
+  }, [state]);
+
+  const notifyStateChange = useEffectEvent((state: DataTableState) => {
+    onStateChange?.(state);
+  });
 
   useEffect(() => {
     if (!firstRenderRef.current) {
-      props.onStateChange?.(tableState);
+      notifyStateChange(tableState);
 
       /*
         The onStateChange call above will update a state in the parent component which will trigger a rerender.
@@ -126,11 +154,9 @@ const DataTable = (props: TableProps) => {
       value={{
         ...tableState,
         dispatch,
-        columns: props.columns,
-        rows: tableState.data.map((row, index) => ({
-          rowId: index,
-          cells: row
-        })),
+        columns,
+        rows,
+        filteredRows,
         theme: props.theme,
         selectableColumnIndex: props.selectableColumnIndex ?? 0,
         expandedContent: props.expandedContent ?? {},
