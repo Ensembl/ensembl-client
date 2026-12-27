@@ -146,28 +146,27 @@
 
 .videoArticle {
   height: 90%;
+  container-type: size;
 }
 
 .videoWrapper {
-  /*
-    the position of the wrapper is set to relative and the position of the iframe to absolute
-    because the wrapper needs to change its dimensions when its parent does
-    while iframe's dimensions are set via javascript by observing wrapper's dimensions through ResizeObserver
-    TODO: change this to aspect-ratio CSS rule when it gets better browser support
-  */
+  /* Fit the video to both the available width and height. */
   position: relative;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: min(100%, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
 
   iframe {
     position: absolute;
-    top: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 }
 
 .videoLoadingIndicator {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
