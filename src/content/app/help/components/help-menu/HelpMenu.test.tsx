@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -29,10 +29,13 @@ const defaultProps: HelpMenuProps = {
   currentUrl: '/help'
 };
 
+const CurrentPath = () => <output>{useLocation().pathname}</output>;
+
 const renderMenu = (props: Partial<HelpMenuProps> = {}) =>
   render(
     <MemoryRouter initialEntries={['/help']}>
       <HelpMenu {...defaultProps} {...props} />
+      <CurrentPath />
     </MemoryRouter>
   );
 
@@ -94,6 +97,64 @@ describe('<HelpMenu>', () => {
 
       // clicking on a submenu collection item should expand another submenu
       expect(expandedMenuPanel.querySelectorAll('.submenu').length).toBe(2);
+    });
+
+    it('replaces the nested branch and closes the menu when following an article', async () => {
+      const { container, getByText, queryByText } = renderMenu();
+
+      await userEvent.click(getByText('Using Ensembl'));
+      await userEvent.click(getByText('Viewing Ensembl data'));
+      await userEvent.click(getByText('Genome browser'));
+      expect(getByText('What is the Genome browser?')).toBeTruthy();
+
+      await userEvent.click(getByText('Feature explorer'));
+      expect(queryByText('What is the Genome browser?')).toBeNull();
+
+      await userEvent.click(getByText('What is the Feature explorer?'));
+      expect(container.querySelector('.expandedMenuPanel')).toBeNull();
+      expect(
+        getByText('/help/articles/what-is-the-feature-explorer')
+      ).toBeTruthy();
+    });
+
+    it('clears open descendants when switching top-level collections', async () => {
+      const { container, getByText, queryByText } = renderMenu({
+        menu: {
+          ...menuData,
+          items: [
+            ...menuData.items,
+            {
+              name: 'Reference',
+              type: 'collection',
+              items: [
+                {
+                  name: 'Reference article',
+                  type: 'article',
+                  url: '/help/reference'
+                }
+              ]
+            }
+          ]
+        }
+      });
+
+      const usingEnsembl = getByText('Using Ensembl');
+      await userEvent.click(usingEnsembl);
+      await userEvent.click(getByText('Viewing Ensembl data'));
+      expect(getByText('Genome browser')).toBeTruthy();
+
+      const reference = getByText('Reference');
+      await userEvent.click(reference);
+      expect(reference.classList.contains('topMenuItemActive')).toBe(true);
+      expect(queryByText('Genome browser')).toBeNull();
+      expect(getByText('Reference article')).toBeTruthy();
+
+      await userEvent.click(usingEnsembl);
+      expect(getByText('Viewing Ensembl data')).toBeTruthy();
+      expect(queryByText('Genome browser')).toBeNull();
+
+      await userEvent.click(usingEnsembl);
+      expect(container.querySelector('.expandedMenuPanel')).toBeNull();
     });
   });
 });
