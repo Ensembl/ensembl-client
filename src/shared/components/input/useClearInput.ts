@@ -22,6 +22,13 @@ import {
   type ReactNode
 } from 'react';
 
+const clearInputElement = (inputElement: HTMLInputElement) => {
+  inputElement.value = '';
+  inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+  inputElement.dispatchEvent(new Event('change', { bubbles: true })); // FIXME: no point
+  inputElement.focus();
+};
+
 const useClearInput = ({
   ref,
   inputType,
@@ -71,12 +78,9 @@ const useClearInput = ({
   }, [ref, inputType, updateClearability]);
 
   const clearInput = () => {
-    const inputElement = ref?.current;
+    const inputElement = ref.current;
     if (inputElement) {
-      inputElement.value = '';
-      inputElement.dispatchEvent(new Event('input', { bubbles: true }));
-      inputElement.dispatchEvent(new Event('change', { bubbles: true })); // FIXME: no point
-      inputElement.focus();
+      clearInputElement(inputElement);
     }
   };
 

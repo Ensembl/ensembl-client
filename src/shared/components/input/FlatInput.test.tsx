@@ -134,6 +134,7 @@ describe('<FlatInput />', () => {
       await userEvent.click(clearButton);
       expect(inputElement.value).toBe('');
       expect(onInput).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(inputElement);
     });
   });
 });
