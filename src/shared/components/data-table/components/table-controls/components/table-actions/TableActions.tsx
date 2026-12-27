@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useContext, useEffect, useState, type InputEventHandler } from 'react';
+import { useContext, useState, type InputEventHandler } from 'react';
 
 import SimpleSelect from 'src/shared/components/simple-select/SimpleSelect';
 import { TableContext } from 'src/shared/components/data-table/DataTable';
@@ -59,49 +59,51 @@ const actionOptions = [
   }
 ];
 
+type RestorableTableState = Pick<
+  DataTableState,
+  | 'currentPageNumber'
+  | 'rowsPerPage'
+  | 'sortingOptions'
+  | 'searchText'
+  | 'selectedRowIds'
+  | 'hiddenRowIds'
+  | 'hiddenRowIdsInDraft'
+  | 'hiddenColumnIds'
+>;
+
+const copyRestorableState = (
+  state: RestorableTableState
+): RestorableTableState => ({
+  currentPageNumber: state.currentPageNumber,
+  rowsPerPage: state.rowsPerPage,
+  sortingOptions: state.sortingOptions ? { ...state.sortingOptions } : null,
+  searchText: state.searchText,
+  selectedRowIds: new Set(state.selectedRowIds),
+  hiddenRowIds: new Set(state.hiddenRowIds),
+  hiddenRowIdsInDraft: new Set(state.hiddenRowIdsInDraft),
+  hiddenColumnIds: new Set(state.hiddenColumnIds)
+});
+
 const TableActions = () => {
-  const {
-    dispatch,
-    selectedAction,
-    disabledActions,
-    rowsPerPage,
-    currentPageNumber,
-    sortingOptions,
-    searchText,
-    selectedRowIds,
-    hiddenRowIds,
-    hiddenRowIdsInDraft,
-    hiddenColumnIds
-  } = useContext(TableContext) || {
-    selectedAction: TableAction.DEFAULT
-  };
+  const table = useContext(TableContext);
+  const [restorableTableState] = useState(() =>
+    table ? copyRestorableState(table) : null
+  );
 
-  const [restorableTableState, setRestorableTableState] = useState<
-    Partial<DataTableState>
-  >({});
-
-  useEffect(() => {
-    setRestorableTableState({
-      currentPageNumber,
-      rowsPerPage,
-      sortingOptions,
-      searchText,
-      selectedRowIds,
-      hiddenRowIds,
-      hiddenRowIdsInDraft,
-      hiddenColumnIds
-    });
-  }, []);
-
-  if (!dispatch) {
+  if (!table) {
     return null;
   }
 
+  const { dispatch, selectedAction, disabledActions } = table;
+
   const onSelect: InputEventHandler<HTMLSelectElement> = (event) => {
-    if (event.currentTarget.value === TableAction.RESTORE_DEFAULTS) {
+    if (
+      event.currentTarget.value === TableAction.RESTORE_DEFAULTS &&
+      restorableTableState
+    ) {
       dispatch({
         type: 'restore_defaults',
-        payload: restorableTableState
+        payload: copyRestorableState(restorableTableState)
       });
     }
 
