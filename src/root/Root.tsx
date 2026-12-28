@@ -23,6 +23,7 @@ import { updateBreakpointWidth } from 'src/global/globalSlice';
 import { observeMediaQueries } from 'src/global/windowSizeHelpers';
 import privacyBannerService from '../shared/components/privacy-banner/privacy-banner-service';
 
+import useHasMounted from 'src/shared/hooks/useHasMounted';
 import useRestoredReduxState from './useRestoredReduxState';
 import useDisabledDocumentDragover from './useDisabledDocumentDragover';
 
@@ -35,7 +36,7 @@ import { setScrollbarWidth } from 'src/shared/helpers/scrollbarWidth';
 import styles from './Root.module.css';
 
 export const Root = () => {
-  const [showPrivacyBanner, setShowPrivacyBanner] = useState(false);
+  const hasMounted = useHasMounted();
   const dispatch = useAppDispatch();
 
   useRestoredReduxState();
@@ -50,28 +51,35 @@ export const Root = () => {
       );
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
-    setShowPrivacyBanner(privacyBannerService.shouldShowBanner());
     setScrollbarWidth();
   }, []);
-
-  const closeBanner = () => {
-    privacyBannerService.setPolicyVersion();
-    setShowPrivacyBanner(false);
-  };
 
   return (
     <div className={styles.root}>
       <ErrorBoundary fallbackComponent={GeneralErrorScreen}>
         <Suspense>
           <App />
-          {showPrivacyBanner && <PrivacyBanner closeBanner={closeBanner} />}
+          {hasMounted && <PrivacyBannerWrapper />}
         </Suspense>
       </ErrorBoundary>
     </div>
   );
+};
+
+const PrivacyBannerWrapper = () => {
+  const [showBanner, setShowBanner] = useState(() =>
+    privacyBannerService.shouldShowBanner()
+  );
+
+  const closeBanner = () => {
+    privacyBannerService.setPolicyVersion();
+    setShowBanner(false);
+  };
+
+  return showBanner ? <PrivacyBanner closeBanner={closeBanner} /> : null;
 };
 
 export default Root;
