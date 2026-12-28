@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import classNames from 'classnames';
 import orderBy from 'lodash/orderBy';
@@ -233,9 +233,7 @@ const SingleBlastJobResult = (props: SingleBlastJobResultProps) => {
       >
         <div className={styles.failedJobStatus}>Job failed</div>
         <div className={styles.speciesAndTableToggleWrapper}>
-          <BlastSpecies
-            species={speciesInfo}
-          />
+          <BlastSpecies species={speciesInfo} />
         </div>
       </div>
     );
@@ -255,9 +253,7 @@ const SingleBlastJobResult = (props: SingleBlastJobResultProps) => {
           />
         )}
         <div className={styles.speciesAndTableToggleWrapper}>
-          <BlastSpecies
-            species={speciesInfo}
-          />
+          <BlastSpecies species={speciesInfo} />
           <ResultsTableToggle
             isExpanded={isExpanded}
             jobResult={jobResult}
@@ -378,11 +374,7 @@ const NonGenomicHitsDiagramContainer = (props: {
   );
 };
 
-const BlastSpecies = ({
-  species
-}: {
-  species: Species;
-}) => {
+const BlastSpecies = ({ species }: { species: Species }) => {
   return (
     <span className={styles.blastSpecies}>
       {species.common_name && <span>{species.common_name}</span>}
@@ -410,21 +402,13 @@ const ResultsTableToggle = ({
     return null;
   }
 
-  const label = isExpanded
-    ? 'Hide results table'
-    : 'Show results table';
+  const label = isExpanded ? 'Hide results table' : 'Show results table';
 
   const onClick = () => {
     toggleExpanded(!isExpanded);
   };
 
-  return (
-    <ShowHide
-      label={label}
-      isExpanded={isExpanded}
-      onClick={onClick}
-    />
-  );
+  return <ShowHide label={label} isExpanded={isExpanded} onClick={onClick} />;
 };
 
 type HitsTableProps = {
@@ -438,21 +422,8 @@ const HitsTable = (props: HitsTableProps) => {
   const blastDatabase = submission.submittedData.parameters
     .database as DatabaseType;
 
-  const [tableState, setTableState] = useState<Partial<DataTableState>>({
-    rowsPerPage: 100,
-    sortingOptions: {
-      columnId: 'e_value',
-      sortingOrder: SortingOrder.ASC
-    }
-  });
-
-  const [sequenceAlignmentData, setSequenceAlignmentData] = useState<{
-    [key: string]: BlastSequenceAlignmentInput & { hitId: string };
-  }>();
-
-  useEffect(() => {
-    const { hits } = jobResult.data;
-
+  const { hits } = jobResult.data;
+  const { tableState, sequenceAlignmentData } = useMemo(() => {
     const allTableData: TableData = [];
     const newSequenceAlignmentData: {
       [key: string]: BlastSequenceAlignmentInput & { hitId: string };
@@ -499,39 +470,39 @@ const HitsTable = (props: HitsTableProps) => {
       });
     });
 
-    setTableState({ ...tableState, data: allTableData });
-    setSequenceAlignmentData(newSequenceAlignmentData);
-  }, []);
-
-  const [expandedContent, setExpandedContent] = useState<
-    | {
-        [rowId: string]: ReactNode;
+    const tableState: Partial<DataTableState> = {
+      data: allTableData,
+      rowsPerPage: 100,
+      sortingOptions: {
+        columnId: 'e_value',
+        sortingOrder: SortingOrder.ASC
       }
-    | undefined
-  >();
+    };
 
-  if (!tableState.data) {
-    return null;
-  }
+    return { tableState, sequenceAlignmentData: newSequenceAlignmentData };
+  }, [hits, species, blastDatabase]);
+
+  const [expandedRowId, setExpandedRowId] = useState<string | number | null>(
+    null
+  );
+  const alignment =
+    expandedRowId === null ? undefined : sequenceAlignmentData[expandedRowId];
+  const expandedContent =
+    expandedRowId !== null && alignment
+      ? {
+          [expandedRowId]: (
+            <div className={styles.sequenceAlignment}>
+              <BlastSequenceAlignment
+                alignment={alignment}
+                blastDatabase={blastDatabase}
+              />
+            </div>
+          )
+        }
+      : undefined;
 
   const onExpanded = (isExpanded: boolean, rowId: string | number) => {
-    if (!isExpanded) {
-      setExpandedContent(undefined);
-      return;
-    }
-    if (sequenceAlignmentData && sequenceAlignmentData[rowId]) {
-      const aligment = (
-        <div className={styles.sequenceAlignment}>
-          <BlastSequenceAlignment
-            alignment={sequenceAlignmentData[rowId]}
-            blastDatabase={blastDatabase}
-          />
-        </div>
-      );
-      setExpandedContent({
-        [rowId]: aligment
-      });
-    }
+    setExpandedRowId(isExpanded ? rowId : null);
   };
 
   const tableColumns = [...hitsTableColumns];
@@ -563,9 +534,7 @@ const HitsTable = (props: HitsTableProps) => {
         tableColumns[genomicLocationColumnIndex].downloadRenderer,
       sortFn: tableColumns[genomicLocationColumnIndex].sortFn,
       helpText: (
-        <span>
-          Transcripts in this genome that contain sequence similarity
-        </span>
+        <span>Transcripts in this genome that contain sequence similarity</span>
       )
     };
   }
@@ -597,7 +566,6 @@ const HitsTable = (props: HitsTableProps) => {
     <div className={styles.tableWrapper}>
       <DataTable
         state={tableState}
-        onStateChange={setTableState}
         columns={tableColumns}
         theme="dark"
         className={styles.hitsTable}
@@ -734,11 +702,11 @@ const renderTranscriptId = (
     <ViewInAppPopup
       links={{
         genomeBrowser: { url: genomeBrowserUrl },
-        entityViewer: { url: featureExplorerUrl},
+        entityViewer: { url: featureExplorerUrl },
         sequenceViewer: { url: sequenceViewerUrl }
       }}
     >
-      { transcriptId }
+      {transcriptId}
     </ViewInAppPopup>
   );
 };
