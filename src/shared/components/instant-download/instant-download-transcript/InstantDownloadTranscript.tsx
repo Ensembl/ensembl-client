@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { wrap } from 'comlink';
 import classNames from 'classnames';
 import pick from 'lodash/pick';
@@ -134,6 +134,11 @@ export const filterTranscriptOptions = (
 export const getCheckboxTheme = (theme: Theme) =>
   theme === 'light' ? 'light' : 'dark';
 
+const createTranscriptSelection = (isProteinCoding: boolean) => ({
+  isProteinCoding,
+  options: filterTranscriptOptions(isProteinCoding)
+});
+
 const InstantDownloadTranscript = (props: Props) => {
   const {
     genomeId,
@@ -142,18 +147,21 @@ const InstantDownloadTranscript = (props: Props) => {
     layout = 'horizontal',
     theme = 'dark'
   } = props;
-  const [transcriptOptions, setTranscriptOptions] = useState(
-    filterTranscriptOptions(isProteinCoding)
+  const [transcriptSelection, setTranscriptSelection] = useState(() =>
+    createTranscriptSelection(isProteinCoding)
   );
   const [geneOptions, setGeneOptions] = useState(defaultGeneOptions);
 
-  useEffect(() => {
-    setTranscriptOptions(filterTranscriptOptions(isProteinCoding));
-  }, [isProteinCoding]);
+  if (transcriptSelection.isProteinCoding !== isProteinCoding) {
+    setTranscriptSelection(createTranscriptSelection(isProteinCoding));
+  }
+  const { options: transcriptOptions } = transcriptSelection;
 
   const resetCheckboxes = () => {
     setGeneOptions(defaultGeneOptions);
-    setTranscriptOptions(filterTranscriptOptions(isProteinCoding));
+    setTranscriptSelection((selection) =>
+      createTranscriptSelection(selection.isProteinCoding)
+    );
   };
 
   const onSubmit = async () => {
@@ -178,11 +186,10 @@ const InstantDownloadTranscript = (props: Props) => {
   };
 
   const onTranscriptOptionChange = (key: keyof TranscriptOptions) => {
-    const updatedOptions = {
-      ...transcriptOptions,
-      [key]: !transcriptOptions[key]
-    };
-    setTranscriptOptions(updatedOptions);
+    setTranscriptSelection((selection) => ({
+      ...selection,
+      options: { ...selection.options, [key]: !selection.options[key] }
+    }));
   };
   const onGeneOptionChange = (key: keyof GeneOptions) => {
     setGeneOptions({
