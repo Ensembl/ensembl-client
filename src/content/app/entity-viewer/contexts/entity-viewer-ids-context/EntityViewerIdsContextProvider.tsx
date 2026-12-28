@@ -24,7 +24,6 @@ import {
 } from 'src/shared/helpers/focusObjectHelpers';
 
 import { useAppSelector } from 'src/store';
-import usePrevious from 'src/shared/hooks/usePrevious';
 import { useUrlParams } from 'src/shared/hooks/useUrlParams';
 import {
   useGenomeSummaryByGenomeSlugQuery,
@@ -50,8 +49,6 @@ const EntityViewerIdsContextProvider = (props: { children: ReactNode }) => {
   const savedGenomeInfo = useAppSelector((state) =>
     getCommittedSpeciesById(state, activeGenomeId ?? '')
   );
-  const previousActiveGenomeId = usePrevious(activeGenomeId);
-  const previousActiveEntityId = usePrevious(activeEntityId);
   const params = useUrlParams<'genomeId' | 'entityId'>([
     '/feature-explorer/:genomeId',
     '/feature-explorer/:genomeId/:entityId'
@@ -94,18 +91,6 @@ const EntityViewerIdsContextProvider = (props: { children: ReactNode }) => {
       ? buildFocusIdForUrl(parseFocusObjectId(allActiveEntityIds[genomeId]))
       : undefined;
 
-  const hasActiveGenomeIdChanged = Boolean(
-    activeGenomeId &&
-      previousActiveGenomeId &&
-      activeGenomeId !== previousActiveGenomeId
-  );
-
-  const hasActiveEntityIdChanged = Boolean(
-    activeEntityId &&
-      previousActiveEntityId &&
-      activeEntityId !== previousActiveEntityId
-  );
-
   const context: EntityViewerIdsContextType = {
     activeGenomeId,
     activeEntityId,
@@ -116,8 +101,6 @@ const EntityViewerIdsContextProvider = (props: { children: ReactNode }) => {
     genomeId,
     entityId,
     parsedEntityId,
-    hasActiveGenomeIdChanged,
-    hasActiveEntityIdChanged,
     isMissingGenomeId: !!error && isGenomeNotFoundError(error),
     isMalformedEntityId
   };

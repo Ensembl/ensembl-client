@@ -119,9 +119,9 @@ const useEntityViewerRouting = () => {
     entityIdForUrl,
     genomeId,
     entityId,
-    activeGenomeId,
-    hasActiveGenomeIdChanged
+    activeGenomeId
   } = useEntityViewerIds();
+  const previousActiveGenomeId = useRef(activeGenomeId);
   const lastResolvedIds = useRef<{
     genomeId?: string;
     entityId?: string;
@@ -132,10 +132,10 @@ const useEntityViewerRouting = () => {
   // Restore the last genome at the app root or a remembered entity at a genome URL.
   // Example: the url is /feature-explorer; but the user has already viewed a genome in Feature Explorer
   // or the url is /feature-explorer/:genome_id; but the user has already viewed a feature
+  const shouldRestoreGenome = !genomeIdInUrl;
+  const shouldRestoreEntity = Boolean(entityIdForUrl && !entityIdInUrl);
   const shouldRestoreRoute =
-    genomeIdForUrl &&
-    (!genomeIdInUrl ||
-      (!hasActiveGenomeIdChanged && entityIdForUrl && !entityIdInUrl));
+    genomeIdForUrl && (shouldRestoreGenome || shouldRestoreEntity);
   const replacementUrl = shouldRestoreRoute
     ? urlFor.entityViewer({
         genomeId: genomeIdForUrl,
@@ -144,7 +144,13 @@ const useEntityViewerRouting = () => {
     : null;
 
   useEffect(() => {
-    if (replacementUrl) {
+    const previousGenomeId = previousActiveGenomeId.current;
+    previousActiveGenomeId.current = activeGenomeId;
+    const hasActiveGenomeIdChanged = Boolean(
+      activeGenomeId && previousGenomeId && activeGenomeId !== previousGenomeId
+    );
+
+    if (replacementUrl && (shouldRestoreGenome || !hasActiveGenomeIdChanged)) {
       navigate(replacementUrl, { replace: true });
       return;
     }
@@ -157,7 +163,15 @@ const useEntityViewerRouting = () => {
       lastResolvedIds.current = { genomeId, entityId };
       dispatch(setActiveIds({ genomeId, entityId }));
     }
-  }, [activeGenomeId, dispatch, entityId, genomeId, navigate, replacementUrl]);
+  }, [
+    activeGenomeId,
+    dispatch,
+    entityId,
+    genomeId,
+    navigate,
+    replacementUrl,
+    shouldRestoreGenome
+  ]);
 };
 
 export default EntityViewer;

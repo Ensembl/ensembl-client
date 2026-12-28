@@ -41,8 +41,6 @@ export type EntityViewerIdsContextType = {
   genomeId: string | undefined;
   entityId: string | undefined;
   parsedEntityId: FocusObjectIdConstituents | undefined;
-  hasActiveGenomeIdChanged: boolean;
-  hasActiveEntityIdChanged: boolean;
   isMissingGenomeId: boolean;
   isMalformedEntityId: boolean;
 };
@@ -57,8 +55,6 @@ const defaultContext: EntityViewerIdsContextType = {
   genomeId: undefined,
   entityId: undefined,
   parsedEntityId: undefined,
-  hasActiveGenomeIdChanged: false,
-  hasActiveEntityIdChanged: false,
   isMissingGenomeId: false,
   isMalformedEntityId: false
 };
