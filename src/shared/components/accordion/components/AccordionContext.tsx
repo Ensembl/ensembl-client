@@ -18,6 +18,7 @@ import {
   createContext,
   useState,
   useEffect,
+  useEffectEvent,
   PureComponent,
   type ReactNode
 } from 'react';
@@ -50,34 +51,40 @@ export interface AccordionContext {
 
 const Context = createContext(null as AccordionContext | null);
 
+const emptyExpansion: UUID[] = [];
+
 export const Provider = (props: ProviderProps) => {
-  const { preExpanded = [] } = props;
+  const { preExpanded = emptyExpansion } = props;
   const [store, setStore] = useState(
-    new AccordionStore({
-      allowMultipleExpanded: props.allowMultipleExpanded ?? false,
-      allowZeroExpanded: props.allowZeroExpanded ?? false,
-      expanded: preExpanded
-    })
+    () =>
+      new AccordionStore({
+        allowMultipleExpanded: props.allowMultipleExpanded ?? false,
+        allowZeroExpanded: props.allowZeroExpanded ?? false,
+        expanded: preExpanded
+      })
   );
 
-  useEffect(() => {
-    if (props.onChange) {
-      props.onChange(store.expanded);
-    }
-  }, [store.expanded]);
-
-  useEffect(() => {
-    const differences = store.expanded.filter(
+  const [previousPreExpanded, setPreviousPreExpanded] = useState(preExpanded);
+  if (previousPreExpanded !== preExpanded) {
+    setPreviousPreExpanded(preExpanded);
+    const hasDifferentItems = store.expanded.some(
       (uuid) => !preExpanded.includes(uuid)
-    ).length;
-
-    if (store.expanded.length !== preExpanded.length || differences) {
+    );
+    if (store.expanded.length !== preExpanded.length || hasDifferentItems) {
       setStore(store.setExpanded(preExpanded));
     }
-  }, [props.preExpanded]);
+  }
+
+  const notifyChange = useEffectEvent((expanded: UUID[]) => {
+    props.onChange?.(expanded);
+  });
+
+  useEffect(() => {
+    notifyChange(store.expanded);
+  }, [store.expanded]);
 
   const toggleExpanded = (key: UUID): void => {
-    setStore(store.toggleExpanded(key));
+    setStore((currentStore) => currentStore.toggleExpanded(key));
   };
 
   const isItemDisabled = (key: UUID): boolean => {
