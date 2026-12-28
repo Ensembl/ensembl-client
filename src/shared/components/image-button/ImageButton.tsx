@@ -27,10 +27,7 @@ import { Status } from 'src/shared/types/status';
 import styles from './ImageButton.module.css';
 
 export type ImageButtonStatus =
-  | Status.DEFAULT
-  | Status.SELECTED
-  | Status.UNSELECTED
-  | Status.DISABLED;
+  Status.DEFAULT | Status.SELECTED | Status.UNSELECTED | Status.DISABLED;
 
 type ChildlessButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -52,7 +49,7 @@ export const ImageButton = (props: Props) => {
     type: buttonTypeFromProps,
     ...otherProps
   } = props;
-  const [hoverRef, isHovered] = useHover<HTMLDivElement>();
+  const { element: anchor, elementRef, isHovered } = useHover<HTMLDivElement>();
 
   const imageButtonClasses = classNames(
     styles.imageButton,
@@ -78,7 +75,7 @@ export const ImageButton = (props: Props) => {
    */
 
   return (
-    <div ref={hoverRef} className={imageButtonClasses}>
+    <div ref={elementRef} className={imageButtonClasses}>
       <button
         type={buttonType}
         {...otherProps}
@@ -91,7 +88,7 @@ export const ImageButton = (props: Props) => {
         )}
       </button>
       {shouldShowTooltip && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={anchor} autoAdjust={true}>
           {description}
         </Tooltip>
       )}
