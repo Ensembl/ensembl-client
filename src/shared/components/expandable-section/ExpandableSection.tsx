@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import classNames from 'classnames';
 
 import Chevron from 'src/shared/components/chevron/Chevron';
@@ -36,12 +36,12 @@ export type ExpandableSectionProps = {
 const ExpandableSection = (props: ExpandableSectionProps) => {
   const { isExpanded: isExpandedProp = false } = props;
   const [isExpanded, setIsExpanded] = useState(isExpandedProp);
-
-  useEffect(() => {
-    if (isExpanded !== isExpandedProp) {
-      setIsExpanded(isExpandedProp);
-    }
-  }, [isExpandedProp]);
+  const [previousExpandedProp, setPreviousExpandedProp] =
+    useState(isExpandedProp);
+  if (previousExpandedProp !== isExpandedProp) {
+    setPreviousExpandedProp(isExpandedProp);
+    setIsExpanded(isExpandedProp);
+  }
 
   const wrapperClassNames = classNames(
     styles.expandableSection,
