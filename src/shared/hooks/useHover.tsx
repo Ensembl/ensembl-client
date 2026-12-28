@@ -14,48 +14,54 @@
  * limitations under the License.
  */
 
-import { useRef, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
-export default function useHover<T extends HTMLElement | null>() {
-  const [isHovering, setIsHovering] = useState(false);
-  let isTouched = false;
+import useDOMElement from './useDOMElement';
 
-  const ref = useRef<T>(null);
-
-  const handleMouseEnter = () => {
-    if (!isTouched) {
-      setIsHovering(true);
-    }
-    isTouched = false;
-  };
-  const handleMouseLeave = () => {
-    setIsHovering(false);
-  };
-
-  const handleTouch = () => {
-    isTouched = true;
-  };
+export default function useHover<T extends HTMLElement>() {
+  const [element, elementRef] = useDOMElement<T>();
+  const [hoveredElement, setHoveredElement] = useState<T | null>(null);
 
   useEffect(() => {
-    const element = ref.current;
+    if (!element) {
+      return;
+    }
 
-    element?.addEventListener('mouseenter', handleMouseEnter);
-    element?.addEventListener('mouseleave', handleMouseLeave);
-    element?.addEventListener('click', handleMouseLeave);
-    element?.addEventListener('touchstart', handleTouch, { passive: true });
+    let isTouched = false;
+
+    const handleMouseEnter = () => {
+      if (!isTouched) {
+        setHoveredElement(element);
+      }
+      isTouched = false;
+    };
+    const handleMouseLeave = () => {
+      setHoveredElement(null);
+    };
+    const handleTouch = () => {
+      isTouched = true;
+    };
+
+    element.addEventListener('mouseenter', handleMouseEnter);
+    element.addEventListener('mouseleave', handleMouseLeave);
+    element.addEventListener('click', handleMouseLeave);
+    element.addEventListener('touchstart', handleTouch, { passive: true });
 
     // cancel hover state if user switches to a different tab
     document.addEventListener('visibilitychange', handleMouseLeave);
 
     return () => {
-      element?.removeEventListener('mouseenter', handleMouseEnter);
-      element?.removeEventListener('mouseleave', handleMouseLeave);
-      element?.removeEventListener('click', handleMouseLeave);
-      element?.removeEventListener('touchstart', handleTouch);
-
+      element.removeEventListener('mouseenter', handleMouseEnter);
+      element.removeEventListener('mouseleave', handleMouseLeave);
+      element.removeEventListener('click', handleMouseLeave);
+      element.removeEventListener('touchstart', handleTouch);
       document.removeEventListener('visibilitychange', handleMouseLeave);
     };
-  }, [ref.current]);
+  }, [element]);
 
-  return [ref, isHovering] as const;
+  return {
+    element,
+    elementRef,
+    isHovered: element !== null && hoveredElement === element
+  };
 }
