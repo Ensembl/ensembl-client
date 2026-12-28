@@ -14,9 +14,14 @@
  * limitations under the License.
  */
 
-import { useEffect, useCallback, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useCallback,
+  type ReactNode,
+  type RefObject
+} from 'react';
 import pickBy from 'lodash/pickBy';
-import usePrevious from 'src/shared/hooks/usePrevious';
 
 import { useAppSelector } from 'src/store';
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
@@ -54,13 +59,16 @@ const Zmenu = (props: ZmenuProps) => {
   const [anchor, setAnchorRef] = useDOMElement<HTMLDivElement>();
   const { zmenus, setZmenus } = useGenomeBrowser();
   const chromosomeLocation = useAppSelector(getActualChrLocation);
-  const previousChromosomeLocation = usePrevious(chromosomeLocation);
+  const previousChromosomeLocationRef = useRef(chromosomeLocation);
 
   const destroyZmenu = useCallback(() => {
     setZmenus(pickBy(zmenus, (_, key) => key !== props.zmenuId));
   }, [props.zmenuId, setZmenus, zmenus]);
 
   useEffect(() => {
+    const previousChromosomeLocation = previousChromosomeLocationRef.current;
+    previousChromosomeLocationRef.current = chromosomeLocation;
+
     if (
       chromosomeLocation &&
       previousChromosomeLocation &&
@@ -68,7 +76,7 @@ const Zmenu = (props: ZmenuProps) => {
     ) {
       destroyZmenu();
     }
-  }, [chromosomeLocation, previousChromosomeLocation, destroyZmenu]);
+  }, [chromosomeLocation, destroyZmenu]);
 
   const direction = chooseDirection(props);
   const toolboxPosition =
