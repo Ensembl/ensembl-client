@@ -34,8 +34,13 @@ type Props = {
 const AlertButton = (props: Props) => {
   const { level: alertLevel = 'red', tooltipContent } = props;
 
-  const { elementRef, onClick, onTooltipCloseSignal, shouldShowTooltip } =
-    useShowTooltip<HTMLButtonElement>();
+  const {
+    anchor,
+    elementRef,
+    onClick,
+    onTooltipCloseSignal,
+    shouldShowTooltip
+  } = useShowTooltip<HTMLButtonElement>();
 
   const alertButtonClass = classNames(
     styles.alertButton,
@@ -50,7 +55,7 @@ const AlertButton = (props: Props) => {
       <AlertIcon />
       {tooltipContent && shouldShowTooltip && (
         <Tooltip
-          anchor={elementRef.current}
+          anchor={anchor}
           autoAdjust={true}
           onClose={onTooltipCloseSignal}
           delay={0}
