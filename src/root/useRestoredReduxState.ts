@@ -61,7 +61,7 @@ const useRestoredReduxState = () => {
 
     // VEP
     dispatch(restoreVepSubmissions());
-  }, []);
+  }, [dispatch]);
 };
 
 export default useRestoredReduxState;

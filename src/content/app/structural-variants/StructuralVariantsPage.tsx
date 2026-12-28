@@ -41,7 +41,7 @@ const StructuralVariantsPage = () => {
         description: pageDescription
       })
     );
-  }, []);
+  }, [dispatch]);
 
   return hasMounted ? <LazilyLoadedStructuralVariants /> : null;
 };
