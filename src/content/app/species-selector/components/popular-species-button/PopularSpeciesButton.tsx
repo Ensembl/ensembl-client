@@ -32,7 +32,11 @@ export type Props = {
 
 const PopularSpeciesButton = (props: Props) => {
   const { species, isSelected } = props;
-  const [hoverRef, isHovered] = useHover<HTMLButtonElement>();
+  const {
+    element: anchor,
+    elementRef,
+    isHovered
+  } = useHover<HTMLButtonElement>();
 
   const handleClick = () => {
     props.onClick(species);
@@ -43,13 +47,13 @@ const PopularSpeciesButton = (props: Props) => {
   });
 
   return (
-    <button className={buttonClasses} ref={hoverRef} onClick={handleClick}>
+    <button className={buttonClasses} ref={elementRef} onClick={handleClick}>
       <img src={species.image} />
       {species.genomes_count > 1 && (
         <span className={styles.genomesCount}>{species.genomes_count}</span>
       )}
       {isHovered && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={anchor} autoAdjust={true}>
           {species.name}
         </Tooltip>
       )}
