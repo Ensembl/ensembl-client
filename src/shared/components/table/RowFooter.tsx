@@ -14,47 +14,15 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, useRef, type HTMLProps } from 'react';
-import classNames from 'classnames';
+import type { ReactNode } from 'react';
 
 import styles from './Table.module.css';
 
-/**
- * The purpose of this component is to render a table row
- * with a single td element, which will span all columns
- * that are rendered by in the previous table row.
- *
- * The resulting effect is a single cell as wide as the table row itself.
- * The HTML element returned by this component will have a distinct class name,
- * which allows styling this row differently from regular tabel rows.
- *
- */
-
-type Props = HTMLProps<HTMLTableCellElement>;
-
-const RowFooter = (props: Props) => {
-  const [colSpan, setColSpan] = useState<number | null>(null);
-  const rowRef = useRef<HTMLTableRowElement | null>(null);
-
-  useEffect(() => {
-    const previousTableRow = rowRef.current?.previousSibling;
-    if (!previousTableRow) {
-      return;
-    }
-
-    const columnsCount = (
-      previousTableRow as HTMLTableRowElement
-    ).querySelectorAll('td').length;
-    setColSpan(columnsCount);
-  });
-
-  const rowClassNames = classNames(styles.rowFooter);
-
-  return (
-    <tr ref={rowRef} className={rowClassNames}>
-      {colSpan ? <td colSpan={colSpan}>{props.children}</td> : null}
-    </tr>
-  );
-};
+/** A single-cell row spanning the visible columns of the preceding row. */
+const RowFooter = (props: { colSpan: number; children?: ReactNode }) => (
+  <tr className={styles.rowFooter}>
+    {props.colSpan > 0 && <td colSpan={props.colSpan}>{props.children}</td>}
+  </tr>
+);
 
 export default RowFooter;

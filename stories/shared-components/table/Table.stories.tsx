@@ -80,7 +80,10 @@ export const TableStory = () => {
               })}
             </tr>
             {rowIndex === expandedRowIndex && (
-              <RowFooter key={`${rowIndex}-expanded`}>
+              <RowFooter
+                key={`${rowIndex}-expanded`}
+                colSpan={rowContent.length}
+              >
                 {faker.lorem.paragraphs()}
               </RowFooter>
             )}
