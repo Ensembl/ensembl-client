@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 
-import { useSelector, useDispatch } from 'react-redux';
+import { useAppDispatch, useAppSelector } from 'src/store';
 
 import { saveScrollPosition } from 'src/global/globalSlice';
 import { getScrollPosition } from 'src/global/globalSelectors';
@@ -26,31 +26,44 @@ type RestoreScrollPositionProps = {
   skip?: boolean;
 };
 export function useRestoreScrollPosition(props: RestoreScrollPositionProps) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const { referenceId, skip } = props;
 
-  const scrollPosition = useSelector(getScrollPosition)[referenceId] || {
+  const scrollPosition = useAppSelector(getScrollPosition)[referenceId] || {
     scrollTop: 0,
     scrollLeft: 0
   };
 
   const targetElementRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const targetElement = targetElementRef.current as HTMLDivElement;
+  const restoreScrollPosition = useEffectEvent(() => {
+    const targetElement = targetElementRef.current;
 
-    if (!skip && (scrollPosition.scrollTop || scrollPosition.scrollLeft)) {
+    if (
+      targetElement &&
+      (scrollPosition.scrollTop || scrollPosition.scrollLeft)
+    ) {
       targetElement.scrollTop = scrollPosition.scrollTop;
       targetElement.scrollLeft = scrollPosition.scrollLeft;
     }
-  }, [referenceId]);
+  });
+
+  useEffect(() => {
+    if (!skip) {
+      restoreScrollPosition();
+    }
+  }, [referenceId, skip]);
 
   // using the useLayoutEffect hook here, because its cleanup function runs
   // synchronously, before the component is unmounted from the DOM
   useLayoutEffect(() => {
+    const targetElement = targetElementRef.current;
+    if (!targetElement) {
+      return;
+    }
+
     return () => {
-      const targetElement = targetElementRef.current as HTMLDivElement;
       dispatch(
         saveScrollPosition({
           [referenceId]: {
@@ -60,7 +73,7 @@ export function useRestoreScrollPosition(props: RestoreScrollPositionProps) {
         })
       );
     };
-  }, [referenceId]);
+  }, [dispatch, referenceId]);
 
   return {
     targetElementRef
