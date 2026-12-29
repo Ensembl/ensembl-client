@@ -44,10 +44,15 @@ export const BlastFormContextContainer = (props: Props) => {
     index: number | null,
     status: boolean
   ) => {
-    const array = [...sequenceValidityFlags];
-    index = index ?? sequences.length;
-    array[index] = status;
-    setSequenceValidityFlags(array);
+    const resolvedIndex = index ?? sequences.length;
+    setSequenceValidityFlags((flags) => {
+      if (flags[resolvedIndex] === status) {
+        return flags;
+      }
+      const nextFlags = [...flags];
+      nextFlags[resolvedIndex] = status;
+      return nextFlags;
+    });
   };
 
   const removeSequenceValidityFlag = (index: number | null) => {

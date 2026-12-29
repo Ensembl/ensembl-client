@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import { useCallback, useState, useEffect, type RefObject } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
-import useRefWithRerender from 'src/shared/hooks/useRefWithRerender';
+import useDOMElement from 'src/shared/hooks/useDOMElement';
 
 import Tooltip from 'src/shared/components/tooltip/Tooltip';
 
@@ -29,7 +29,7 @@ import type { TrackLegendHotspotPayload } from 'src/content/app/genome-browser/s
 import styles from './BrowserTrackLegend.module.css';
 
 type Props = {
-  containerRef: RefObject<HTMLDivElement | null>;
+  container: HTMLDivElement | null;
 };
 
 type Position = {
@@ -37,9 +37,9 @@ type Position = {
   y: number;
 };
 
-const BrowserTrackLegend = (props: Props) => {
+const BrowserTrackLegend = ({ container }: Props) => {
   const [position, setPosition] = useState<Position | null>(null);
-  const [anchorRef, setAnchorRef] = useRefWithRerender<HTMLDivElement>(null);
+  const [anchor, attachAnchor] = useDOMElement<HTMLDivElement>();
   const { genomeBrowserService } = useGenomeBrowser();
 
   const handleHotspot = useCallback((message: HotspotMessage) => {
@@ -71,18 +71,18 @@ const BrowserTrackLegend = (props: Props) => {
   return position ? (
     <>
       <div
-        ref={setAnchorRef}
+        ref={attachAnchor}
         className={styles.anchor}
         style={{ top: position.y, left: position.x }}
       />
-      {anchorRef.current && (
+      {anchor && container && (
         <Tooltip
-          container={props.containerRef.current}
+          container={container}
           position={TooltipPosition.RIGHT_BOTTOM}
           autoAdjust={true}
           renderInsideAnchor={true}
           delay={300}
-          anchor={anchorRef.current}
+          anchor={anchor}
         >
           <Message />
         </Tooltip>

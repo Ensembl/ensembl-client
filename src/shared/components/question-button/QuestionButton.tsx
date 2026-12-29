@@ -40,8 +40,13 @@ const QuestionButton = (props: Props) => {
     className: classNameFromProps,
     ...otherProps
   } = props;
-  const { elementRef, onClick, onTooltipCloseSignal, shouldShowTooltip } =
-    useShowTooltip<HTMLButtonElement>();
+  const {
+    anchor,
+    elementRef,
+    onClick,
+    onTooltipCloseSignal,
+    shouldShowTooltip
+  } = useShowTooltip<HTMLButtonElement>();
 
   if (!helpText) {
     return null;
@@ -66,7 +71,7 @@ const QuestionButton = (props: Props) => {
       <QuestionIcon />
       {shouldShowTooltip && (
         <Tooltip
-          anchor={elementRef.current}
+          anchor={anchor}
           autoAdjust={true}
           onClose={onTooltipCloseSignal}
           delay={0}

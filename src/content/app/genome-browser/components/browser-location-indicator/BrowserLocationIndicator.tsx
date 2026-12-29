@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, useRef, type InputEvent, type SubmitEvent } from 'react';
+import {
+  useCallback,
+  useState,
+  useRef,
+  type InputEvent,
+  type SubmitEvent
+} from 'react';
 import { useNavigate } from 'react-router';
 import classNames from 'classnames';
 
@@ -25,6 +31,7 @@ import { validateGenomicLocation } from 'src/content/app/genome-browser/helpers/
 
 import { useAppSelector } from 'src/store';
 import useGenomeBrowserIds from 'src/content/app/genome-browser/hooks/useGenomeBrowserIds';
+import useDOMElement from 'src/shared/hooks/useDOMElement';
 
 import { getActualChrLocation } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSelectors';
 
@@ -55,6 +62,19 @@ export const BrowserLocationIndicator = (props: Props) => {
   const [isValidating, setIsValidating] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const [inputElement, attachInputElement] = useDOMElement<HTMLInputElement>();
+  const attachInput = useCallback(
+    (element: HTMLInputElement) => {
+      inputRef.current = element;
+      const detachInputElement = attachInputElement(element);
+
+      return () => {
+        inputRef.current = null;
+        detachInputElement();
+      };
+    },
+    [attachInputElement]
+  );
 
   if (formattedLocation !== prevFormattedLocation) {
     setPrevFormattedLocation(formattedLocation);
@@ -128,7 +148,7 @@ export const BrowserLocationIndicator = (props: Props) => {
     <form className={componentClasses} onSubmit={onSubmit}>
       <div>
         <FlatInput
-          ref={inputRef}
+          ref={attachInput}
           className={styles.input}
           value={inputValue}
           onInput={onInputChange}
@@ -136,7 +156,7 @@ export const BrowserLocationIndicator = (props: Props) => {
         />
         {isInputError && (
           <Tooltip
-            anchor={inputRef.current}
+            anchor={inputElement}
             delay={0}
             onClose={onWarningTooltipClose}
           >

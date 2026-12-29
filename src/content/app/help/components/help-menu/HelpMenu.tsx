@@ -37,33 +37,32 @@ export type Props = {
 };
 
 const HelpMenu = (props: Props) => {
-  const [submenuItems, setSubmenuItems] = useState<MenuItem[] | null>(null);
-  const clickedMenuRef = useRef<number | null>(null);
+  const [openMenuPath, setOpenMenuPath] = useState<number[]>([]);
+  const submenus = getOpenSubmenus(props.menu.items, openMenuPath);
+  const openMenuIndex = submenus.length ? openMenuPath[0] : undefined;
 
   const { pathname } = useLocation();
-  const { trackTopLevelMenu } = useHelpAppAnalytics();
+  const navigate = useNavigate();
+  const { trackTopLevelMenu, trackMegaNavItemClick } = useHelpAppAnalytics();
 
-  const toggleMegaMenu = (
-    items: MenuItem[],
-    menuIndex: number,
-    menuName: string
-  ) => {
-    let nextValue = null;
-    if (
-      clickedMenuRef.current === null ||
-      clickedMenuRef.current !== menuIndex
-    ) {
-      // clicking on a menu item for the first time
-      clickedMenuRef.current = menuIndex;
-      nextValue = items;
-    } else {
-      // this means a repeated click on the same menu item
-      clickedMenuRef.current = null;
+  const closeMegaMenu = () => {
+    setOpenMenuPath([]);
+  };
+
+  const toggleMegaMenu = (menuIndex: number, menuName: string) => {
+    if (openMenuIndex === menuIndex) {
+      closeMegaMenu();
+      return;
     }
-    setSubmenuItems(nextValue);
-    if (nextValue) {
-      trackTopLevelMenu(menuName);
-    }
+
+    setOpenMenuPath([menuIndex]);
+    trackTopLevelMenu(menuName);
+  };
+
+  const openSubmenu = (depth: number, index: number) => {
+    setOpenMenuPath((path) =>
+      path[depth + 1] === index ? path : [...path.slice(0, depth + 1), index]
+    );
   };
 
   const handleHelpMenuLinkClick = (menuName: string) => {
@@ -71,20 +70,21 @@ const HelpMenu = (props: Props) => {
     trackTopLevelMenu(menuName);
   };
 
-  const closeMegaMenu = () => {
-    setSubmenuItems(null);
-    clickedMenuRef.current = null;
+  const handleSubmenuLinkClick = (item: MenuArticleItem) => {
+    closeMegaMenu();
+    navigate(item.url);
+    trackMegaNavItemClick(item.name, item.type);
   };
 
   const getTopLevelMenuItemClasses = (index: number) =>
     classNames(styles.topMenuItem, {
-      [styles.topMenuItemActive]: clickedMenuRef.current === index
+      [styles.topMenuItemActive]: openMenuIndex === index
     });
 
   const getHelpMenuLinkClasses = (url: string) =>
     classNames(styles.topMenuItem, {
       [styles.topMenuItemActive]:
-        pathname === url && clickedMenuRef.current === null
+        pathname === url && openMenuIndex === undefined
     });
 
   const topLevelItems = props.menu.items.map((item, index) => {
@@ -92,11 +92,11 @@ const HelpMenu = (props: Props) => {
       <span
         key={index}
         className={getTopLevelMenuItemClasses(index)}
-        onClick={() => toggleMegaMenu(item.items, index, item.name)}
+        onClick={() => toggleMegaMenu(index, item.name)}
       >
         {item.name}
         <Chevron
-          direction={clickedMenuRef.current === index ? 'up' : 'down'}
+          direction={openMenuIndex === index ? 'up' : 'down'}
           animate={true}
           className={styles.chevronVertical}
         />
@@ -116,10 +116,17 @@ const HelpMenu = (props: Props) => {
   return (
     <div className={styles.helpMenu}>
       <div className={styles.menuBar}>{topLevelItems}</div>
-      {submenuItems && (
+      {submenus.length > 0 && (
         <>
           <div className={styles.expandedMenuPanel}>
-            <Submenu items={submenuItems} onLinkClick={closeMegaMenu} />
+            {submenus.map((items, depth) => (
+              <Submenu
+                key={depth}
+                items={items}
+                onCollectionClick={(index) => openSubmenu(depth, index)}
+                onLinkClick={handleSubmenuLinkClick}
+              />
+            ))}
           </div>
           <div
             className={styles.backdrop}
@@ -132,74 +139,55 @@ const HelpMenu = (props: Props) => {
   );
 };
 
+const getOpenSubmenus = (menuItems: MenuItem[], path: number[]) => {
+  const submenus: MenuItem[][] = [];
+  let items = menuItems;
+
+  for (const index of path) {
+    const item = items[index];
+    if (item?.type !== 'collection') {
+      break;
+    }
+
+    items = item.items;
+    submenus.push(items);
+  }
+
+  return submenus;
+};
+
 type SubmenuProps = {
   items: MenuItem[];
-  onLinkClick: () => void;
+  onCollectionClick: (index: number) => void;
+  onLinkClick: (item: MenuArticleItem) => void;
 };
-const Submenu = (props: SubmenuProps) => {
-  const [childItems, setChildItems] = useState<MenuItem[] | null>(null);
+
+const Submenu = ({ items, onCollectionClick, onLinkClick }: SubmenuProps) => {
   const submenuElementRef = useRef<HTMLUListElement>(null);
-  const navigate = useNavigate();
-
-  const { trackMegaNavItemClick } = useHelpAppAnalytics();
 
   useEffect(() => {
-    setChildItems(null);
-  }, [props.items]);
-
-  useEffect(() => {
-    // make sure that the newly opened submenu is always in user's view
-    const submenuElement = submenuElementRef.current as HTMLElement;
-    submenuElement.scrollIntoView({ behavior: 'smooth' });
+    submenuElementRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const onLinkClick = (item: MenuArticleItem) => {
-    // hopefully, the url is an internal one;
-    // might need extra logic if we can have external urls in the menu
-    props.onLinkClick();
-    navigate(item.url);
-    trackMegaNavItemClick(item.name, item.type);
-  };
-
-  const renderedMenuItems = props.items.map((item, index) => {
-    const className = classNames(styles.submenuItem);
-    const menuItemProps: Record<string, unknown> = {};
-
-    if (item.type === 'collection') {
-      menuItemProps.onClick = () => setChildItems(item.items);
-    } else {
-      menuItemProps.onClick = () => {
-        setChildItems(null);
-        onLinkClick(item);
-      };
-    }
-    return (
-      <li key={index} {...menuItemProps} className={className}>
-        {item.type === 'collection' ? (
-          <>
-            {item.name}
-            <Chevron direction="right" className={styles.chevronHorizontal} />
-          </>
-        ) : (
-          item.name
-        )}
-      </li>
-    );
-  });
-
-  const renderedSubmenu = (
+  return (
     <ul className={styles.submenu} ref={submenuElementRef}>
-      {renderedMenuItems}
+      {items.map((item, index) => (
+        <li
+          key={index}
+          className={styles.submenuItem}
+          onClick={() =>
+            item.type === 'collection'
+              ? onCollectionClick(index)
+              : onLinkClick(item)
+          }
+        >
+          {item.name}
+          {item.type === 'collection' && (
+            <Chevron direction="right" className={styles.chevronHorizontal} />
+          )}
+        </li>
+      ))}
     </ul>
-  );
-
-  return childItems ? (
-    <>
-      {renderedSubmenu}
-      <Submenu items={childItems} onLinkClick={props.onLinkClick} />
-    </>
-  ) : (
-    renderedSubmenu
   );
 };
 

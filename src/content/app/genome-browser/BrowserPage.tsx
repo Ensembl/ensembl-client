@@ -39,7 +39,7 @@ const BrowserPage = () => {
         description: pageDescription
       })
     );
-  }, []);
+  }, [dispatch]);
 
   return hasMounted ? <LazilyLoadedBrowser /> : null;
 };

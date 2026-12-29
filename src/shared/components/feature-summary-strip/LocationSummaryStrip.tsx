@@ -29,11 +29,10 @@ type Props = {
   ref?: RefObject<HTMLDivElement | null>;
 };
 
-const LocationSummaryStrip = (props: Props) => {
-  const { location } = props;
-  const stripClasses = classNames(styles.featureSummaryStrip, props.className);
+const LocationSummaryStrip = ({ location, className, ref }: Props) => {
+  const stripClasses = classNames(styles.featureSummaryStrip, className);
   return (
-    <div className={stripClasses} ref={props.ref}>
+    <div className={stripClasses} ref={ref}>
       <span className={styles.featureSummaryStripLabel}>Location</span>
       <span className={styles.featureDisplayName}>
         {getFormattedLocation(location.location)}

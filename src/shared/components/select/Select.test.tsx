@@ -19,10 +19,11 @@ import times from 'lodash/times';
 import random from 'lodash/random';
 import find from 'lodash/find';
 import get from 'lodash/get';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import Select from './Select';
+import SelectOptionsPanel from './SelectOptionsPanel';
 
 const createOption = (isSelected = false) => ({
   value: faker.string.uuid(),
@@ -63,6 +64,38 @@ describe('<Select />', () => {
       expect(container.querySelector('.selectControlInvisible')).toBeTruthy();
       // also, the option panel opens
       expect(container.querySelector('.optionsPanel')).toBeTruthy();
+    });
+
+    it('uses the current options and callback when selecting with the keyboard', async () => {
+      const initialOptions = [createOption()];
+      const updatedOptions = [...initialOptions, createOption()];
+      const initialOnSelect = vi.fn();
+      const updatedOnSelect = vi.fn();
+      const { container, rerender } = render(
+        <Select options={initialOptions} onSelect={initialOnSelect} />
+      );
+      await userEvent.click(
+        container.querySelector('.selectControl') as HTMLElement
+      );
+
+      await userEvent.keyboard('{ArrowDown}');
+      rerender(<Select options={updatedOptions} onSelect={updatedOnSelect} />);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(container.querySelector('.optionHighlighted')?.textContent).toBe(
+        updatedOptions[1].label
+      );
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(container.querySelector('.optionHighlighted')?.textContent).toBe(
+        updatedOptions[0].label
+      );
+
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(updatedOnSelect).toHaveBeenCalledExactlyOnceWith(
+        updatedOptions[1].value
+      );
+      expect(initialOnSelect).not.toHaveBeenCalled();
+      expect(container.querySelector('.optionsPanel')).toBeNull();
     });
   });
 
@@ -143,5 +176,55 @@ describe('<Select />', () => {
 
       expect(onSelect).toHaveBeenCalledWith(expectedValue);
     });
+  });
+});
+
+describe('<SelectOptionsPanel />', () => {
+  const panelProps = {
+    optionGroups: [createOptionGroup()],
+    header: 'Select',
+    onSelect: vi.fn()
+  };
+
+  it('ignores clicks inside and uses the latest close callback for clicks outside', () => {
+    vi.useFakeTimers();
+    try {
+      const initialOnClose = vi.fn();
+      const updatedOnClose = vi.fn();
+      const { getByText, rerender } = render(
+        <SelectOptionsPanel {...panelProps} onClose={initialOnClose} />
+      );
+      act(() => vi.runOnlyPendingTimers());
+      rerender(<SelectOptionsPanel {...panelProps} onClose={updatedOnClose} />);
+
+      fireEvent.click(getByText('Select'));
+      expect(updatedOnClose).not.toHaveBeenCalled();
+      fireEvent.click(document.body);
+      expect(updatedOnClose).toHaveBeenCalledOnce();
+      expect(initialOnClose).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels outside-click registration if closed before the timer fires', () => {
+    vi.useFakeTimers();
+    const addListener = vi.spyOn(document, 'addEventListener');
+    try {
+      const { unmount } = render(
+        <SelectOptionsPanel {...panelProps} onClose={vi.fn()} />
+      );
+      unmount();
+      addListener.mockClear();
+
+      act(() => vi.runOnlyPendingTimers());
+      expect(addListener).not.toHaveBeenCalledWith(
+        'click',
+        expect.any(Function)
+      );
+    } finally {
+      addListener.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

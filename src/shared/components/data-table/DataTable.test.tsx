@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import { times } from 'lodash';
 import userEvent from '@testing-library/user-event';
 import { faker } from '@faker-js/faker';
@@ -98,18 +98,25 @@ describe('<DataTable />', () => {
     expect(container.querySelectorAll('tbody tr').length).toBe(5);
   });
 
-  it('calls onStateChange with the updated state when the state changes', async () => {
+  it('calls the latest onStateChange only when the table state changes', async () => {
     const onStateChange = vi.fn();
-    container = renderDataTable({
+    const { container, rerender } = renderDataTable({
       onStateChange
-    }).container;
+    });
 
     expect(onStateChange).not.toHaveBeenCalled();
+
+    const latestOnStateChange = vi.fn();
+    rerender(
+      <DataTable {...defaultProps} onStateChange={latestOnStateChange} />
+    );
+    expect(latestOnStateChange).not.toHaveBeenCalled();
 
     const rightPaginationArrow = container.querySelectorAll('.showHide')[1];
     await userEvent.click(rightPaginationArrow);
 
-    expect(onStateChange).toHaveBeenCalledWith({
+    expect(onStateChange).not.toHaveBeenCalled();
+    expect(latestOnStateChange).toHaveBeenCalledExactlyOnceWith({
       ...defaultProps.state,
       currentPageNumber: 2
     });
@@ -138,6 +145,26 @@ describe('<DataTable />', () => {
     );
 
     expect(paginationInput?.getAttribute('value')).toBe('2');
+  });
+
+  it('filters replacement data using the current search text', () => {
+    const columns = [{ columnId: 'name' }];
+    const state = { searchText: 'match', data: [['Old match'], ['Other']] };
+    const { container, rerender } = renderDataTable({ columns, state });
+    const table = within(container);
+
+    expect(table.queryByRole('cell', { name: 'Old match' })).toBeTruthy();
+
+    rerender(
+      <DataTable
+        columns={columns}
+        state={{ ...state, data: [['New match'], ['Other']] }}
+      />
+    );
+
+    expect(table.queryByRole('cell', { name: 'New match' })).toBeTruthy();
+    expect(table.queryByRole('cell', { name: 'Old match' })).toBeNull();
+    expect(table.queryByRole('cell', { name: 'Other' })).toBeNull();
   });
 
   it('supports a custom renderer for structured cell content', () => {

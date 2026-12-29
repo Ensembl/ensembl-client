@@ -14,22 +14,21 @@
  * limitations under the License.
  */
 
-import { useReducer, useCallback, useId } from 'react';
+import { useReducer, useCallback } from 'react';
 
 export type State = {
-  activeSuggestionIndex: number | null;
-  activeSuggestionElement: HTMLElement | null;
+  activeSuggestionId: string | null;
   shouldDisableSuggestions: boolean;
 };
 
 type SuggestionChangeAction = {
   type: 'suggestion-change';
-  index: number;
-  element: HTMLElement;
+  id: string;
 };
 
 type UnsetSuggestionAction = {
   type: 'unset-suggestion';
+  id?: string;
 };
 
 type DisableSuggestionsAction = {
@@ -52,8 +51,7 @@ type Action =
   | ResetSuggestionsAction;
 
 const initialState: State = {
-  activeSuggestionIndex: null,
-  activeSuggestionElement: null,
+  activeSuggestionId: null,
   shouldDisableSuggestions: false
 };
 
@@ -62,15 +60,12 @@ const reducer = (state: State, action: Action): State => {
     case 'suggestion-change':
       return {
         ...state,
-        activeSuggestionIndex: action.index,
-        activeSuggestionElement: action.element
+        activeSuggestionId: action.id
       };
     case 'unset-suggestion':
-      return {
-        ...state,
-        activeSuggestionIndex: null,
-        activeSuggestionElement: null
-      };
+      return action.id === undefined || action.id === state.activeSuggestionId
+        ? { ...state, activeSuggestionId: null }
+        : state;
     case 'disable-suggestions':
       return {
         ...state,
@@ -90,23 +85,19 @@ const reducer = (state: State, action: Action): State => {
 
 const useAutosuggestState = () => {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const activeSuggestionId = useId();
-
-  const setActiveSuggestion = (params: {
-    index: number;
-    element: HTMLElement;
-  }) => {
+  const setActiveSuggestion = (id: string) => {
     dispatch({
       type: 'suggestion-change',
-      ...params
+      id
     });
   };
 
-  const unsetActiveSuggestion = () => {
+  const unsetActiveSuggestion = useCallback((id?: string) => {
     dispatch({
-      type: 'unset-suggestion'
+      type: 'unset-suggestion',
+      id
     });
-  };
+  }, []);
 
   const disableSuggestions = () => {
     dispatch({ type: 'disable-suggestions' });
@@ -122,7 +113,6 @@ const useAutosuggestState = () => {
 
   return {
     state,
-    activeSuggestionId,
     setActiveSuggestion,
     unsetActiveSuggestion,
     disableSuggestions,

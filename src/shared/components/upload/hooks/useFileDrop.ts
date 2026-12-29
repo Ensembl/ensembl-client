@@ -56,13 +56,13 @@ const useFileDrop = <O extends Options>(params: FileUploadParams<O>) => {
     }
   };
 
-  const onFileDrop = async (event: DragEvent) => {
+  const onFileDrop = useCallback(async (event: DragEvent) => {
     event.preventDefault();
     event.stopPropagation();
     setIsDraggedOver(false);
     counterRef.current = 0;
 
-    const params = paramsRef.current; // always use up-to-data params
+    const params = paramsRef.current; // always use up-to-date params
     const { onUpload, transformTo, allowMultiple } = params;
     const files = getFilesFromDragEvent(event);
 
@@ -79,19 +79,22 @@ const useFileDrop = <O extends Options>(params: FileUploadParams<O>) => {
         : await transformFile(files[0], transformTo);
       onUpload(result as Result<O>);
     }
-  };
-
-  const ref = useCallback(<T extends HTMLElement>(element: T) => {
-    element.addEventListener('dragenter', onDragEnter);
-    element.addEventListener('dragleave', onDragLeave);
-    element.addEventListener('drop', onFileDrop);
-
-    return () => {
-      element.removeEventListener('dragenter', onDragEnter);
-      element.removeEventListener('dragleave', onDragLeave);
-      element.removeEventListener('drop', onFileDrop);
-    };
   }, []);
+
+  const ref = useCallback(
+    <T extends HTMLElement>(element: T) => {
+      element.addEventListener('dragenter', onDragEnter);
+      element.addEventListener('dragleave', onDragLeave);
+      element.addEventListener('drop', onFileDrop);
+
+      return () => {
+        element.removeEventListener('dragenter', onDragEnter);
+        element.removeEventListener('dragleave', onDragLeave);
+        element.removeEventListener('drop', onFileDrop);
+      };
+    },
+    [onFileDrop]
+  );
 
   return {
     ref: ref as RefCallback<HTMLElement>,

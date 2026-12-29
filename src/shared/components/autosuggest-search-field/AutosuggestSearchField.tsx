@@ -58,18 +58,13 @@ const useValuesFromContext = () => {
   }
 
   const {
-    state,
-    activeSuggestionId,
+    state: { activeSuggestionId },
     setActiveSuggestion,
     unsetActiveSuggestion,
     resetSuggestions
   } = context;
 
-  const { activeSuggestionIndex, activeSuggestionElement } = state;
-
   return {
-    activeSuggestionIndex,
-    activeSuggestionElement,
     activeSuggestionId,
     setActiveSuggestion,
     unsetActiveSuggestion,
@@ -87,8 +82,6 @@ const AutosuggestSearchField = (props: Props) => {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const {
-    activeSuggestionIndex,
-    activeSuggestionElement,
     activeSuggestionId,
     setActiveSuggestion,
     unsetActiveSuggestion,
@@ -96,10 +89,12 @@ const AutosuggestSearchField = (props: Props) => {
   } = useValuesFromContext();
   const hasSuggestions = !!suggestions;
 
-  const getAllSuggestionElements = () => {
-    const container = popoverRef.current as HTMLElement;
-    return container.querySelectorAll('[data-type="suggestion"]');
-  };
+  const getAllSuggestionElements = () =>
+    Array.from(
+      popoverRef.current?.querySelectorAll<HTMLElement>(
+        '[data-type="suggestion"]'
+      ) ?? []
+    );
 
   useEffect(() => {
     if (!hasSuggestions) {
@@ -136,9 +131,13 @@ const AutosuggestSearchField = (props: Props) => {
       // - If onSubmit property isn't present, the component will behave as any regular input field does
       //   (i.e. if it is inside of a form, it will trigger form submission)
       setAreSuggestionsDisabled(true);
-      if (activeSuggestionElement) {
+      const suggestionElements = getAllSuggestionElements();
+      const index = suggestionElements.findIndex(
+        (element) => element.id === activeSuggestionId
+      );
+      if (index >= 0) {
         event.preventDefault();
-        onSuggestionSubmit();
+        onSuggestionSubmit(suggestionElements[index], index);
       } else if (onSubmit) {
         event.preventDefault();
         onSubmit(query);
@@ -148,11 +147,11 @@ const AutosuggestSearchField = (props: Props) => {
       if (areSuggestionsDisabled) {
         setAreSuggestionsDisabled(false);
       } else {
-        focusNextSuggestion();
+        moveActiveSuggestion(1);
       }
     } else if (key === 'ArrowUp') {
       event.preventDefault();
-      focusPreviousSuggestion();
+      moveActiveSuggestion(-1);
     } else if (key === 'Escape') {
       event.preventDefault();
       setAreSuggestionsDisabled(true);
@@ -190,42 +189,18 @@ const AutosuggestSearchField = (props: Props) => {
     }, 0);
   };
 
-  const focusPreviousSuggestion = () => {
-    if (!suggestions || activeSuggestionIndex === null) {
-      return;
-    } else if (activeSuggestionIndex === 0) {
+  const moveActiveSuggestion = (direction: -1 | 1) => {
+    const elements = getAllSuggestionElements();
+    const activeIndex = elements.findIndex(
+      (element) => element.id === activeSuggestionId
+    );
+    const nextElement = elements[activeIndex + direction];
+
+    if (nextElement) {
+      setActiveSuggestion(nextElement.id);
+    } else if (direction === -1 && activeIndex === 0) {
       unsetActiveSuggestion();
-      return;
     }
-    const allSuggestionElements = getAllSuggestionElements();
-    const previousIndex = activeSuggestionIndex - 1;
-    const suggestionElement = allSuggestionElements[previousIndex];
-
-    setActiveSuggestion({
-      index: previousIndex,
-      element: suggestionElement as HTMLElement
-    });
-  };
-
-  const focusNextSuggestion = () => {
-    if (!suggestions) {
-      return;
-    }
-
-    const allSuggestionElements = getAllSuggestionElements();
-
-    if (activeSuggestionIndex === allSuggestionElements.length - 1) {
-      return;
-    }
-
-    const nextIndex =
-      activeSuggestionIndex === null ? 0 : activeSuggestionIndex + 1;
-    const suggestionElement = allSuggestionElements[nextIndex];
-
-    setActiveSuggestion({
-      index: nextIndex,
-      element: suggestionElement as HTMLElement
-    });
   };
 
   const getSearchDataFromSuggestionElement = (element: HTMLElement) => {
@@ -233,14 +208,11 @@ const AutosuggestSearchField = (props: Props) => {
     return dataString ? JSON.parse(dataString) : null;
   };
 
-  const onSuggestionSubmit = () => {
-    const suggestionData = getSearchDataFromSuggestionElement(
-      activeSuggestionElement as HTMLElement
-    );
+  const onSuggestionSubmit = (element: HTMLElement, index: number) => {
     const payload = {
-      index: activeSuggestionIndex as number,
-      element: activeSuggestionElement as HTMLElement,
-      data: suggestionData
+      index,
+      element,
+      data: getSearchDataFromSuggestionElement(element)
     };
     resetSuggestions();
 
@@ -249,25 +221,13 @@ const AutosuggestSearchField = (props: Props) => {
 
   const onSuggestionClick = (event: Event) => {
     const element = event.target as HTMLElement;
-    const suggestionData = getSearchDataFromSuggestionElement(element);
-
-    const suggestionElements = getAllSuggestionElements();
-    const index = [...suggestionElements].indexOf(element);
-
-    const payload = {
-      index: index,
-      element,
-      data: suggestionData
-    };
+    const index = getAllSuggestionElements().indexOf(element);
 
     setAreSuggestionsDisabled(true);
-    onSuggestionSelected(payload);
+    onSuggestionSubmit(element, index);
   };
 
   const shouldShowSuggestions = hasSuggestions && !areSuggestionsDisabled;
-  const ariaActivedescendant = activeSuggestionElement
-    ? activeSuggestionId
-    : undefined;
 
   // The 'role' attribute and aria attributes in the components below help screen readers
   // focus on and announce the suggestions
@@ -284,7 +244,9 @@ const AutosuggestSearchField = (props: Props) => {
         role="combobox"
         aria-expanded={shouldShowSuggestions}
         aria-controls={dropdownPanelId}
-        aria-activedescendant={ariaActivedescendant}
+        aria-activedescendant={
+          shouldShowSuggestions ? (activeSuggestionId ?? undefined) : undefined
+        }
         ref={inputRef}
       />
       {shouldShowSuggestions && (

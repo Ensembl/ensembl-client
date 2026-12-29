@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
   TableContext,
@@ -26,6 +27,7 @@ import { defaultDataTableState } from 'src/shared/components/data-table/dataTabl
 import { createDataTableSampleData } from 'src/shared/components/data-table/DataTable.test';
 
 import {
+  type AllTableActions,
   DataTableColumns,
   TableAction
 } from 'src/shared/components/data-table/dataTableTypes';
@@ -36,6 +38,7 @@ const defaultProps = {
   ...defaultDataTableState,
   dispatch: vi.fn(),
   columns,
+  filteredRows: [],
   rows: defaultDataTableState.data.map((row, index) => ({
     rowId: index,
     cells: row
@@ -43,12 +46,14 @@ const defaultProps = {
 };
 
 describe('<TableActions />', () => {
+  const tableActions = (props: Partial<TableContextType> = {}) => (
+    <TableContext.Provider value={{ ...defaultProps, ...props }}>
+      <TableActions />
+    </TableContext.Provider>
+  );
+
   const renderTableActions = (props: Partial<TableContextType> = {}) =>
-    render(
-      <TableContext.Provider value={{ ...defaultProps, ...props }}>
-        <TableActions />
-      </TableContext.Provider>
-    );
+    render(tableActions(props));
 
   let container: HTMLElement;
 
@@ -80,5 +85,45 @@ describe('<TableActions />', () => {
     expect(defaultOption).toBe(null);
 
     expect(downloadOption).not.toBe(null);
+  });
+
+  it('restores the original settings across repeated resets', async () => {
+    const dispatch = vi.fn<(action: AllTableActions) => void>();
+    const selectedRowIds = new Set([0]);
+    const initialSettings = { currentPageNumber: 2, searchText: 'initial' };
+    const { rerender } = renderTableActions({
+      ...initialSettings,
+      selectedRowIds,
+      dispatch
+    });
+
+    selectedRowIds.add(1);
+    rerender(
+      tableActions({ currentPageNumber: 3, searchText: 'changed', dispatch })
+    );
+
+    const actions = screen.getByRole('combobox');
+    await userEvent.selectOptions(actions, TableAction.RESTORE_DEFAULTS);
+    const [firstRestore] = dispatch.mock.calls[0];
+    expect(firstRestore).toMatchObject({
+      type: 'restore_defaults',
+      payload: { ...initialSettings, selectedRowIds: new Set([0]) }
+    });
+
+    if (firstRestore.type === 'restore_defaults') {
+      firstRestore.payload.selectedRowIds?.add(2);
+    }
+    rerender(
+      tableActions({
+        currentPageNumber: 4,
+        searchText: 'changed again',
+        dispatch
+      })
+    );
+    await userEvent.selectOptions(actions, TableAction.RESTORE_DEFAULTS);
+    expect(dispatch.mock.calls[2][0]).toMatchObject({
+      type: 'restore_defaults',
+      payload: { ...initialSettings, selectedRowIds: new Set([0]) }
+    });
   });
 });

@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import { useRef, type RefObject } from 'react';
-
 import { useSelector } from 'react-redux';
 
 import useResizeObserver from 'src/shared/hooks/useResizeObserver';
@@ -68,8 +66,8 @@ export const ChromosomeNavigatorWrapper = () => {
   );
   const currentRegionLength = currentRegion?.length ?? 0;
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { width: containerWidth } = useResizeObserver({ ref: containerRef });
+  const { ref: containerRef, width: containerWidth } =
+    useResizeObserver<HTMLDivElement>();
 
   const props = {
     length: currentRegionLength,
@@ -80,7 +78,7 @@ export const ChromosomeNavigatorWrapper = () => {
   };
 
   return (
-    <div ref={containerRef as RefObject<HTMLDivElement>}>
+    <div ref={containerRef}>
       {containerWidth && length ? (
         <ChromosomeNavigator {...{ ...props, containerWidth }} />
       ) : null}

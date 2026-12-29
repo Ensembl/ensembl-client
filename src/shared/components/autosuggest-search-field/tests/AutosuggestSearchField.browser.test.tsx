@@ -155,9 +155,11 @@ describe('<AutosuggestSearchField />', () => {
 
       // do some DOM queries to prepare for subsequent assertions
       const rootDOMElement = screen.baseElement;
-      const suggestionDOMElement = rootDOMElement.querySelectorAll(
+      const suggestionElements = rootDOMElement.querySelectorAll(
         '[data-type="suggestion"]'
-      )[suggestionIndex];
+      );
+      const suggestionDOMElement = suggestionElements[suggestionIndex];
+      const optionIds = Array.from(suggestionElements, (element) => element.id);
       const suggestedSearchData = allSuggestions[suggestionIndex];
 
       const inputField = screen.getByRole('combobox');
@@ -165,9 +167,21 @@ describe('<AutosuggestSearchField />', () => {
 
       for (let i = 0; i <= suggestionIndex; i++) {
         await userEvent.keyboard('{ArrowDown}');
+        await expect
+          .element(inputField)
+          .toHaveAttribute('aria-activedescendant', optionIds[i]);
+        await expect
+          .element(screen.getByRole('option', { selected: true }))
+          .toHaveAttribute('id', optionIds[i]);
       }
 
+      expect(optionIds.every(Boolean)).toBe(true);
+      expect(new Set(optionIds).size).toBe(suggestionElements.length);
+
       await userEvent.keyboard('{Enter}');
+      await expect
+        .element(inputField)
+        .not.toHaveAttribute('aria-activedescendant');
 
       expect(onSuggestionSelected).toHaveBeenCalledWith({
         index: suggestionIndex,
@@ -175,6 +189,47 @@ describe('<AutosuggestSearchField />', () => {
         element: suggestionDOMElement
       });
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('clears the active descendant when the selected option is removed', async () => {
+      const renderField = (includeFirst: boolean) => (
+        <AutosuggestSearchField
+          {...minimalProps}
+          suggestions={
+            <>
+              {includeFirst && <Suggestion data="first">First</Suggestion>}
+              <Suggestion data="second">Second</Suggestion>
+            </>
+          }
+        />
+      );
+      const screen = await render(renderField(true));
+      const inputField = screen.getByRole('combobox');
+      const first = screen.getByRole('option', { name: 'First' });
+      const second = screen.getByRole('option', { name: 'Second' });
+      const secondId = second.element().id;
+
+      await inputField.click();
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.element(first).toHaveAttribute('aria-selected', 'true');
+
+      await screen.rerender(renderField(false));
+      await expect
+        .element(inputField)
+        .not.toHaveAttribute('aria-activedescendant');
+      await expect.element(second).toHaveAttribute('id', secondId);
+
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.element(second).toHaveAttribute('aria-selected', 'true');
+      await expect
+        .element(inputField)
+        .toHaveAttribute('aria-activedescendant', secondId);
+
+      await userEvent.keyboard('{ArrowUp}');
+      await expect.element(second).toHaveAttribute('aria-selected', 'false');
+      await expect
+        .element(inputField)
+        .not.toHaveAttribute('aria-activedescendant');
     });
 
     test('submitting search query via keyboard without selecting suggestion', async () => {

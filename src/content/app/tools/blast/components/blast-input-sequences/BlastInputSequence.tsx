@@ -17,9 +17,10 @@
 import {
   useState,
   useEffect,
+  useEffectEvent,
   useRef,
   useContext,
-  type FormEvent,
+  type ChangeEvent,
   type ClipboardEvent,
   type FocusEvent
 } from 'react';
@@ -65,24 +66,33 @@ const BlastInputSequence = (props: Props) => {
     sequenceType,
     title
   } = props;
-  const [input, setInput] = useState(toFasta(sequence));
+  const committedInput = toFasta(sequence);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [previousCommittedInput, setPreviousCommittedInput] =
+    useState(committedInput);
+  if (previousCommittedInput !== committedInput) {
+    setPreviousCommittedInput(committedInput);
+    setDraft(null);
+  }
+  const input = draft ?? committedInput;
   const [isFocused, setIsFocused] = useState(false);
-  const [forceRenderCount, setForceRenderCount] = useState(0); // A hack. For details, see comment in the bottom of this file
   const deleteButtonRef = useRef<HTMLButtonElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const blastFormContext = useContext(BlastFormContext);
-
-  useEffect(() => {
-    setInput(toFasta(sequence));
-  }, [sequence.header, sequence.value, forceRenderCount]);
 
   const isInputValid = input
     ? checkSequenceValidity(input, sequenceType)
     : true; // treat empty input as valid
 
+  const reportValidity = useEffectEvent(
+    (index: number | null, isValid: boolean) => {
+      blastFormContext?.updateSequenceValidityFlags(index, isValid);
+    }
+  );
+
   useEffect(() => {
-    blastFormContext?.updateSequenceValidityFlags(index, isInputValid);
-  }, [isInputValid]);
+    reportValidity(index, isInputValid);
+  }, [index, isInputValid]);
 
   const onFileDrop = ({ content }: FileTransformedToString) => {
     if (content) {
@@ -95,13 +105,9 @@ const BlastInputSequence = (props: Props) => {
     transformTo: 'text'
   });
 
-  const forceReadSequenceFromProps = () => {
-    setForceRenderCount((count) => count + 1);
-  };
-
-  const onChange = (event: FormEvent<HTMLTextAreaElement>) => {
+  const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const { value } = event.currentTarget;
-    setInput(value);
+    setDraft(value);
     props.onInput?.(value, index);
   };
 
@@ -116,7 +122,7 @@ const BlastInputSequence = (props: Props) => {
       setTimeout(() => {
         const input = textareaRef.current?.value as string;
         onCommitted(input, index);
-        forceReadSequenceFromProps();
+        setDraft(null);
       }, 0);
     }
   };
@@ -131,14 +137,15 @@ const BlastInputSequence = (props: Props) => {
 
     if (relatedTarget !== deleteButtonRef.current) {
       onCommitted(input, index);
-      forceReadSequenceFromProps();
+      // A commit may normalize or split the draft and leave this sequence unchanged.
+      setDraft(null);
     }
   };
 
   const onClear = () => {
     if (!props.sequence) {
       // clear textarea if its content has not yet been sent to the parent
-      setInput('');
+      setDraft('');
     }
     props.onRemoveSequence?.(index);
     props.onInput?.('', index);
@@ -198,28 +205,3 @@ export const checkSequenceValidity = (
 };
 
 export default BlastInputSequence;
-
-/**
- * EXPLANATION OF THE forceRenderCount HACK ABOVE
- *
- * Consider the following scenario:
- *
- * 1. The user pastes the sequence "AAA" into the input box.
- * 2. He then focuses on the input box, presses enter twice (leaving a blank line),
- * and then pastes another sequence (say, "TTT") on a new line.
- *
- * What will happen is the following:
- * - After the first paste event, the "AAA" sequence is communicated to the parent
- *   as committed.
- * - When the second sequence ("TTT") is pasted in the same textarea,
- *   the content of the textarea is committed again.
- * - During the commitment phase, the parent's code will figure out that the textarea
- *   now contains two sequences. So it will split out the second sequence from the input.
- *   Now, there are two committed sequences.
- * - However, the first committed sequence has remained exactly the same as before.
- *   Therefore, the useEffect hook, which runs only when the parent passes a new sequence, won't run
- * - Without the useEffect re-running, the textarea will contain both sequences.
- *   But we want it to only contain the first sequence.
- * - Therefore, we have to nudge the useEffect to re-run, and to reset the textarea value
- *   to the sequence passed with the props.
- */

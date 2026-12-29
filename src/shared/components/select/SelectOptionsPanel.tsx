@@ -17,6 +17,7 @@
 import {
   useState,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useReducer,
   useRef,
@@ -103,13 +104,21 @@ const SelectOptionsPanel = (props: Props) => {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const optionsListRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef(0);
+  const keyboardScrollFrame = useRef(0);
 
-  // to be able to reach the value of highlighted index
-  // from within callbacks passed to useEffect
-  const highlightedItemIndexRef = useRef(highlightedItemIndex);
-  highlightedItemIndexRef.current = highlightedItemIndex;
+  const scrollHighlightedOption = useEffectEvent(() => {
+    const container = optionsListRef.current;
+    if (container && highlightedItemIndex) {
+      scrollOptionIntoView({
+        container,
+        optionGroups: props.optionGroups,
+        currentIndex: highlightedItemIndex,
+        selector: `.${styles.optionHighlighted}`
+      });
+    }
+  });
 
-  const handleKeyDown = (event: KeyboardEvent) => {
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) {
       return;
     }
@@ -123,28 +132,21 @@ const SelectOptionsPanel = (props: Props) => {
       });
     } else if (event.key === 'ArrowDown') {
       dispatch({ type: HighlightActionType.NEXT, payload: props.optionGroups });
-    } else if (event.key === 'Enter' && highlightedItemIndexRef.current) {
-      props.onSelect(highlightedItemIndexRef.current);
+    } else {
+      if (highlightedItemIndex) {
+        props.onSelect(highlightedItemIndex);
+      }
+      return;
     }
 
     // scroll option into view after the state gets updated
-    setTimeout(() => {
-      if (!optionsListRef.current) {
-        // keypress has caused the options panel to close
-        return;
-      }
-      window.requestAnimationFrame(() => {
-        scrollOptionIntoView({
-          container: optionsListRef.current as HTMLDivElement,
-          optionGroups: props.optionGroups,
-          currentIndex: highlightedItemIndexRef.current as GroupedOptionIndex,
-          selector: `.${styles.optionHighlighted}`
-        });
-      });
-    }, 0);
-  };
+    window.cancelAnimationFrame(keyboardScrollFrame.current);
+    keyboardScrollFrame.current = window.requestAnimationFrame(() => {
+      scrollHighlightedOption();
+    });
+  });
 
-  const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+  const handleClickOutside = useEffectEvent((event: MouseEvent) => {
     const { target } = event;
     if (
       elementRef.current &&
@@ -153,17 +155,18 @@ const SelectOptionsPanel = (props: Props) => {
     ) {
       props.onClose();
     }
-  };
+  });
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  useEffect(() => {
-    setTimeout(() => document.addEventListener('click', handleClickOutside), 0);
+    const outsideClickTimeout = window.setTimeout(() => {
+      document.addEventListener('click', handleClickOutside);
+    }, 0);
 
     return () => {
+      window.clearTimeout(outsideClickTimeout);
+      window.cancelAnimationFrame(keyboardScrollFrame.current);
+      document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('click', handleClickOutside);
     };
   }, []);

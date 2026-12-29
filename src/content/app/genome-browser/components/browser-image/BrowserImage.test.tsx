@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { ReactNode } from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
@@ -29,18 +30,25 @@ import { BrowserImage } from './BrowserImage';
 import MockGenomeBrowser from 'tests/mocks/mockGenomeBrowser';
 
 const mockGenomeBrowser = vi.fn(() => new MockGenomeBrowser() as any);
+const mockGenomeBrowserService = vi.fn();
+const mockActivateGenomeBrowser = vi.fn().mockResolvedValue(undefined);
 const mockClearGenomeBrowser = vi.fn();
 
 vi.mock('src/content/app/genome-browser/hooks/useGenomeBrowser', () => ({
   default: () => ({
     genomeBrowser: mockGenomeBrowser(),
-    activateGenomeBrowser: vi.fn().mockResolvedValue(undefined),
+    genomeBrowserService: mockGenomeBrowserService(),
+    activateGenomeBrowser: mockActivateGenomeBrowser,
     clearGenomeBrowser: mockClearGenomeBrowser
   })
 }));
 
 vi.mock('../browser-cog/BrowserCogList', () => ({
   default: () => <div id="browserCogList" />
+}));
+
+vi.mock('../browser-track-legend/BrowserTrackLegend', () => ({
+  default: () => null
 }));
 
 vi.mock('src/content/app/genome-browser/components/zmenu', () => ({
@@ -70,13 +78,13 @@ const renderComponent = (state: typeof mockState = mockState) => {
     preloadedState: state as any
   });
 
-  return render(
+  const Wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter>
-      <Provider store={store}>
-        <BrowserImage />
-      </Provider>
+      <Provider store={store}>{children}</Provider>
     </MemoryRouter>
   );
+
+  return render(<BrowserImage />, { wrapper: Wrapper });
 };
 
 describe('<BrowserImage />', () => {
@@ -84,11 +92,12 @@ describe('<BrowserImage />', () => {
     // running this in before each, because it looks that
     // afterEach completes before cleanup functions called at component's unmounting get executed
     vi.resetAllMocks();
+    mockActivateGenomeBrowser.mockResolvedValue(undefined);
   });
 
   describe('rendering', () => {
     it('renders loader if browser is not activated', () => {
-      mockGenomeBrowser.mockReturnValueOnce(undefined);
+      mockGenomeBrowser.mockReturnValue(undefined);
       const { container } = renderComponent();
       expect(container.querySelector('#circleLoader')).toBeTruthy();
     });
@@ -118,5 +127,48 @@ describe('<BrowserImage />', () => {
       unmount();
       expect(mockClearGenomeBrowser).toHaveBeenCalled();
     });
+  });
+
+  it('keeps the stage mounted when activation publishes the browser instance', () => {
+    mockGenomeBrowser.mockReturnValue(undefined);
+    const { container, rerender, unmount } = renderComponent();
+    const stage = container.querySelector('.browserStage');
+
+    expect(mockActivateGenomeBrowser).toHaveBeenCalledExactlyOnceWith({
+      container: stage
+    });
+
+    mockGenomeBrowser.mockReturnValue(new MockGenomeBrowser());
+    rerender(<BrowserImage />);
+
+    expect(container.querySelector('.browserStage')).toBe(stage);
+    expect(mockActivateGenomeBrowser).toHaveBeenCalledTimes(1);
+    expect(mockClearGenomeBrowser).not.toHaveBeenCalled();
+
+    unmount();
+    expect(mockClearGenomeBrowser).toHaveBeenCalledOnce();
+  });
+
+  it('replaces error subscriptions when the service changes independently of the browser', () => {
+    mockGenomeBrowser.mockReturnValue(new MockGenomeBrowser());
+    const firstUnsubscribe = vi.fn();
+    const firstSubscribe = vi.fn(() => ({ unsubscribe: firstUnsubscribe }));
+    mockGenomeBrowserService.mockReturnValue({ subscribe: firstSubscribe });
+    const { rerender, unmount } = renderComponent();
+
+    const nextUnsubscribe = vi.fn();
+    const nextSubscribe = vi.fn(() => ({ unsubscribe: nextUnsubscribe }));
+    mockGenomeBrowserService.mockReturnValue({ subscribe: nextSubscribe });
+    rerender(<BrowserImage />);
+
+    expect(firstUnsubscribe).toHaveBeenCalledTimes(2);
+    expect(nextSubscribe).toHaveBeenCalledWith(
+      'out-of-date',
+      expect.any(Function)
+    );
+    expect(nextSubscribe).toHaveBeenCalledWith('error', expect.any(Function));
+
+    unmount();
+    expect(nextUnsubscribe).toHaveBeenCalledTimes(2);
   });
 });

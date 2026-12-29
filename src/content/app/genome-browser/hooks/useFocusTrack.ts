@@ -20,7 +20,6 @@ import { useAppSelector, useAppDispatch } from 'src/store';
 import useGenomeBrowserIds from './useGenomeBrowserIds';
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
 import { useGetTrackPanelGeneQuery } from 'src/content/app/genome-browser/state/api/genomeBrowserApiSlice';
-import usePrevious from 'src/shared/hooks/usePrevious';
 
 import { TrackId } from 'src/content/app/genome-browser/components/track-panel/trackPanelConfig';
 
@@ -121,17 +120,15 @@ const useFocusGene = (params: UseFocusGeneParams) => {
   const visibleTranscriptIds = focusGene?.visibleTranscriptIds ?? null;
   const focusGeneTrackSettings = useAppSelector(getAllTrackSettings)
     ?.settingsForIndividualTracks[TrackId.FOCUS_GENE] as
-    | FocusGeneTrack
-    | undefined;
+    FocusGeneTrack | undefined;
 
   const allSortedFocusGeneTranscriptsRef = useRef<string[]>([]);
   const visibleTranscriptIdsRef = useRef(visibleTranscriptIds);
   const showSeveralTranscriptsRef = useRef(
     focusGeneTrackSettings?.settings.several
   );
-  const previousSeveralTranscriptsSetting = usePrevious(
-    focusGeneTrackSettings?.settings.several
-  );
+  const showSeveralTranscripts = focusGeneTrackSettings?.settings.several;
+  const previousShowSeveralTranscriptsRef = useRef(showSeveralTranscripts);
   const previousVisibleTranscriptIdsRef = useRef<string[]>(null);
 
   const { currentData: fetchedFocusGeneData } = useGetTrackPanelGeneQuery(
@@ -254,6 +251,10 @@ const useFocusGene = (params: UseFocusGeneParams) => {
    * 2) if not, then what is the value of the 1/5 transcripts toggle in track settings panel
    */
   useEffect(() => {
+    const previousShowSeveralTranscripts =
+      previousShowSeveralTranscriptsRef.current;
+    previousShowSeveralTranscriptsRef.current = showSeveralTranscripts;
+
     // NOTE updateFocusGeneTranscripts requires genomeBrowser to be defined
     if (
       !genomeBrowser ||
@@ -266,14 +267,11 @@ const useFocusGene = (params: UseFocusGeneParams) => {
 
     if (
       !visibleTranscriptIds || // hopefully, there won't be any race conditions
-      (typeof previousSeveralTranscriptsSetting === 'boolean' &&
-        typeof focusGeneTrackSettings?.settings.several === 'boolean' &&
-        previousSeveralTranscriptsSetting !==
-          focusGeneTrackSettings?.settings.several) // the toggle has been switched
+      (typeof previousShowSeveralTranscripts === 'boolean' &&
+        typeof showSeveralTranscripts === 'boolean' &&
+        previousShowSeveralTranscripts !== showSeveralTranscripts)
     ) {
-      const shouldShowSeveralTranscripts =
-        focusGeneTrackSettings?.settings.several;
-      const numberOfTranscriptsToShow = shouldShowSeveralTranscripts ? 5 : 1;
+      const numberOfTranscriptsToShow = showSeveralTranscripts ? 5 : 1;
 
       const transcriptIds = allSortedFocusGeneTranscriptsRef.current.slice(
         0,
@@ -290,9 +288,8 @@ const useFocusGene = (params: UseFocusGeneParams) => {
   }, [
     genomeBrowser,
     geneStableId,
-    focusGeneTrackSettings?.settings.several,
+    showSeveralTranscripts,
     fetchedFocusGeneData,
-    previousSeveralTranscriptsSetting,
     updateFocusGeneTranscripts,
     focusGene,
     visibleTranscriptIds
@@ -349,8 +346,7 @@ const useFocusTranscript = ({
   const { toggleTrackSetting } = genomeBrowserMethods;
   const focusTranscriptTrackSettings = useAppSelector(getAllTrackSettings)
     ?.settingsForIndividualTracks[TrackId.FOCUS_TRANSCRIPT]?.settings as
-    | FocusTranscriptTrackSettings
-    | undefined;
+    FocusTranscriptTrackSettings | undefined;
 
   useEffect(() => {
     if (!focusTranscriptTrackSettings) {
@@ -381,8 +377,7 @@ const useFocusVariant = (params: UseFocusVariantParams) => {
     genomeBrowserMethods;
   const focusVariantTrackSettings = useAppSelector(getAllTrackSettings)
     ?.settingsForIndividualTracks[TrackId.FOCUS_VARIANT]?.settings as
-    | FocusVariantTrackSettings
-    | undefined;
+    FocusVariantTrackSettings | undefined;
 
   useEffect(() => {
     if (!focusVariant || !genomeBrowser) {

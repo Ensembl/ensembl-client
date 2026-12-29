@@ -76,7 +76,11 @@ const LaunchbarButtonContent = memo(
       Omit<LaunchbarButtonProps, 'path' | 'isClickableWhenActive'>
     >
   ) => {
-    const [hoverRef, isHovered] = useHover<HTMLDivElement>();
+    const {
+      element: anchor,
+      elementRef,
+      isHovered
+    } = useHover<HTMLDivElement>();
     const elementClasses = classNames(styles.launchbarButton, {
       [styles.launchbarButtonSelected]: props.isActive,
       [styles.launchbarButtonDisabled]: !props.enabled
@@ -86,14 +90,12 @@ const LaunchbarButtonContent = memo(
 
     return (
       <>
-        <div ref={hoverRef} className={elementClasses}>
-          { props.isNewApp && (
-            <NewBadge />
-          ) }
+        <div ref={elementRef} className={elementClasses}>
+          {props.isNewApp && <NewBadge />}
           <Icon />
         </div>
         {props.description && isHovered && (
-          <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+          <Tooltip anchor={anchor} autoAdjust={true}>
             {props.description}
           </Tooltip>
         )}
@@ -103,11 +105,7 @@ const LaunchbarButtonContent = memo(
 );
 
 const NewBadge = () => {
-  return (
-    <div className={styles.newBadge}>
-      New
-    </div>
-  );
+  return <div className={styles.newBadge}>New</div>;
 };
 
 export default LaunchbarButton;

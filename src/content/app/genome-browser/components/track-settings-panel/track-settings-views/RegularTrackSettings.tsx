@@ -36,8 +36,7 @@ type Props = {
   ref?: RefObject<HTMLDivElement | null>;
 };
 
-export const RegularTrackSettings = (props: Props) => {
-  const { trackId } = props;
+export const RegularTrackSettings = ({ trackId, className, ref }: Props) => {
   const trackSettings = useAppSelector((state) =>
     getTrackSettingsForTrackId(state, trackId)
   )?.settings as RegularTrackSettingsType;
@@ -52,13 +51,10 @@ export const RegularTrackSettings = (props: Props) => {
     updateTrackSetting('name', !shouldShowTrackName);
   };
 
-  const componentStyles = classNames(
-    styles.trackSettingsPanel,
-    props.className
-  );
+  const componentStyles = classNames(styles.trackSettingsPanel, className);
 
   return (
-    <div className={componentStyles} ref={props.ref}>
+    <div className={componentStyles} ref={ref}>
       <div className={styles.section}>
         <div className={styles.subLabel}>All tracks</div>
         <div>

@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-import { useState, useLayoutEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
-const useHasMounted = () => {
-  const [hasMounted, setHasMounted] = useState(false);
-  useLayoutEffect(() => {
-    setHasMounted(true);
-  }, []);
-  return hasMounted;
-};
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+const useHasMounted = () =>
+  useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 
 export default useHasMounted;

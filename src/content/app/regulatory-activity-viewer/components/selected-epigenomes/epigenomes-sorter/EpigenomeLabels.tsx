@@ -151,16 +151,20 @@ const EpigenomeTextLabel = ({
   displayDimensions: string[];
   allDimensions: EpigenomeMetadataDimensions;
 }) => {
-  const [hoverRef, isHovered] = useHover<HTMLSpanElement>();
+  const {
+    element: anchor,
+    elementRef,
+    isHovered
+  } = useHover<HTMLSpanElement>();
 
   const labelHeight = 40; // FIXME: import the constant
 
   return (
     <div className={styles.epigenomeTextLabel} style={{ height: labelHeight }}>
-      <span ref={hoverRef}>{epigenome.label}</span>
+      <span ref={elementRef}>{epigenome.label}</span>
 
       {isHovered && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={anchor} autoAdjust={true}>
           <LabelPopupContents
             epigenome={epigenome}
             displayDimensions={displayDimensions}

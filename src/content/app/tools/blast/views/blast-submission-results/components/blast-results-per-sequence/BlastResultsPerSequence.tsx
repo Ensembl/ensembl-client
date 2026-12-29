@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import useResizeObserver from 'src/shared/hooks/useResizeObserver';
 
@@ -54,8 +54,8 @@ const BlastResultsPerSequence = (props: BlastResultsPerSequenceProps) => {
   const sequenceHeaderLabel =
     '>' + (sequenceHeader ?? `Sequence ${sequence.id}`);
 
-  const rulerContainer = useRef<HTMLDivElement | null>(null);
-  const { width: plotwidth } = useResizeObserver({ ref: rulerContainer });
+  const { ref: rulerContainer, width: plotwidth } =
+    useResizeObserver<HTMLDivElement>();
   const [shouldShowJobResult, showJobResult] = useState(true);
   const [shouldShowParamaters, showParamaters] = useState(false);
   const shouldUseGenomicHitsDiagram =

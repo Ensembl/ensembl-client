@@ -16,50 +16,40 @@
 
 import type { SlugReference } from './types';
 
-class HelpPopupHistory {
-  private references: SlugReference[] = [];
-  private cursor = 0;
+type HelpPopupHistory = {
+  references: SlugReference[];
+  index: number;
+};
 
-  constructor(reference?: SlugReference) {
-    if (reference) {
-      this.add(reference);
-    }
+type HistoryAction =
+  | { type: 'open'; reference: SlugReference }
+  | { type: 'back' }
+  | { type: 'forward' };
+
+export const createHelpPopupHistory = (
+  reference: SlugReference
+): HelpPopupHistory => ({
+  references: [reference],
+  index: 0
+});
+
+export const helpPopupHistoryReducer = (
+  history: HelpPopupHistory,
+  action: HistoryAction
+): HelpPopupHistory => {
+  const { references, index } = history;
+
+  switch (action.type) {
+    case 'open':
+      return {
+        references: [...references.slice(0, index + 1), action.reference],
+        index: index + 1
+      };
+    case 'back':
+      return index > 0 ? { ...history, index: index - 1 } : history;
+    case 'forward':
+      return index < references.length - 1
+        ? { ...history, index: index + 1 }
+        : history;
   }
-
-  add(reference: SlugReference) {
-    // remove all references that may be after the cursor
-    // (the newly added reference should become the last one)
-    this.references = this.references.slice(0, this.cursor + 1);
-
-    this.references.push(reference);
-    this.cursor = this.references.length - 1;
-  }
-
-  hasNext() {
-    return this.references.length > this.cursor + 1;
-  }
-
-  hasPrevious() {
-    return this.cursor > 0;
-  }
-
-  getNext() {
-    if (this.hasNext()) {
-      this.cursor += 1;
-      return this.references[this.cursor];
-    } else {
-      return null;
-    }
-  }
-
-  getPrevious() {
-    if (this.hasPrevious()) {
-      this.cursor -= 1;
-      return this.references[this.cursor];
-    } else {
-      return null;
-    }
-  }
-}
-
-export default HelpPopupHistory;
+};

@@ -25,6 +25,7 @@ import { setupServer } from 'msw/node';
 
 import createRootReducer from 'src/root/rootReducer';
 import restApiSlice from 'src/shared/state/api-slices/restSlice';
+import { getBlastSearchParameters } from 'src/content/app/tools/blast/state/blast-form/blastFormSelectors';
 import {
   setBlastDatabase,
   setBlastProgram,
@@ -84,6 +85,14 @@ beforeAll(() =>
 );
 afterEach(() => mockServer.resetHandlers());
 afterAll(() => mockServer.close());
+
+it('initializes a missing database from the supplied config', () => {
+  const { store } = renderBlastSettings();
+
+  expect(getBlastSearchParameters(store.getState()).database).toBe(
+    blastSettingsConfig.defaults.database
+  );
+});
 
 /**
  * - supported BLAST programs: blastn, tblastx, blastx, tblastn, blastp

@@ -30,23 +30,22 @@ type LaunchbarButtonWithNotificationProps = LaunchbarButtonProps & {
 const LaunchbarButtonWithNotification = (
   props: LaunchbarButtonWithNotificationProps
 ) => {
+  const { icon: Icon, notification } = props;
   const notificationClasses = classNames(styles.notification, {
-    [styles.notificationRed]: props.notification === 'red',
-    [styles.notificationGreen]: props.notification === 'green'
+    [styles.notificationRed]: notification === 'red',
+    [styles.notificationGreen]: notification === 'green'
   });
 
   const WrappedIcon = useMemo(
     () => () => {
-      const { icon: Icon } = props;
-
       return (
         <div className={styles.toolsIconWrapper}>
           <Icon />
-          {props.notification && <div className={notificationClasses}></div>}
+          {notification && <div className={notificationClasses}></div>}
         </div>
       );
     },
-    [notificationClasses]
+    [Icon, notification, notificationClasses]
   );
 
   return <LaunchbarButton {...props} icon={WrappedIcon} />;

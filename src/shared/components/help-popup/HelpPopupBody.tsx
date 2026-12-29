@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useReducer, useEffect, useRef } from 'react';
 
-import HelpPopupHistory from './helpPopupHistory';
+import {
+  createHelpPopupHistory,
+  helpPopupHistoryReducer
+} from './helpPopupHistory';
 
 import useHelpArticle from './useHelpArticle';
 
@@ -37,10 +40,12 @@ import styles from './HelpPopupBody.module.css';
 type Props = SlugReference;
 
 const HelpPopupBody = (props: Props) => {
-  const [currentReference, setCurrentReference] =
-    useState<SlugReference>(props);
-  const { article, loadingState } = useHelpArticle(currentReference);
-  const historyRef = useRef<HelpPopupHistory | null>(null);
+  const [{ references, index }, dispatchHistory] = useReducer(
+    helpPopupHistoryReducer,
+    props,
+    createHelpPopupHistory
+  );
+  const { article, loadingState } = useHelpArticle(references[index]);
   const elementRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -57,27 +62,8 @@ const HelpPopupBody = (props: Props) => {
     }
   }, [article, elementRef]);
 
-  useEffect(() => {
-    historyRef.current = new HelpPopupHistory(currentReference);
-  }, []);
-
   const onRelatedItemClick = (reference: SlugReference) => {
-    historyRef.current?.add(reference);
-    setCurrentReference(reference);
-  };
-
-  const onHistoryBack = () => {
-    const prevReference = historyRef.current?.getPrevious();
-    if (prevReference) {
-      setCurrentReference(prevReference);
-    }
-  };
-
-  const onHistoryForward = () => {
-    const nextReference = historyRef.current?.getNext();
-    if (nextReference) {
-      setCurrentReference(nextReference);
-    }
+    dispatchHistory({ type: 'open', reference });
   };
 
   if (loadingState === LoadingState.LOADING) {
@@ -102,10 +88,10 @@ const HelpPopupBody = (props: Props) => {
           {article.related_articles.length > 0 && (
             <aside className={styles.aside}>
               <HistoryButtons
-                onHistoryBack={onHistoryBack}
-                onHistoryForward={onHistoryForward}
-                hasPrevious={historyRef.current?.hasPrevious() ?? false}
-                hasNext={historyRef.current?.hasNext() ?? false}
+                onHistoryBack={() => dispatchHistory({ type: 'back' })}
+                onHistoryForward={() => dispatchHistory({ type: 'forward' })}
+                hasPrevious={index > 0}
+                hasNext={index < references.length - 1}
               />
               <RelatedArticles
                 articles={article.related_articles}

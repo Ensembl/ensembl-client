@@ -39,14 +39,14 @@ type Props = {
   ref?: RefObject<HTMLDivElement | null>;
 };
 
-const VariantTrackSettings = (props: Props) => {
+const VariantTrackSettings = ({ trackId, className, ref }: Props) => {
   const activeGenomeId = useAppSelector(getBrowserActiveGenomeId) as string;
   const allTrackSettings = useAppSelector((state) =>
     getAllTrackSettingsForGenome(state, activeGenomeId)
   );
 
   const trackSettings = allTrackSettings?.settingsForIndividualTracks[
-    props.trackId
+    trackId
   ] as FocusVariantTrack | undefined;
   const dispatch = useAppDispatch();
 
@@ -67,13 +67,10 @@ const VariantTrackSettings = (props: Props) => {
     );
   };
 
-  const componentStyles = classNames(
-    styles.trackSettingsPanel,
-    props.className
-  );
+  const componentStyles = classNames(styles.trackSettingsPanel, className);
 
   return (
-    <div className={componentStyles} ref={props.ref}>
+    <div className={componentStyles} ref={ref}>
       <div className={styles.section}>
         <div className={styles.subLabel}>SNVs</div>
         <div>

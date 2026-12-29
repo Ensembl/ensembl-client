@@ -27,15 +27,15 @@ import { createDataTableSampleData } from 'src/shared/components/data-table/Data
 
 const { columns, data } = createDataTableSampleData(1, 10);
 
+const rows = data.map((cells, rowId) => ({ rowId, cells }));
+
 const defaultProps = {
   ...defaultDataTableState,
   data,
   dispatch: vi.fn(),
   columns,
-  rows: data.map((row, index) => ({
-    rowId: index,
-    cells: row
-  }))
+  rows,
+  filteredRows: rows
 };
 
 describe('<TableRow />', () => {
@@ -113,16 +113,24 @@ describe('<TableRow />', () => {
 
   it('respects expandedContent', () => {
     const firstRowId = defaultProps.rows[0].rowId;
+    const hiddenColumnIds = new Set(
+      defaultProps.columns.slice(0, 2).map((column) => column.columnId)
+    );
 
     container = renderTableRow({
+      hiddenColumnIds,
+      isSelectable: true,
+      selectableColumnIndex: 2,
       expandedContent: {
         [firstRowId]: 'foo'
       }
     }).container;
 
-    const expandedContent = container.querySelector('.rowFooter')?.textContent;
+    const expandedCell =
+      container.querySelector<HTMLTableCellElement>('.rowFooter > td');
 
-    expect(expandedContent).toBe('foo');
+    expect(expandedCell?.textContent).toBe('foo');
+    expect(expandedCell?.colSpan).toBe(defaultProps.columns.length - 1);
   });
 
   it('respects searchText', () => {

@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router';
 import isEqual from 'lodash/isEqual';
 
 import { useAppSelector, useAppDispatch, type RootState } from 'src/store';
 import useGenomeBrowser from 'src/content/app/genome-browser/hooks/useGenomeBrowser';
 import useGenomeBrowserIds from 'src/content/app/genome-browser/hooks/useGenomeBrowserIds';
-import usePrevious from 'src/shared/hooks/usePrevious';
 
 import * as urlFor from 'src/shared/helpers/urlHelper';
 import {
@@ -43,7 +42,6 @@ import { getFocusObjectById } from 'src/content/app/genome-browser/state/focus-o
 import { getAllChrLocations } from '../state/browser-general/browserGeneralSelectors';
 
 import type { CommittedItem } from 'src/content/app/species-selector/types/committedItem';
-import type { ChrLocation } from 'src/content/app/genome-browser/state/browser-general/browserGeneralSlice';
 
 /*
  * Possible urls that the GenomeBrowser page has to deal with:
@@ -93,10 +91,15 @@ const useBrowserRouting = () => {
     getBrowserActiveFocusObjectIds
   );
 
-  const chrLocation = location ? getParsedChromosomeLocation(location) : null;
-  const previousGenomeId = usePrevious(genomeId);
-  const previousFocusObjectIdInUrl = usePrevious(focusObjectIdInUrl);
-  const previousChrLocation = usePrevious(chrLocation);
+  const chrLocation = useMemo(
+    () => (location ? getParsedChromosomeLocation(location) : null),
+    [location]
+  );
+  const previousRouteRef = useRef({
+    genomeId,
+    focusObjectIdInUrl,
+    chrLocation
+  });
 
   const changeGenomeId = useCallback(
     (genomeId: string) => {
@@ -139,28 +142,6 @@ const useBrowserRouting = () => {
     ]
   );
 
-  const areSameParameters = ({
-    genomeId,
-    previousGenomeId,
-    focusObjectIdInUrl,
-    previousFocusObjectIdInUrl,
-    chrLocation,
-    previousChrLocation
-  }: {
-    genomeId: string | undefined;
-    previousGenomeId: string | undefined;
-    focusObjectIdInUrl: string | null;
-    previousFocusObjectIdInUrl: string | null;
-    chrLocation: ChrLocation | null | undefined;
-    previousChrLocation: ChrLocation | null | undefined;
-  }) => {
-    return (
-      genomeId === previousGenomeId &&
-      focusObjectIdInUrl === previousFocusObjectIdInUrl &&
-      JSON.stringify(chrLocation) === JSON.stringify(previousChrLocation)
-    );
-  };
-
   const shouldUpdateRedux = useCallback(() => {
     return (
       genomeId !== activeGenomeId ||
@@ -177,6 +158,9 @@ const useBrowserRouting = () => {
   ]);
 
   useEffect(() => {
+    const previousRoute = previousRouteRef.current;
+    previousRouteRef.current = { genomeId, focusObjectIdInUrl, chrLocation };
+
     if (!genomeIdInUrl) {
       // handling navigation to /browser
       // select either the species that the user viewed during the previous visit,
@@ -222,14 +206,10 @@ const useBrowserRouting = () => {
       */
       changeFocusObject(focusObjectId);
     } else if (focusObjectIdInUrl && chrLocation && genomeBrowser) {
-      const sameAsPrev = areSameParameters({
-        genomeId,
-        previousGenomeId,
-        focusObjectIdInUrl,
-        previousFocusObjectIdInUrl,
-        chrLocation,
-        previousChrLocation
-      });
+      const sameAsPrev =
+        genomeId === previousRoute.genomeId &&
+        focusObjectIdInUrl === previousRoute.focusObjectIdInUrl &&
+        isEqual(chrLocation, previousRoute.chrLocation);
 
       const isFirstRender = firstRenderRef.current;
 
@@ -263,7 +243,6 @@ const useBrowserRouting = () => {
     }
   }, [
     genomeId,
-    previousGenomeId,
     activeGenomeId,
     activeFocusObjectId,
     allChrLocations,
@@ -272,13 +251,11 @@ const useBrowserRouting = () => {
     changeFocusObject,
     changeGenomeId,
     chrLocation,
-    previousChrLocation,
     genomeIdForUrl,
     genomeIdInUrl,
     runAfterValidation,
     isFetchingGenomeId,
     focusObjectIdInUrl,
-    previousFocusObjectIdInUrl,
     focusObjectId,
     genomeBrowser,
     shouldUpdateRedux,

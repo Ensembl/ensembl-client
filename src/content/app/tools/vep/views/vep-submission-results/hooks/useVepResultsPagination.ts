@@ -38,18 +38,20 @@ const useVepResultsPagination = () => {
     if (isValidPage && isValidPerPage) {
       return;
     }
+    const nextParams = new URLSearchParams(searchParams);
     if (!isValidPage) {
-      searchParams.delete('page');
+      nextParams.delete('page');
     }
     if (!isValidPerPage) {
-      searchParams.delete('per_page');
+      nextParams.delete('per_page');
     }
-    setSearchParams(searchParams);
-  }, [isValidPage, isValidPerPage]);
+    setSearchParams(nextParams, { replace: true });
+  }, [isValidPage, isValidPerPage, searchParams, setSearchParams]);
 
   const setPage = (page: number) => {
-    searchParams.set('page', `${page}`);
-    setSearchParams(searchParams);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', `${page}`);
+    setSearchParams(nextParams);
   };
 
   const setPerPage = (newPerPage: number) => {
@@ -57,11 +59,12 @@ const useVepResultsPagination = () => {
     const firstItemCount = (page - 1) * perPage + 1;
     const newPage = Math.floor(firstItemCount / newPerPage) + 1;
 
+    const nextParams = new URLSearchParams(searchParams);
     if (page !== newPage) {
-      searchParams.set('page', `${newPage}`);
+      nextParams.set('page', `${newPage}`);
     }
-    searchParams.set('per_page', `${newPerPage}`);
-    setSearchParams(searchParams);
+    nextParams.set('per_page', `${newPerPage}`);
+    setSearchParams(nextParams);
   };
 
   return {

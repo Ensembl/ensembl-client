@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 
 import useResizeObserver from 'src/shared/hooks/useResizeObserver';
 
@@ -31,11 +31,11 @@ export const ChromosomeNavigatorStory = () => {
   const [centromereStart, setCentromereStart] = useState(150000);
   const [centromereEnd, setCentromereEnd] = useState(160000);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { width: containerWidth } = useResizeObserver({ ref: containerRef });
+  const { ref: containerRef, width: containerWidth } =
+    useResizeObserver<HTMLDivElement>();
 
   const updateValue =
-    (updater: (...args: any) => void) => (e: FormEvent<HTMLInputElement>) => {
+    (updater: (...args: any) => void) => (e: ChangeEvent<HTMLInputElement>) => {
       const value = parseInt(e.currentTarget.value);
       updater(value);
     };

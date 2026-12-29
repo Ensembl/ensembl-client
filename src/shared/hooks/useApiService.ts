@@ -54,10 +54,7 @@ type StateAtError = {
 };
 
 type State<T> =
-  | StateBeforeRequest
-  | StateAtLoading
-  | StateAtSuccess<T>
-  | StateAtError;
+  StateBeforeRequest | StateAtLoading | StateAtSuccess<T> | StateAtError;
 
 type LoadingAction = {
   type: 'loading';
@@ -107,18 +104,40 @@ const reducer = <T>(state: State<T>, action: Action<T>): State<T> => {
 
 const useApiService = <T>(params: Params): State<T> => {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const {
+    endpoint,
+    host,
+    method,
+    headers,
+    body,
+    preserveEndpoint,
+    noCache,
+    signal,
+    isAbortable,
+    skip
+  } = params;
+  // Equal inline header objects describe the same request.
+  const serializedHeaders =
+    headers && JSON.stringify(Object.entries(headers).sort());
 
   useEffect(() => {
-    if (params.skip) {
+    if (skip) {
       return;
     }
     let canUpdate = true;
     dispatch({ type: 'loading' });
-    const { endpoint, isAbortable, ...fetchOptions } = params;
-    const abortController = new AbortController();
-    if (isAbortable) {
-      fetchOptions.signal = abortController.signal;
-    }
+    const abortController = isAbortable ? new AbortController() : null;
+    const fetchOptions: FetchOptions = {
+      host,
+      method,
+      headers: serializedHeaders
+        ? Object.fromEntries(JSON.parse(serializedHeaders))
+        : undefined,
+      body,
+      preserveEndpoint,
+      noCache,
+      signal: abortController?.signal ?? signal
+    };
 
     apiService
       .fetch(endpoint, fetchOptions)
@@ -131,16 +150,27 @@ const useApiService = <T>(params: Params): State<T> => {
         }
       })
       .catch((error) => {
-        dispatch({ type: 'error', payload: error });
+        if (canUpdate) {
+          dispatch({ type: 'error', payload: error });
+        }
       });
 
     return () => {
       canUpdate = false;
-      if (isAbortable) {
-        abortController.abort();
-      }
+      abortController?.abort();
     };
-  }, [params.endpoint, params.host, params.skip]);
+  }, [
+    endpoint,
+    host,
+    method,
+    serializedHeaders,
+    body,
+    preserveEndpoint,
+    noCache,
+    signal,
+    isAbortable,
+    skip
+  ]);
 
   return state as State<T>;
 };

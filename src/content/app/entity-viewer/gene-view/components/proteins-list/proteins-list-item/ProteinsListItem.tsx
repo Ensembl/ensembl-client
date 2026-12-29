@@ -26,7 +26,10 @@ import { getProductAminoAcidLength } from 'src/content/app/entity-viewer/shared/
 import useEntityViewerAnalytics from 'src/content/app/entity-viewer/hooks/useEntityViewerAnalytics';
 
 import { getExpandedTranscriptIds } from 'src/content/app/entity-viewer/state/gene-view/transcripts/geneViewTranscriptsSelectors';
-import { toggleTranscriptInfo } from 'src/content/app/entity-viewer/state/gene-view/transcripts/geneViewTranscriptsSlice';
+import {
+  expandTranscriptInfo,
+  toggleTranscriptInfo
+} from 'src/content/app/entity-viewer/state/gene-view/transcripts/geneViewTranscriptsSlice';
 
 import ProteinsListItemInfo from '../proteins-list-item-info/ProteinsListItemInfo';
 import {
@@ -91,19 +94,22 @@ const ProteinsListItem = (props: Props) => {
   const midStyles = classNames(transcriptsListStyles.middle, styles.middle);
   const itemRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (product?.stable_id === proteinIdToFocus) {
-      setTimeout(() => {
-        itemRef.current?.scrollIntoView({
-          behavior: 'smooth'
-        });
-      }, 100);
+  const proteinId = product?.stable_id;
+  const transcriptId = transcript.stable_id;
 
-      if (!expandedTranscriptIds.includes(transcript.stable_id)) {
-        dispatch(toggleTranscriptInfo(transcript.stable_id));
-      }
+  useEffect(() => {
+    if (proteinId !== proteinIdToFocus) {
+      return;
     }
-  }, [proteinIdToFocus]);
+
+    dispatch(expandTranscriptInfo(transcriptId));
+
+    const scrollTimer = window.setTimeout(() => {
+      itemRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+
+    return () => window.clearTimeout(scrollTimer);
+  }, [dispatch, proteinId, proteinIdToFocus, transcriptId]);
 
   const getProteinDescription = () => {
     const swissprotReference = product?.external_references.find(

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useContext } from 'react';
+import { useEffect, useEffectEvent, useContext } from 'react';
 import { useAppSelector } from 'src/store';
 
 import BlastFormContext from 'src/content/app/tools/blast/views/blast-form/BlastFormContext';
@@ -44,11 +44,18 @@ const BlastInputSequences = () => {
 
   const blastFormContext = useContext(BlastFormContext);
 
+  const resetValidityFlags = useEffectEvent(
+    (currentSequences: typeof sequences) => {
+      const sequenceFlags = currentSequences.map((sequence) => {
+        return checkSequenceValidity(sequence.value, sequenceType);
+      });
+      blastFormContext?.setSequenceValidityFlags(sequenceFlags);
+    }
+  );
+
   useEffect(() => {
-    const sequenceFlags = sequences.map((sequence) => {
-      return checkSequenceValidity(sequence.value, sequenceType);
-    });
-    blastFormContext?.setSequenceValidityFlags(sequenceFlags);
+    // Individual inputs report draft validity when the sequence type changes.
+    resetValidityFlags(sequences);
   }, [sequences]);
 
   const onSequenceAdded = (input: string, index: number | null) => {

@@ -14,7 +14,22 @@
  * limitations under the License.
  */
 
-import type { TableRow } from './dataTableTypes';
+import type {
+  DataTableColumns,
+  TableRow,
+  TableRowData
+} from './dataTableTypes';
+
+export const rowMatchesSearch = (
+  cells: TableRowData,
+  columns: DataTableColumns,
+  searchText: string
+) =>
+  cells.some(
+    (cell, index) =>
+      !columns[index].isSearchable &&
+      cell?.toString().toLowerCase().includes(searchText)
+  );
 
 // A helper function for tricking typescript into thinking
 // that the table cell contains data of suggested type.

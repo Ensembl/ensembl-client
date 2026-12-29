@@ -139,6 +139,7 @@ describe('<ShadedInput />', () => {
       await userEvent.click(clearButton);
       expect(inputElement.value).toBe('');
       expect(onInput).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(inputElement);
     });
 
     it('does not show the clear button if input is disabled', async () => {

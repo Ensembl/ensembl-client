@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-import { useState, useEffect, useRef } from 'react';
-
-import useResizeObserver from 'src/shared/hooks/useResizeObserver';
+import { useState } from 'react';
 
 import { CircleLoader } from 'src/shared/components/loader';
 
-import { LoadingState } from 'src/shared/types/loading-state';
 import type { VideoArticleData } from 'src/shared/types/help-and-docs/article';
 
 import styles from './HelpArticle.module.css';
@@ -29,81 +26,30 @@ type Props = {
   video: VideoArticleData;
 };
 
-const VideoArticle = (props: Props) => {
-  const [videoLoadingStatus, setVideoLoadingStatus] = useState(
-    LoadingState.LOADING
-  );
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { width: containerWidth, height: containerHeight } = useResizeObserver({
-    ref: containerRef
-  });
+const VideoArticle = ({ video }: Props) => (
+  <div className={styles.videoArticle}>
+    <VideoPlayer key={video.youtube_id} youtubeId={video.youtube_id} />
+  </div>
+);
 
-  useEffect(() => {
-    setVideoLoadingStatus(LoadingState.LOADING);
-  }, [props.video.youtube_id]);
-
-  const onVideoLoaded = () => {
-    setVideoLoadingStatus(LoadingState.SUCCESS);
-  };
-
-  // ensure that the video has a 16:9 aspect ratio
-  // TODO: switch to pure CSS when the aspect-ratio rule gets better support (see https://caniuse.com/?search=aspect-ratio)
-  const { width: videoWidth, height: videoHeight } = calculateVideoDimensions(
-    containerWidth,
-    containerHeight
-  );
-
-  const videoStyle = {
-    width: `${videoWidth}px`,
-    height: `${videoHeight}px`
-  };
+const VideoPlayer = ({ youtubeId }: { youtubeId: string }) => {
+  const [isLoading, setIsLoading] = useState(true);
 
   return (
-    <div ref={containerRef} className={styles.videoArticle}>
-      {videoWidth && videoHeight && (
-        <div className={styles.videoWrapper}>
-          {videoLoadingStatus === LoadingState.LOADING && (
-            <div className={styles.videoLoadingIndicator} style={videoStyle}>
-              <CircleLoader />
-            </div>
-          )}
-          <iframe
-            style={videoStyle}
-            onLoad={onVideoLoaded}
-            src={`https://www.youtube.com/embed/${props.video.youtube_id}`}
-            allowFullScreen
-            frameBorder="0"
-          />
+    <div className={styles.videoWrapper}>
+      {isLoading && (
+        <div className={styles.videoLoadingIndicator}>
+          <CircleLoader />
         </div>
       )}
+      <iframe
+        onLoad={() => setIsLoading(false)}
+        src={`https://www.youtube.com/embed/${youtubeId}`}
+        allowFullScreen
+        frameBorder="0"
+      />
     </div>
   );
-};
-
-const calculateVideoDimensions = (
-  containerWidth: number,
-  containerHeight: number
-) => {
-  if (!containerWidth || !containerHeight) {
-    return {
-      width: 0,
-      height: 0
-    };
-  }
-
-  const referenceSide =
-    containerWidth / containerHeight <= 16 / 9 ? 'width' : 'height';
-  if (referenceSide === 'width') {
-    return {
-      width: containerWidth,
-      height: Math.round((containerWidth * 9) / 16)
-    };
-  } else {
-    return {
-      width: Math.round((containerHeight * 16) / 9),
-      height: containerHeight
-    };
-  }
 };
 
 export default VideoArticle;

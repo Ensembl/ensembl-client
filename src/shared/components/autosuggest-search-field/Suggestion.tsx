@@ -16,9 +16,8 @@
 
 import {
   use,
-  useState,
-  useEffect,
-  useRef,
+  useCallback,
+  useId,
   type ReactNode,
   type MouseEvent
 } from 'react';
@@ -35,31 +34,22 @@ type Props = {
 };
 
 const Suggestion = (props: Props) => {
-  const [isActive, setIsActive] = useState(false);
+  const id = useId();
   const context = use(AutosuggestContext);
-  const componentRef = useRef<HTMLDivElement>(null);
 
   if (!context) {
     throw new Error('This component requires AutosuggestContext');
   }
 
   const {
-    state: { activeSuggestionElement },
-    activeSuggestionId
+    state: { activeSuggestionId },
+    unsetActiveSuggestion
   } = context;
-
-  useEffect(() => {
-    if (activeSuggestionElement === componentRef.current) {
-      // Eslint is upset, because it doesn't want synchronous state updates in effects.
-      // But this update is conditional on reading from a ref, which should not be done
-      // directly during render.
-
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsActive(true);
-    } else if (isActive) {
-      setIsActive(false);
-    }
-  }, [activeSuggestionElement, isActive, props.data]);
+  const isActive = id === activeSuggestionId;
+  const attachActiveOption = useCallback(
+    () => () => unsetActiveSuggestion(id),
+    [id, unsetActiveSuggestion]
+  );
 
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -78,8 +68,6 @@ const Suggestion = (props: Props) => {
   );
 
   const dataString = JSON.stringify(props.data);
-  const id = isActive ? activeSuggestionId : undefined;
-
   return (
     <div
       id={id}
@@ -88,7 +76,7 @@ const Suggestion = (props: Props) => {
       role="option"
       aria-selected={isActive}
       className={componentClasses}
-      ref={componentRef}
+      ref={isActive ? attachActiveOption : undefined}
       onClick={handleClick}
     >
       {props.children}

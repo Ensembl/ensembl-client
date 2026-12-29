@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { useReducer, useEffect, useRef, useCallback } from 'react';
+import {
+  useReducer,
+  useEffect,
+  useRef,
+  useCallback,
+  useEffectEvent
+} from 'react';
 
 import useHover from './useHover';
 
@@ -59,7 +65,7 @@ const initialState: State = {
 
 export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [hoverRef, isHovered] = useHover<T>();
+  const { element: anchor, elementRef, isHovered } = useHover<T>();
 
   const hoverTimeout = useRef<number | null>(null);
 
@@ -70,7 +76,7 @@ export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
     }
   }, []);
 
-  useEffect(() => {
+  const onHoverChange = useEffectEvent((isHovered: boolean) => {
     if (isHovered && state.event === null) {
       cancelHoverTimeout();
       hoverTimeout.current = window.setTimeout(() => {
@@ -81,7 +87,10 @@ export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
       // only hide the tooltip on mouseout if the tooltip was shown due to a hover event
       dispatch({ type: 'hideTooltip' });
     }
+  });
 
+  useEffect(() => {
+    onHoverChange(isHovered);
     return cancelHoverTimeout;
   }, [isHovered, cancelHoverTimeout]);
 
@@ -104,7 +113,8 @@ export const useShowTooltip = <T extends HTMLElement = HTMLElement>() => {
   };
 
   return {
-    elementRef: hoverRef,
+    anchor,
+    elementRef,
     onClick: handleClick,
     onTooltipCloseSignal,
     shouldShowTooltip: state.isTooltipShown

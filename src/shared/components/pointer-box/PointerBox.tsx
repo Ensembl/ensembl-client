@@ -14,7 +14,14 @@
  * limitations under the License.
  */
 
-import { useRef, useEffect, useState, type ReactNode } from 'react';
+import {
+  useRef,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useState,
+  type ReactNode
+} from 'react';
 import ReactDOM from 'react-dom';
 import classNames from 'classnames';
 import once from 'lodash/once';
@@ -45,7 +52,7 @@ export type InlineStylesState = {
 };
 
 type PointerProps = {
-  style: InlineStyles;
+  style?: InlineStyles;
   width: number;
   height: number;
 };
@@ -78,6 +85,8 @@ const defaultProps = {
 
 const PointerBox = (props: PointerBoxProps) => {
   const {
+    anchor,
+    container,
     position: positionFromProps = defaultProps.position,
     renderInsideAnchor = defaultProps.renderInsideAnchor,
     autoAdjust = defaultProps.autoAdjust,
@@ -87,77 +96,89 @@ const PointerBox = (props: PointerBoxProps) => {
     onOutsideClick = defaultProps.onOutsideClick,
     onClose = defaultProps.onClose
   } = props;
-  const [isPositioning, setIsPositioning] = useState(autoAdjust);
-  const positionRef = useRef<Position | null>(positionFromProps);
-  const anchorRectRef = useRef<DOMRect | null>(null);
-  const [inlineStyles, setInlineStyles] = useState<InlineStylesState>({
-    boxStyles: {},
-    pointerStyles: {}
-  });
+  const [inlineStyles, setInlineStyles] = useState<InlineStylesState | null>(
+    null
+  );
   const pointerBoxRef = useRef<HTMLDivElement>(null);
 
   useOutsideClick(pointerBoxRef, onOutsideClick);
 
-  useEffect(() => {
-    const pointerBoxElement = pointerBoxRef.current as HTMLDivElement;
+  const attachPointerBox = useCallback(
+    (element: HTMLDivElement) => {
+      pointerBoxRef.current = element;
 
-    setInlineStyles(getInlineStyles(props));
-    anchorRectRef.current = props.anchor.getBoundingClientRect();
+      const position = autoAdjust
+        ? findOptimalPosition({
+            pointerBoxBoundingRect: element.getBoundingClientRect(),
+            anchorBoundingRect: anchor.getBoundingClientRect(),
+            rootBoundingRect: container
+              ? container.getBoundingClientRect()
+              : windowService.getDimensions(),
+            position: positionFromProps,
+            pointerWidth: pointerWidthFromProps,
+            pointerHeight: pointerHeightFromProps,
+            pointerOffset: pointerOffsetFromProps
+          })
+        : positionFromProps;
 
-    if (autoAdjust) {
-      const pointerBoxBoundingRect = pointerBoxElement.getBoundingClientRect();
-      const rootBoundingRect = props.container
-        ? props.container.getBoundingClientRect()
-        : windowService.getDimensions();
-      const anchorBoundingRect = props.anchor.getBoundingClientRect();
-
-      const optimalPosition = findOptimalPosition({
-        pointerBoxBoundingRect,
-        anchorBoundingRect,
-        rootBoundingRect,
-        position: positionRef.current || positionFromProps,
+      const params = {
+        anchor,
+        position,
         pointerWidth: pointerWidthFromProps,
         pointerHeight: pointerHeightFromProps,
         pointerOffset: pointerOffsetFromProps
-      });
+      };
+      setInlineStyles(
+        renderInsideAnchor
+          ? getStylesForRenderingIntoAnchor(params)
+          : getStylesForRenderingIntoBody(params)
+      );
 
-      if (optimalPosition !== positionRef.current) {
-        positionRef.current = optimalPosition;
-      }
-      setInlineStyles(getInlineStyles({ ...props, position: optimalPosition }));
-      setIsPositioning(false);
-    }
-  }, []);
+      return () => {
+        pointerBoxRef.current = null;
+      };
+    },
+    [
+      anchor,
+      autoAdjust,
+      container,
+      pointerHeightFromProps,
+      pointerOffsetFromProps,
+      pointerWidthFromProps,
+      positionFromProps,
+      renderInsideAnchor
+    ]
+  );
 
-  // from Stack Overflow: https://stackoverflow.com/questions/59792071/how-to-observe-dom-element-position-changes
-  // (listen to all scroll events in the event capturing phase on the body and re-evaluate anchor position)
+  const close = useEffectEvent(() => {
+    onClose();
+  });
+
   useEffect(() => {
     if (!renderInsideAnchor) {
-      const closeOnScroll = once(onClose);
+      const closeOnScroll = once(() => close());
       document.addEventListener('scroll', closeOnScroll, true);
       return () => document.removeEventListener('scroll', closeOnScroll, true);
     }
-  }, []);
-
-  const hasInlineStyles = () => Object.keys(inlineStyles.boxStyles).length;
+  }, [renderInsideAnchor]);
 
   const bodyClasses = classNames(
     styles.pointerBox,
     props.className,
     positionFromProps,
-    { [styles.invisible]: isPositioning || !hasInlineStyles() }
+    { [styles.invisible]: !inlineStyles }
   );
 
   const renderedPointerBox = (
     <div
       className={bodyClasses}
-      ref={pointerBoxRef}
-      style={inlineStyles.boxStyles}
+      ref={attachPointerBox}
+      style={inlineStyles?.boxStyles}
     >
       <Pointer
         width={pointerWidthFromProps}
         height={pointerHeightFromProps}
-        style={inlineStyles.pointerStyles}
+        style={inlineStyles?.pointerStyles}
       />
       {props.children}
     </div>
@@ -165,13 +186,6 @@ const PointerBox = (props: PointerBoxProps) => {
   const renderTarget = renderInsideAnchor ? props.anchor : document.body;
 
   return ReactDOM.createPortal(renderedPointerBox, renderTarget);
-};
-
-const getInlineStyles = (props: PointerBoxProps) => {
-  const params = { ...defaultProps, ...props };
-  return props.renderInsideAnchor
-    ? getStylesForRenderingIntoAnchor(params)
-    : getStylesForRenderingIntoBody(params);
 };
 
 const Pointer = (props: PointerProps) => {

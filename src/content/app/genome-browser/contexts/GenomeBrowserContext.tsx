@@ -36,7 +36,7 @@ type GenomeBrowserContextType = {
     SetStateAction<GenomeBrowserService | null>
   >;
   zmenus: Zmenus;
-  setZmenus: (zmenus: Zmenus) => void;
+  setZmenus: Dispatch<SetStateAction<Zmenus>>;
 };
 
 export const GenomeBrowserContext = createContext<

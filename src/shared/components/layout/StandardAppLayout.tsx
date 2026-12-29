@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, useCallback, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
 import classNames from 'classnames';
-
-import usePrevious from 'src/shared/hooks/usePrevious';
 
 import CloseButton from 'src/shared/components/close-button/CloseButton';
 import ChevronButton from 'src/shared/components/chevron-button/ChevronButton';
@@ -51,15 +55,17 @@ type StandardAppLayoutProps = {
 };
 
 const StandardAppLayout = (props: StandardAppLayoutProps) => {
-  const { isDrawerOpen = false } = props;
+  const { isDrawerOpen = false, isSidebarOpen, onDrawerClose } = props;
   const elementRef = useRef<HTMLDivElement | null>(null);
 
-  // TODO: is there any way to run this smarter?
-  // Ideally, it should run only once per app life cycle to check whether user is on small screen and close the sidebar if they are
-  useEffect(() => {
+  const closeSidebarOnSmallScreen = useEffectEvent(() => {
     if (props.viewportWidth < BreakpointWidth.DESKTOP && props.isSidebarOpen) {
       props.onSidebarToggle();
     }
+  });
+
+  useEffect(() => {
+    closeSidebarOnSmallScreen();
   }, []);
 
   const mainClassNames = classNames(
@@ -77,21 +83,20 @@ const StandardAppLayout = (props: StandardAppLayoutProps) => {
     { [styles.topbar_withoutSidebarNavigation]: !shouldShowSidebarNavigation }
   );
 
-  const sidebarWrapperClassnames = useSidebarWrapperClassNames(props);
+  const sidebarWrapperClassnames = useSidebarWrapperClassNames(
+    isSidebarOpen,
+    isDrawerOpen
+  );
 
   const handleClick = () => {
     if (isDrawerOpen) {
-      props?.onDrawerClose?.();
+      onDrawerClose?.();
       return;
     }
 
     trackSidebarToggle();
     props.onSidebarToggle();
   };
-
-  const handleDrawerClose = useCallback(() => {
-    props?.onDrawerClose?.();
-  }, [props.onDrawerClose]);
 
   // dispatches an event that the sidebar has been opened or closed; used for analytics purposes
   const trackSidebarToggle = () => {
@@ -117,7 +122,7 @@ const StandardAppLayout = (props: StandardAppLayoutProps) => {
           {props.mainContent}
         </div>
         <div className={sidebarWrapperClassnames}>
-          {isDrawerOpen && <DrawerWindow onClick={handleDrawerClose} />}
+          {isDrawerOpen && <DrawerWindow onClick={onDrawerClose} />}
           <div className={styles.sidebarToolstrip}>
             <SidebarModeToggle
               onClick={handleClick}
@@ -135,7 +140,7 @@ const StandardAppLayout = (props: StandardAppLayoutProps) => {
           <div className={styles.drawer} inert={!isDrawerOpen || undefined}>
             <CloseButton
               className={styles.drawerClose}
-              onClick={handleDrawerClose}
+              onClick={onDrawerClose}
             />
             {props.drawerContent || null}
           </div>
@@ -160,26 +165,38 @@ const SidebarModeToggle = (props: SidebarModeToggleProps) => {
 
 // left-most transparent part of the drawer allowing the user to see what element is behind the drawer;
 // when clicked, will close the drawer
-const DrawerWindow = (props: { onClick: () => void }) => {
+const DrawerWindow = (props: { onClick?: () => void }) => {
   return <div className={styles.drawerWindow} onClick={props.onClick} />;
 };
 
-const useSidebarWrapperClassNames = (props: StandardAppLayoutProps) => {
-  const previousSidebarOpen = usePrevious(props.isSidebarOpen);
-  // do not use transition for opening and closing of the sidebar
-  const isInstantaneous =
-    !props.isSidebarOpen || // <-- sidebar about to close
-    (props.isSidebarOpen && !previousSidebarOpen); // <-- sidebar about to open
+const useSidebarWrapperClassNames = (
+  isSidebarOpen: boolean,
+  isDrawerOpen: boolean
+) => {
+  const [state, setState] = useState({
+    isSidebarOpen,
+    isDrawerOpen,
+    isInstantaneous: !isSidebarOpen
+  });
 
-  return classNames(
-    styles.sidebarWrapper,
-    { [styles.sidebarWrapperOpen]: props.isSidebarOpen },
-    { [styles.sidebarWrapperClosed]: !props.isSidebarOpen },
-    {
-      [styles.sidebarWrapperDrawerOpen]: props.isDrawerOpen
-    },
-    { [styles.instantaneous]: isInstantaneous }
-  );
+  if (
+    isSidebarOpen !== state.isSidebarOpen ||
+    isDrawerOpen !== state.isDrawerOpen
+  ) {
+    // Animate drawer changes when the sidebar is already open.
+    setState({
+      isSidebarOpen,
+      isDrawerOpen,
+      isInstantaneous: !isSidebarOpen || !state.isSidebarOpen
+    });
+  }
+
+  return classNames(styles.sidebarWrapper, {
+    [styles.sidebarWrapperOpen]: isSidebarOpen,
+    [styles.sidebarWrapperClosed]: !isSidebarOpen,
+    [styles.sidebarWrapperDrawerOpen]: isDrawerOpen,
+    [styles.instantaneous]: state.isInstantaneous
+  });
 };
 
 export default StandardAppLayout;

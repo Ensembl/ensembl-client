@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import classNames from 'classnames';
 
 import styles from './SlideToggle.module.css';
@@ -29,11 +29,11 @@ type Props = {
 const SlideToggle = (props: Props) => {
   const [isOn, setIsOn] = useState(props.isOn);
 
-  useEffect(() => {
-    if (isOn !== props.isOn) {
-      setIsOn(props.isOn);
-    }
-  }, [props.isOn]);
+  const [previousProp, setPreviousProp] = useState(props.isOn);
+  if (previousProp !== props.isOn) {
+    setPreviousProp(props.isOn);
+    setIsOn(props.isOn);
+  }
 
   const onToggle = () => {
     props.onChange(!isOn);

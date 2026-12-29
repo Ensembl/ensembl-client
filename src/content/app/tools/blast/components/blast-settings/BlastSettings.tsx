@@ -17,7 +17,7 @@
 import { useEffect, useState, type InputEvent, type ChangeEvent } from 'react';
 import classNames from 'classnames';
 
-import { useAppSelector } from 'src/store';
+import { useAppDispatch, useAppSelector } from 'src/store';
 
 import useHover from 'src/shared/hooks/useHover';
 import useBlastForm from 'src/content/app/tools/blast/hooks/useBlastForm';
@@ -37,6 +37,7 @@ import {
   getBlastSearchParameters,
   getBlastSubmissionName
 } from 'src/content/app/tools/blast/state/blast-form/blastFormSelectors';
+import { setBlastDatabase } from 'src/content/app/tools/blast/state/blast-form/blastFormSlice';
 
 import type {
   BlastProgram,
@@ -86,6 +87,7 @@ const BlastSettings = ({ config }: Props) => {
   const blastProgram = useAppSelector(getSelectedBlastProgram);
   const searchSensitivity = useAppSelector(getSelectedSearchSensitivity);
   const blastParameters = useAppSelector(getBlastSearchParameters);
+  const dispatch = useAppDispatch();
 
   const availableParamsForProgram = Object.keys(
     config.presets.settings[blastProgram].normal
@@ -106,16 +108,17 @@ const BlastSettings = ({ config }: Props) => {
 
   useEffect(() => {
     if (!blastParameters.database) {
-      updateBlastDatabase({
-        database: config.defaults.database,
-        isAutomatic: true
-      });
+      dispatch(
+        setBlastDatabase({
+          database: config.defaults.database,
+          isAutomatic: true,
+          config
+        })
+      );
     }
-  }, []);
+  }, [blastParameters.database, config, dispatch]);
 
-  const onDatabaseChange = (
-    database: string
-  ) => {
+  const onDatabaseChange = (database: string) => {
     updateBlastDatabase({
       database
     });
@@ -430,12 +433,16 @@ const BlastSelect = (setting: BlastSelectProps) => {
     setting.onChange(value);
   };
 
-  const [hoverRef, isHovered] = useHover<HTMLSpanElement>();
+  const {
+    element: anchor,
+    elementRef,
+    isHovered
+  } = useHover<HTMLSpanElement>();
 
   return (
     <div className={classNames(styles.select, setting.className)}>
       <label>
-        <span ref={hoverRef}>{setting.label}</span>
+        <span ref={elementRef}>{setting.label}</span>
         <SimpleSelect
           value={setting.selectedOption}
           onInput={onChange}
@@ -443,7 +450,7 @@ const BlastSelect = (setting: BlastSelectProps) => {
         />
       </label>
       {isHovered && setting.description && (
-        <Tooltip anchor={hoverRef.current} autoAdjust={true}>
+        <Tooltip anchor={anchor} autoAdjust={true}>
           {setting.description}
         </Tooltip>
       )}

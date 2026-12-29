@@ -110,16 +110,14 @@ const TranscriptVariantCDS = (props: Props) => {
   );
 };
 
-const Exons = (props: { exons: Array<{ width: number }> }) => {
+const Exons = ({ exons }: { exons: Array<{ width: number }> }) => {
+  const exonBlocks = [];
   let x = 0;
 
-  const exonBlocks = props.exons.map((exon, index) => {
-    const width = exon.width;
-    const currentX = x;
+  for (const [index, { width }] of exons.entries()) {
+    exonBlocks.push(<ExonBlock key={index} x={x} width={width} />);
     x += width + EXON_MARGIN_WIDTH;
-
-    return <ExonBlock key={index} x={currentX} width={width} />;
-  });
+  }
 
   return <g>{exonBlocks}</g>;
 };
