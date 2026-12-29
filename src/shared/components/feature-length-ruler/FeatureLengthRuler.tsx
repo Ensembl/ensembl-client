@@ -29,7 +29,7 @@ It follows the following rules for displaying labelled and unlabelled ticks
   b) half of this power of 10
 */
 
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent, useMemo } from 'react';
 import { scaleLinear, type ScaleLinear } from 'd3';
 
 import { getTicks } from './featureLengthRulerHelper';
@@ -57,16 +57,20 @@ type Props = {
 };
 
 const FeatureLengthRuler = (props: Props) => {
-  const domain = [1, props.length];
-  const range = [0, props.width];
-  const scale = scaleLinear().domain(domain).rangeRound(range);
-  const { ticks, labelledTicks } = getTicks(scale);
+  const { length, width } = props;
+  const ticksAndScale = useMemo(() => {
+    const scale = scaleLinear().domain([1, length]).rangeRound([0, width]);
+    return { ...getTicks(scale), scale };
+  }, [length, width]);
+  const { scale, ticks, labelledTicks } = ticksAndScale;
+
+  const notifyTicks = useEffectEvent((payload: TicksAndScale) => {
+    props.onTicksCalculated?.(payload);
+  });
 
   useEffect(() => {
-    if (props.onTicksCalculated) {
-      props.onTicksCalculated({ ticks, labelledTicks, scale });
-    }
-  }, [props.length]);
+    notifyTicks(ticksAndScale);
+  }, [ticksAndScale]);
 
   const renderedAxis = (
     <g>
