@@ -64,7 +64,7 @@ const EpigenomeFilters = (props: Props) => {
         })
       );
     },
-    []
+    [dispatch, genomeId]
   );
 
   const onSelectionCriterionRemoved = useCallback(
@@ -76,7 +76,7 @@ const EpigenomeFilters = (props: Props) => {
         })
       );
     },
-    []
+    [dispatch, genomeId]
   );
 
   if (!epigenomeMetadataDimensionsResponse || !baseEpigenomes) {

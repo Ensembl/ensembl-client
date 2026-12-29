@@ -62,7 +62,7 @@ const EpigenomesOrderConfigurator = (props: Props) => {
         })
       );
     },
-    [genomeId, allEpigenomeSortableDimensions]
+    [dispatch, genomeId, allEpigenomeSortableDimensions]
   );
 
   if (!epigenomeMetadataDimensionsResponse || !allEpigenomeSortableDimensions) {
