@@ -14,14 +14,17 @@
  * limitations under the License.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import classNames from 'classnames';
 
 import { useAppSelector, useAppDispatch } from 'src/store';
 import useEntityViewerAnalytics from 'src/content/app/entity-viewer/hooks/useEntityViewerAnalytics';
 
 import { isEntityViewerSidebarOpen } from 'src/content/app/entity-viewer/state/sidebar/entityViewerSidebarSelectors';
-import { getEntityViewerActiveEntityId } from 'src/content/app/entity-viewer/state/general/entityViewerGeneralSelectors';
+import {
+  getEntityViewerActiveEntityId,
+  getEntityViewerActiveGenomeId
+} from 'src/content/app/entity-viewer/state/general/entityViewerGeneralSelectors';
 import {
   getFilters,
   getSortingRule
@@ -106,18 +109,35 @@ const TranscriptsFilter = (props: Props) => {
   const sortingRule = useAppSelector(getSortingRule);
   const isSidebarOpen = useAppSelector(isEntityViewerSidebarOpen);
   const activeEntityId = useAppSelector(getEntityViewerActiveEntityId);
+  const activeGenomeId = useAppSelector(getEntityViewerActiveGenomeId);
+  const { transcripts } = props;
   const { trackAppliedFilters, trackAppliedSorting } =
     useEntityViewerAnalytics();
 
   const dispatch = useAppDispatch();
 
-  const initialFilters: Filters = createInitialFilters(props.transcripts);
+  const initialFilters = useMemo(
+    () => createInitialFilters(transcripts),
+    [transcripts]
+  );
+  const needsInitialization = Object.keys(filters).length === 0;
 
   useEffect(() => {
-    if (Object.keys(filters).length === 0) {
+    if (
+      activeGenomeId &&
+      activeEntityId &&
+      needsInitialization &&
+      Object.keys(initialFilters).length
+    ) {
       dispatch(setFilters(initialFilters));
     }
-  }, [activeEntityId]);
+  }, [
+    activeEntityId,
+    activeGenomeId,
+    dispatch,
+    needsInitialization,
+    initialFilters
+  ]);
 
   const filterBoxClassnames = classNames(styles.filterBox, {
     [styles.filterBoxFullWidth]: !isSidebarOpen
