@@ -49,6 +49,14 @@ const TableRow = (props: { rowData: TableRowData; rowId: string | number }) => {
     return null;
   }
 
+  const visibleCells = cells
+    .map((data, index) => ({ data, index, column: columns[index] }))
+    .filter(({ column }) => !hiddenColumnIds?.has(column.columnId));
+  const hasSelector =
+    isSelectable &&
+    visibleCells.some(({ index }) => index === selectableColumnIndex);
+  const visibleColumnCount = visibleCells.length + Number(hasSelector);
+
   const handleSelector = (params: {
     rowId: string | number;
     checked: boolean;
@@ -68,13 +76,8 @@ const TableRow = (props: { rowData: TableRowData; rowId: string | number }) => {
   return (
     <>
       <tr className={styles.row}>
-        {cells?.map((cellData, index) => {
-          const currentColumn = columns[index];
-          if (hiddenColumnIds && hiddenColumnIds.has(currentColumn.columnId)) {
-            return null;
-          }
-
-          const { renderer, bodyCellClassName } = currentColumn;
+        {visibleCells.map(({ data: cellData, index, column }) => {
+          const { renderer, bodyCellClassName } = column;
 
           const Contents = () => (
             <>
@@ -99,7 +102,7 @@ const TableRow = (props: { rowData: TableRowData; rowId: string | number }) => {
         })}
       </tr>
       {expandedContent && !!expandedContent[props.rowId] && (
-        <RowFooter colSpan={cells.length}>
+        <RowFooter colSpan={visibleColumnCount}>
           {expandedContent[props.rowId]}
         </RowFooter>
       )}
