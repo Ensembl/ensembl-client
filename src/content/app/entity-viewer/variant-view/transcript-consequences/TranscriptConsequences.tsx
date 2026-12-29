@@ -103,10 +103,7 @@ const TranscriptConsequences = (props: Props) => {
     return (
       <Panel>
         <PanelHead>
-          <PanelHeadContent
-            variant={variant}
-            genesCount={geneData.length}
-          />
+          <PanelHeadContent variant={variant} genesCount={geneData.length} />
         </PanelHead>
         <PanelBody>
           <div className={styles.container}>No data</div>
@@ -150,10 +147,7 @@ const TranscriptConsequences = (props: Props) => {
   return (
     <Panel>
       <PanelHead>
-        <PanelHeadContent
-          variant={variant}
-          genesCount={geneData.length}
-        />
+        <PanelHeadContent variant={variant} genesCount={geneData.length} />
       </PanelHead>
       <PanelBody>
         <GenesWithTranscriptConsequences
@@ -248,7 +242,14 @@ const GenesWithTranscriptConsequences = (
         );
       }
     }
-  }, [genomeId, variantId, activeAlleleId, genes]);
+  }, [
+    activeAlleleId,
+    dispatch,
+    expandedTranscriptIds,
+    genes,
+    genomeId,
+    variantId
+  ]);
 
   return (
     <div className={styles.container}>
