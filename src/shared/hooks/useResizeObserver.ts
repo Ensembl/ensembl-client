@@ -16,30 +16,16 @@
 
 // modified from https://github.com/ZeeCoder/use-resize-observer/blob/master/src/index.js
 
-import { useEffect, useState, useRef, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import windowService from 'src/services/window-service';
 
-type Params<T> = {
-  ref?: RefObject<T> | null;
-};
+import useDOMElement from './useDOMElement';
 
-export default function <T extends HTMLElement | null>(params: Params<T> = {}) {
-  const defaultRef = useRef(null);
-  const ref = params.ref || defaultRef;
+export default function useResizeObserver<T extends HTMLElement>() {
+  const [element, ref] = useDOMElement<T>();
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const sizeRef = useRef({
-    width: 0,
-    height: 0
-  });
-
   useEffect(() => {
-    if (ref && !ref.current) {
-      return;
-    }
-
-    const element = ref.current;
-
     if (!element) {
       return;
     }
@@ -60,20 +46,17 @@ export default function <T extends HTMLElement | null>(params: Params<T> = {}) {
       // `Math.round` is in line with how CSS resolves sub-pixel values
       const newWidth = Math.round(entry.contentRect.width);
       const newHeight = Math.round(entry.contentRect.height);
-      if (
-        sizeRef.current.width !== newWidth ||
-        sizeRef.current.height !== newHeight
-      ) {
-        sizeRef.current.width = newWidth;
-        sizeRef.current.height = newHeight;
-        setSize({ width: newWidth, height: newHeight });
-      }
+      setSize((size) =>
+        size.width === newWidth && size.height === newHeight
+          ? size
+          : { width: newWidth, height: newHeight }
+      );
     });
 
     resizeObserver.observe(element);
 
     return () => resizeObserver.unobserve(element);
-  }, [ref?.current]);
+  }, [element]);
 
   return { ref, ...size };
 }
