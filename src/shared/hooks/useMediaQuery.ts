@@ -14,31 +14,26 @@
  * limitations under the License.
  */
 
-import { useState, useEffect } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+
 import { isClient } from 'src/shared/helpers/environment';
 
-// will return null in the server-side environment, or true/false in the client-side environment
+const getServerSnapshot = () => null;
+
 const useMediaQuery = (mediaQuery: string): boolean | null => {
-  const mediaQueryList = getMediaQueryList(mediaQuery);
-  const [doesMatch, setDoesMatch] = useState(mediaQueryList?.matches ?? null);
+  const { subscribe, getSnapshot } = useMemo(() => {
+    const mediaQueryList = isClient() ? window.matchMedia(mediaQuery) : null;
 
-  const onChange = (event: MediaQueryListEvent) => {
-    setDoesMatch(event.matches);
-  };
-
-  useEffect(() => {
-    mediaQueryList?.addEventListener('change', onChange);
-
-    return () => mediaQueryList?.removeEventListener('change', onChange);
+    return {
+      subscribe: (onChange: () => void) => {
+        mediaQueryList?.addEventListener('change', onChange);
+        return () => mediaQueryList?.removeEventListener('change', onChange);
+      },
+      getSnapshot: () => mediaQueryList?.matches ?? null
+    };
   }, [mediaQuery]);
 
-  return doesMatch;
-};
-
-const getMediaQueryList = (mediaQuery: string) => {
-  if (isClient()) {
-    return window.matchMedia(mediaQuery);
-  }
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 };
 
 export default useMediaQuery;
