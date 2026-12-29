@@ -57,13 +57,13 @@ export type ZmenuProps = {
 
 const Zmenu = (props: ZmenuProps) => {
   const [anchor, setAnchorRef] = useDOMElement<HTMLDivElement>();
-  const { zmenus, setZmenus } = useGenomeBrowser();
+  const { setZmenus } = useGenomeBrowser();
   const chromosomeLocation = useAppSelector(getActualChrLocation);
   const previousChromosomeLocationRef = useRef(chromosomeLocation);
 
   const destroyZmenu = useCallback(() => {
-    setZmenus(pickBy(zmenus, (_, key) => key !== props.zmenuId));
-  }, [props.zmenuId, setZmenus, zmenus]);
+    setZmenus((zmenus) => pickBy(zmenus, (_, key) => key !== props.zmenuId));
+  }, [props.zmenuId, setZmenus]);
 
   useEffect(() => {
     const previousChromosomeLocation = previousChromosomeLocationRef.current;

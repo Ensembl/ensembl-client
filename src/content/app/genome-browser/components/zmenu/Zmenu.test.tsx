@@ -131,7 +131,8 @@ describe('<Zmenu />', () => {
           ])
         );
       });
-      expect(mockSetZmenus).toHaveBeenCalledWith({}); // the new zmenu object will not have the id of the current zmenu
+      const updateZmenus = mockSetZmenus.mock.calls[0][0];
+      expect(updateZmenus({ 1: {}, 2: {} })).toEqual({ 2: {} });
     });
   });
 });
